@@ -1,0 +1,57 @@
+<canvas id="sky" role="img" aria-label="Today's Sign"></canvas>
+<button id="flipBtn" class="sr" type="button"></button>
+<button id="skyBtn" class="sr second" type="button" aria-pressed="false"></button>
+<button id="nowBtn" class="now" type="button" hidden></button>
+
+<div class="top">
+  <button id="saveBtn" class="icon" type="button" hidden>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>
+  </button>
+  <button id="setBtn" class="icon" type="button">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/></svg>
+  </button>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="scrim" class="scrim" hidden></div>
+
+<section id="sheetMe" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="meTitle" tabindex="-1">
+  <h2 id="meTitle" data-i="meTitle"></h2>
+  <p data-i="meNote"></p>
+  <label class="f" for="birth" data-i="birth"></label>
+  <input id="birth" type="date" min="1900-01-01">
+  <label class="f" for="btime" data-i="btime"></label>
+  <input id="btime" type="time">
+  <label class="f" for="btz" data-i="btz"></label>
+  <select id="btz"></select>
+  <div class="f" data-i="gender"></div>
+  <div class="chips" id="gender"></div>
+  <div class="f" data-i="diet"></div>
+  <div class="chips" id="diet"></div>
+  <button id="meDone" class="btn wide" type="button" data-i="meDone"></button>
+</section>
+
+<section id="sheetSet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle" tabindex="-1">
+  <h2 id="setTitle" data-i="setTitle"></h2>
+  <div class="f" data-i="language"></div>
+  <div class="chips" id="lang"></div>
+  <div class="f" data-i="me"></div>
+  <button id="editMe" class="btn ghost" type="button" data-i="editMe"></button>
+  <div class="f" data-i="more"></div>
+  <button id="reseal" class="btn ghost" type="button" data-i="reseal"></button>
+  <p class="small how" data-i="how"></p>
+  <button class="btn wide" type="button" data-close data-i="close"></button>
+</section>
+
+<section id="sheetSave" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="saveTitle" tabindex="-1">
+  <h2 id="saveTitle" data-i="saveTitle"></h2>
+  <div class="row">
+    <button id="savePng" class="btn" type="button" data-i="savePng"></button>
+    <button id="saveGif" class="btn ghost" type="button" data-i="saveGif"></button>
+  </div>
+  <p id="saveStatus" class="small" role="status"></p>
+  <button id="shareBtn" class="btn ghost wide" type="button" data-i="share" hidden></button>
+  <div id="preview"></div>
+</section>
+
+<div id="fontwarm" aria-hidden="true"><span class="a4"></span><span class="a6"></span><span class="a7"></span><span class="i5"></span><span class="i6"></span><span class="c4"></span><span class="c6"></span><span class="c7"></span><span class="b"></span><span class="br"></span></div>

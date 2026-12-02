@@ -1,0 +1,78 @@
+# 今日签 · Today's Sign
+
+一张每天开一次的牌：先看星盘和今天的心情，再翻开三张，告诉你今天去哪、吃什么、喝什么。
+A card you open once a day: your chart and the mood of the day first, then three cards for where to go, what to eat and what to drink.
+
+**打开 · Open: https://gaiagao-dev.github.io/todays-sign/**
+
+---
+
+## 怎么用
+
+1. 用手机浏览器打开上面的链接，填生日。出生时间、出生地时区、性别都可以不填：不填时间就没有时柱，不填性别就排不出大运。
+2. 第一张牌是你的星盘：轮盘里是你出生那一刻的十颗行星，圈边上的太阳和月亮是它们今天的位置。点行星、星座、下面的四枚吊坠，都有说明。
+3. **长按星盘**：金箔剥落，底下的丝绸上一针一线绣出你的八字、大运，还有流年、流月、今日的干支。再长按，金箔回来。
+4. 向左滑，说一下今天的心情，另外三张牌才会翻开。心情不同，整副牌的材质和图案也不同。牌翻开就不再变，明天的要到明天才给。
+5. 想当 app 用：iPhone 在 Safari 里点「分享 → 添加到主屏幕」；Android 在 Chrome 菜单里点「添加到主屏幕」。
+
+## 它怎么算
+
+- 星盘：太阳、月亮和八大行星的黄经，按出生时刻计算（行星用平均轨道根数，1900–2050 年间误差约四分之一度以内）。
+- 八字：年柱、月柱按节气交接的精确时刻换；日柱在零点换；23 点以后的子时用次日的天干。大运按性别和年干阴阳顺排或逆排，三天折一年。
+- 推荐：当天日柱的五行定幸运色和口味，月亮落在你的第几宫定去哪，心情、时辰、年龄和忌口定范围。同一天同一个人，结果是固定的。
+
+## 局限
+
+- 时辰按钟表时间，没有换真太阳时；没有上升星座和宫位制，因为那需要出生地。
+- 菜和地方是内置的一份清单，不是你附近真实的店。
+- 心情图案目前有三套（原画、贝母波带、撕开的金箔），六种心情共用。
+- 这是传统说法，不是科学。
+
+## 隐私
+
+生日和设置只存在你自己浏览器的本地存储里，不会上传。页面只向 Google Fonts 请求字体；保存动图时会从 unpkg 加载一个 GIF 编码库。
+
+---
+
+## How to use it
+
+1. Open the link on a phone and enter a birthday. The time of birth, its time zone and your sex are optional: without a time there is no hour pillar, and without a sex there are no ten-year pillars.
+2. The first card is your chart: inside the wheel, the ten planets at the moment you were born; on the rim, the Sun and the Moon where they are today. Tap a planet, a sign or one of the four charms to read about it.
+3. **Press and hold the chart**: the gold leaf comes away, and on the silk under it your four pillars are stitched, with your ten-year pillars and the pillars of this year, this month and today. Press and hold again to lay the leaf back.
+4. Swipe left and say how you feel; only then do the other three cards turn over. A different mood changes what the whole deck is made of. A card is fixed once it is turned, and tomorrow's is not shown until tomorrow.
+5. To keep it like an app: in Safari, Share → Add to Home Screen; in Chrome on Android, menu → Add to Home screen.
+
+Limits: clock time rather than true solar time; no rising sign or houses by place; dishes and places come from a built-in list, not from what is near you; three mood compositions shared by six moods. A tradition, not a science.
+
+Privacy: your birthday and settings stay in your own browser's storage. The page asks Google Fonts for its typefaces, and loads a GIF encoder from unpkg only when you save a moving picture.
+
+---
+
+## Development
+
+Plain browser JavaScript, no framework and no bundler. Everything is assembled into one file.
+
+```
+python3 build.py              # src/ -> docs/index.html (the site)
+node test/engine.test.js      # the rules: calendar, planets, pillars, picks
+python3 test/browser.py build bazi mood-calm mood-low first   # plays the page in headless Chrome, saves pictures to test/shots
+```
+
+| File | What it does |
+| --- | --- |
+| `src/engine.js` | The rules. Sun, Moon and planets; four pillars and ten-year pillars; the card of the day. No drawing. |
+| `src/artdata.js` | The painting, embedded, and where things are on it. |
+| `src/paint.js` | Tints the painting's ground per person; cuts textures out of it. |
+| `src/looks.js` | What a mood does to the card: the pearl and torn compositions. |
+| `src/card.js` | The faces of the cards: chart, picture, back; charms, planets, lettering. |
+| `src/bazi.js` | The embroidered face, and the order the needle goes in. |
+| `src/food.js`, `src/places.js` | A drawing for every dish, drink and place. |
+| `src/glass.js` | The six small windows the mood is chosen from. |
+| `src/scene.js` | One frame: the row of cards, a card being put together, the leaf peeling, the stitching. |
+| `src/page.js` | State, gestures, sheets, saving. |
+
+The site is the `docs/` folder (GitHub Pages: branch `main`, folder `/docs`). See `CLAUDE.md` for the conventions the code keeps to.
+
+## Rights
+
+© the repository owner. The painting and the code are not offered under an open-source licence; all rights reserved unless a licence file is added here.
