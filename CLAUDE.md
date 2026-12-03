@@ -1,6 +1,6 @@
 # Today's Sign: notes for whoever works on this next
 
-A daily card. The first card is a person's astrological chart; a long press peels its gold leaf to show their four
+A daily card. The first card is a person's astrological chart; a long press burns its gold leaf away to show their four
 pillars (BaZi) embroidered on silk; three more cards, turned over once a mood is given, say where to go, what to eat
 and what to drink. It is meant to become a phone app, so the rules are kept apart from the drawing.
 
@@ -9,8 +9,12 @@ and what to drink. It is meant to become a phone app, so the rules are kept apar
 ```
 python3 build.py                 # assemble src/ into docs/index.html
 node test/engine.test.js         # must end "N passed, 0 failed"
-python3 test/browser.py build bazi mood-calm mood-low mood-great first
+python3 test/browser.py open bazi mood-calm mood-low mood-great first   # the page played in real time
+python3 test/frames.py reveal ceremony peel stitch arc lean             # exact frames of the motion, clock stopped
 ```
+
+Both write contact sheets to `test/shots`. Look at them after any change to motion: a frame that is wrong for a
+twentieth of a second does not show in a screenshot taken by hand.
 
 `docs/` is the site. GitHub Pages serves https://gaiagao-dev.github.io/todays-sign/ from the `gh-pages` branch, which
 holds the contents of `docs/` and nothing else. With every change to `src/`: rebuild, commit `docs/index.html` on
@@ -19,8 +23,8 @@ holds the contents of `docs/` and nothing else. With every change to `src/`: reb
 ## Shape of the code
 
 Plain scripts, concatenated in this order (see `build.py`):
-`engine, artdata, paint, food, places, card, looks, bazi, glass, scene, page`. Each attaches one object to `window`
-(`TSEngine`, `TSArtData`, `TSPaint`, `TSFood`, `TSCard`, `TSBazi`, `TSGlass`, `TSScene`). No modules, no build step
+`engine, artdata, hanzi, paint, food, places, card, looks, bazi, glass, scene, page`. Each attaches one object to
+`window` (`TSEngine`, `TSArtData`, `TSHanzi`, `TSPaint`, `TSFood`, `TSCard`, `TSBazi`, `TSGlass`, `TSScene`). No modules, no build step
 beyond concatenation, no dependencies at run time except web fonts.
 
 - **engine.js** has no drawing in it and runs under Node. A port to another platform starts here: `context(date)`,
@@ -30,7 +34,8 @@ beyond concatenation, no dependencies at run time except web fonts.
   to canvases at that size and cached; the scene scales them to the screen.
 - **scene.js is stateless**: `render(ctx, w, h, state)` draws one frame from the state `page.js` gives it. Animations
   are functions of time (`state.t` against a start time), so any frame can be drawn again, and stills for saving are
-  the same code with the clock stopped.
+  the same code with the clock stopped. For tests, `window.__TS_HOLD = true` stops the page drawing by itself and
+  `__TS2.drawAt(t, overrides)` draws the frame for a given time.
 - **page.js** holds what is kept (`S`, in `localStorage` under `todays-sign-v5`) and what is only on screen (`V`).
 
 ## Rules that are easy to break
@@ -43,8 +48,15 @@ beyond concatenation, no dependencies at run time except web fonts.
 - The look comes from the painting. New ornament is drawn in gold wire as fine as the painting's own; do not add flat
   UI chrome over the cards. Words stay small: the picture is the point.
 - Both languages are always supported (Chinese, English, or both at once). New text needs both.
-- Motion: everything must make sense with `prefers-reduced-motion` (no assembly, no peel: states switch at once), and
-  any animation that makes the reader wait can be skipped with a tap.
+- Motion speaks one way. Nothing is put together in front of the eye: there is a short gathering (a card turns
+  edge-on, a finger rests, the room darkens), a peak of light one or two frames long, and when it clears the thing is
+  already there, a little too large and too bright, and settles over a long half second. What stands off a card lands
+  after it, a piece at a time. Light is added (`lighter`), never painted over. What is thrown off is gone within a
+  second or so. New motion is written the same way, as a function of time, and not as a sequence of parts arriving.
+- Motion must make sense with `prefers-reduced-motion` (no turning by light, no burning leaf, no ceremony, no lean:
+  states switch at once), and anything that makes the reader wait can be skipped with a tap (the ceremony, the needle).
+- Heavy work is never done in the middle of a movement. A mood's cards are made in the pause after the button is
+  pressed (`openToday` in `page.js`), the cloth while the page is coming up; the clock of an animation starts after.
 - No personal data in the repository: tests use made-up birthdays.
 
 ## Where things are
@@ -52,8 +64,14 @@ beyond concatenation, no dependencies at run time except web fonts.
 - Mood changes the card through `TSPaint.plate(ground, mood)`; the compositions are in `looks.js` (`pearl`, `torn`),
   and which mood wears which is the `MOOD` table in `paint.js`. A new composition is a function from the tinted
   painting to a finished 880 by 1320 plate.
-- The assembly of a card as its face comes up is `build()` in `scene.js`; the peel and the stitching are `bazi()`
-  there, with the stroke order recorded by `bazi.js` while it draws.
+- In `scene.js`: a card coming up is `revealOf()`, `flare()`, `flourish()` and `card()`; everything on a card is
+  `inside()`. The lean toward the hand is in `card()`: a canvas cannot tilt a picture in depth, so the card is drawn
+  flat on a sheet and laid down in small squares, each as the lean would show it there. The row is an arc (`slot()`).
+  The leaf burning away is `dissolveField()`, `dissolveAt()` and `bazi()`, and what it sheds is `leafFall()`. The
+  mood given is `ceremony()`.
+- The characters on the cloth are stitched stroke by stroke in the order of writing: `hanChar()` in `bazi.js` reads
+  the strokes from `hanzi.js`, and the needle's path is recorded while the cloth is drawn. A character the cloth has
+  not used before needs its strokes added there (from hanzi-writer-data; without them it falls back to a serif face).
 - The chart's planets are placed by `place()` in `card.js` (three tiers, so crowded planets step inward).
 - A new dish, drink or place needs an entry in the engine's lists and a drawing with the same id in `food.js` or
   `places.js`.
@@ -61,5 +79,13 @@ beyond concatenation, no dependencies at run time except web fonts.
 ## Known limits
 
 Clock time, not true solar time. No rising sign or houses by place of birth. Planets from mean orbital elements
-(about a quarter of a degree at worst, 1900 to 2050). Three mood compositions shared by six moods. Not yet tried on
-a wide range of phones.
+(about a quarter of a degree at worst, 1900 to 2050). Three mood compositions shared by six moods. Canvas 2D only:
+the lean and the burning leaf are done by hand, not on the graphics card. The card leans with the phone's own
+movement only where the browser gives that without asking (not on iOS, where it leans under a finger). Not yet
+tried on a wide range of phones.
+
+## Other people's work in here
+
+The stroke outlines and stroke order in `src/hanzi.js` are from hanzi-writer-data (the Make Me a Hanzi project),
+derived from Arphic Technology's fonts under the Arphic Public License: `LICENSES/ARPHICPL.TXT`. Keep that file and
+the note at the head of `hanzi.js` with the data.

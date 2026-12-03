@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
 """Assemble the page: every script, the style sheet and the painting go into one file, docs/index.html (the folder the site is served from)."""
-import pathlib, urllib.parse
+import pathlib
 root = pathlib.Path(__file__).parent
 src = root / 'src'
 read = lambda n: (src / n).read_text(encoding='utf-8')
-SCRIPTS = ['engine.js', 'artdata.js', 'paint.js', 'food.js', 'places.js', 'card.js', 'looks.js', 'bazi.js', 'glass.js', 'scene.js', 'page.js']
+SCRIPTS = ['engine.js', 'artdata.js', 'hanzi.js', 'paint.js', 'food.js', 'places.js', 'card.js', 'looks.js', 'bazi.js', 'glass.js', 'scene.js', 'page.js']
 FONTS = ('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600'
          '&family=Instrument+Sans:wght@400..700&family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap')
-# the brush hand of the embroidered face: only the characters it is ever asked to write
-BRUSH_TEXT = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥年月日时大运流今未填上性别，才排得出'
-BRUSH = 'https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&text=' + urllib.parse.quote(BRUSH_TEXT) + '&display=swap'
 SITE = 'https://gaiagao-dev.github.io/todays-sign/'
 DESC = 'A card for today: your chart, your four pillars under the gold leaf, and where to go, what to eat and what to drink.'
 
@@ -38,7 +35,6 @@ def page():
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS}">
-<link rel="stylesheet" href="{BRUSH}">
 <style>
 {read('page.css')}</style>
 </head>

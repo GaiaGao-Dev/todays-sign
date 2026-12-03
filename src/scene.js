@@ -4,7 +4,13 @@
    over the first time it is brought forward. On the chart the Sun and the Moon ride the painted ring where they
    really are, and a bar of light crosses the gold leaf. Pulled up from the bottom, the hour can be turned, and the
    Sun or the Moon rises there at its real height. Nothing here keeps time of its own: every frame is drawn from the
-   state it is handed. */
+   state it is handed.
+
+   What moves, moves one way. A thing is not put together in front of the eye: there is a short gathering (a card turns
+   edge-on, a finger rests, the room darkens), a peak of light a frame or two long, and when it clears the thing is
+   already there, a little too large and too bright, and settles for a long half second. What stands off a card lands
+   after it, one piece at a time. Light is added, never painted over. See: a card turned up by light; under the leaf;
+   the mood given. */
 (function (root) {
   'use strict';
   var E = root.TSEngine, G = root.TSGlass, P = root.TSPaint, K = root.TSCard, PI = Math.PI, TAU = PI * 2, W = 280, H = 492; // W, H: the measure the sky's old light position is given in
@@ -103,11 +109,12 @@
   function layout(w, h, capUnits) {
     var u = clamp(Math.min(w / 390, h / 760), 0.78, 1.25), top = 58 * u, cap = (capUnits || 178) * u, foot = 40 * u, gap = 40 * u;
     var room = h - top - cap - foot - gap, ch = Math.max(150 * u, Math.min(room, (w - 56 * u) * 1.5)), cw = ch / 1.5, cy = top + Math.max(0, (room - ch) * 0.4);
-    return { w: w, h: h, u: u, cx: w / 2, cardW: cw, cardH: ch, cardX: w / 2 - cw / 2, cardY: cy, winW: cw, s: cw / K.W, step: cw + 12 * u, pageY: cy + ch + 19 * u, capTop: cy + ch + gap, capH: cap, fg: rgb(IVORY) };
+    return { w: w, h: h, u: u, cx: w / 2, cardW: cw, cardH: ch, cardX: w / 2 - cw / 2, cardY: cy, winW: cw, s: cw / K.W, step: cw * 0.95, pageY: cy + ch + 19 * u, capTop: cy + ch + gap, capH: cap, fg: rgb(IVORY) };
   }
-  function slot(L, st, i) { // where card i lies: the one in front full size, its neighbours a little smaller
-    var d = i - st.pos, f = 1 - 0.1 * Math.min(1, Math.abs(d)), x = L.cx + d * L.step;
-    return { x: x - L.cardW * f / 2, y: L.cardY + L.cardH * (1 - f) / 2, w: L.cardW * f, h: L.cardH * f, f: f, d: d, dim: Math.min(1, Math.abs(d)) };
+  var ARC = 0.115; // the angle from one card to the next
+  function slot(L, st, i) { // where card i lies: the row is an arc turning about a point far below; the one in front is upright and full size, its neighbours lean away, lower and smaller
+    var d = i - st.pos, ad = Math.abs(d), th = clamp(d, -2.4, 2.4) * ARC, Rp = L.step / Math.sin(ARC), f = 1 - 0.1 * Math.min(1, ad), x = L.cx + Rp * Math.sin(th), yc = L.cardY + L.cardH / 2 + Rp * (1 - Math.cos(th));
+    return { x: x - L.cardW * f / 2, y: yc - L.cardH * f / 2, w: L.cardW * f, h: L.cardH * f, f: f, d: d, dim: Math.min(1, ad), rot: th };
   }
 
   /* ---------- the room: the same painting, far out of focus ---------- */
@@ -193,11 +200,14 @@
     if (!pk) return K.back({ ground: st.ground });
     return K.picture({ ground: st.ground, mood: st.look, accent: st.accent, today: st.todayEl, id: pk.item.id, kind: KIND[i - 1], zh: lb[0], en: lb[1], fonts: !!st.fonts });
   }
-  function flipOf(st, i, intro) { // 0: face down; 1: face up
-    if (i === 0) return st.reduced ? 1 : smooth(0.85, 1.6, intro);
-    if (!st.open) return 0;
-    var g = st.ign ? st.ign[i] : null; if (g === null || g === undefined) return 1; if (g > 1e8) return 0;
-    return st.reduced ? 1 : smooth(0, 0.75, st.t - g);
+  // A card is turned up by light: see flare() and card(). These are the moments, in seconds from when it begins to turn:
+  // edge-on, the burst, lying open.
+  var R_FLIP = 0.16, R_SLIT = 0.3, R_OPEN = 0.44;
+  function easeIn(p) { p = clamp(p, 0, 1); return p * p * p; }
+  function revealOf(st, i, intro) { // seconds since card i began to turn; null while it lies face down; large when long done
+    if (st.still) return 99;
+    if (i === 0) { if (st.reduced) return 99; var r = st.rebuilt; return Math.min(intro - 0.85, r === undefined || r === null ? 1e9 : st.t - r + R_SLIT); }
+    if (!st.open) return null; var g = st.ign ? st.ign[i] : null; if (g === null || g === undefined) return 99; if (g > 1e8) return null; return st.reduced ? 99 : st.t - g;
   }
   // What is alive on the chart: the two signs the lights are in, the element of the day, a planet picked out, and the Sun and Moon on the rim.
   var WLIGHT = [[255, 150, 120], [170, 230, 160], [255, 232, 150], [140, 190, 255]];
@@ -211,21 +221,26 @@
     ctx.restore();
     if (st.selSign >= 0) K.wire(ctx, K.signPath(st.selSign), 2.2, 1);
     if (st.selEl >= 0 && K.CHARM[st.selEl]) { c = K.CHARM[st.selEl]; K.wire(ctx, K.circle(c.x, c.y, c.r * (st.selEl === st.todayW ? 1.62 : 1.42)), 1.8, 1); }
-    if (st.selPlanet >= 0 && face.spots && face.spots[st.selPlanet]) { c = face.spots[st.selPlanet]; K.wire(ctx, K.circle(c.x, c.y, K.MED * 1.3), 1.8, 1); var q = new Path2D(); q.moveTo(c.x, c.y); q.lineTo(K.CX + K.RCORE * Math.cos(c.a), K.CY + K.RCORE * Math.sin(c.a)); K.wire(ctx, q, 1.1, 0.9, true); }
+    if (st.selPlanet >= 0 && face.spots && face.spots[st.selPlanet]) { c = face.spots[st.selPlanet]; var ln = st.lean || ZERO; K.wire(ctx, K.circle(c.x + ln[0] * 1.2 * K.U, c.y + ln[1] * 1.2 * K.U, K.MED * 1.3), 1.8, 1); var q = new Path2D(); q.moveTo(c.x, c.y); q.lineTo(K.CX + K.RCORE * Math.cos(c.a), K.CY + K.RCORE * Math.sin(c.a)); K.wire(ctx, q, 1.1, 0.9, true); }
     if (lit > 0.02) { ctx.save(); ctx.globalAlpha = lit; K.sunMark(ctx, st.sunLon, lit); K.moonMark(ctx, st.moonShow, sk.k, sk.waxing, lit); ctx.restore(); }
   }
+  var ZERO = [0, 0];
   function backOut(t) { t = clamp(t, 0, 1); var c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
   function swing(st, j) { if (st.reduced || st.still) return 0; var k = st.kick, tau = k ? st.t - k.t : 99; return (k && tau >= 0 && tau < 7 ? k.a * Math.exp(-1.4 * tau) * Math.sin(5.6 * tau + j * 0.8) : 0) + 0.014 * Math.sin(st.t * 0.9 + j * 1.3); }
   function pulseOf(st, i) { var p = st.pulse; if (!p || p.win !== i) return 0; var tau = st.t - p.t; return tau < 0 || tau > 0.5 ? 0 : Math.sin(tau / 0.5 * PI); }
-  function hung(ctx, st, h, j, drop) { // a charm on its chain: it swings from where it is fixed, and at first it is let down from behind the rim
-    if (!h) return; var d = drop === undefined ? 1 : drop; if (d <= 0) return;
+  function hung(ctx, st, h, j, drop, depth) { // a charm on its chain: it swings from where it is fixed, hangs true as the card leans, and at first is let down from behind the rim
+    if (!h) return; var d = drop === undefined ? 1 : drop, ln = st.lean || ZERO, k = (depth || 0) * K.U; if (d <= 0) return;
     ctx.save(); if (d < 1) { ctx.beginPath(); ctx.rect(0, h.ay - 2, K.W, K.H); ctx.clip(); }
-    ctx.translate(h.ax, h.ay - (1 - d) * (h.len + 2.4 * h.r)); ctx.rotate(swing(st, j) * (d < 1 ? 0.3 : 1)); ctx.drawImage(h.img, -h.ox, -h.oy); ctx.restore();
+    ctx.translate(h.ax + ln[0] * k * 0.4, h.ay + ln[1] * k * 0.4 - (1 - d) * (h.len + 2.4 * h.r)); ctx.rotate(swing(st, j) * (d < 1 ? 0.3 : 1) + ln[0] * 0.016 * (depth || 0)); ctx.drawImage(h.img, -h.ox, -h.oy); ctx.restore();
   }
-  function subject(ctx, st, s, i, q, near) { // the thing itself: it stands a little off the card, drifts with the hand, and settles when it is set down
+  function layer(ctx, st, s, depth, d) { // something that stands off the card: it settles a beat after the card does, and shifts as the card leans
+    if (!s || d <= 0) return; var ln = st.lean || ZERO, sc = 1.14 - 0.14 * d, cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+    ctx.save(); ctx.globalAlpha = Math.min(1, d * 3); ctx.translate(cx + ln[0] * depth * K.U, cy + ln[1] * depth * K.U); ctx.scale(sc, sc); ctx.drawImage(s.img, -s.w / 2, -s.h / 2); ctx.restore();
+  }
+  function subject(ctx, st, s, i, q, live) { // the thing itself: it stands furthest off the card, drifts a little by itself, and settles when it is set down
     if (!s) return; var d = q === undefined ? 1 : q; if (d <= 0) return;
-    var live = st.reduced || st.still ? 0 : near === undefined ? 1 : near, par = st.par || [0, 0], sc = (1.16 - 0.16 * d) * (1 + pulseOf(st, i) * 0.05);
-    ctx.save(); ctx.globalAlpha = Math.min(1, d * 3); ctx.translate(K.CX + par[0] * 1.5 * K.U * live, K.CY + (Math.sin(st.t * 1.1 + i) * 0.32 + par[1] * 1.5) * K.U * live - (1 - d) * 8 * K.U); ctx.scale(sc, sc); ctx.drawImage(s.img, -s.w / 2, -s.h / 2); ctx.restore();
+    var ln = st.lean || ZERO, sc = (1.16 - 0.16 * d) * (1 + pulseOf(st, i) * 0.05);
+    ctx.save(); ctx.globalAlpha = Math.min(1, d * 3); ctx.translate(K.CX + ln[0] * 2.3 * K.U, K.CY + (Math.sin(st.t * 1.1 + i) * 0.32 * (live || 0) + ln[1] * 2.3) * K.U - (1 - d) * 8 * K.U); ctx.scale(sc, sc); ctx.drawImage(s.img, -s.w / 2, -s.h / 2); ctx.restore();
   }
   function ripple(ctx, st, i) { // gold rings going out from where the card was touched
     var p = st.pulse; if (!p || p.win !== i || st.reduced) return; var tau = (st.t - p.t) / 0.8, k; if (tau < 0 || tau > 1) return;
@@ -235,153 +250,218 @@
     ctx.restore();
   }
 
-  /* ---------- a card being put together ---------- */
-  // When a face comes up it is not all there at once. First the bare ground; then the leaves of the card fold in from its
-  // edges, the ring of the wheel is pressed on a sign at a time, the inside of the wheel opens, each planet (or the dish)
-  // is set down, the charms are let down on their chains and the words come last.
-  var BUILD_T = 2.7, FLAPS = null;
-  function flapsOf() { // eight leaves round the wheel, each hinged where it meets the card's edge
-    if (FLAPS) return FLAPS; var D = P.DISC, out = [], n = 8, j, R = K.H * 1.7;
-    for (j = 0; j < n; j++) {
-      var a0 = -PI / 2 + (j - 0.5) * TAU / n, a1 = a0 + TAU / n, am = (a0 + a1) / 2, c = Math.cos(am), s = Math.sin(am), tx = c > 1e-6 ? (K.W - D.x) / c : c < -1e-6 ? -D.x / c : 1e9, ty = s > 1e-6 ? (K.H - D.y) / s : s < -1e-6 ? -D.y / s : 1e9, t = Math.min(tx, ty), p = new Path2D();
-      p.arc(D.x, D.y, D.r - 1, a0, a1); p.lineTo(D.x + R * Math.cos(a1), D.y + R * Math.sin(a1)); p.lineTo(D.x + R * 1.3 * Math.cos(am), D.y + R * 1.3 * Math.sin(am)); p.lineTo(D.x + R * Math.cos(a0), D.y + R * Math.sin(a0)); p.closePath();
-      out.push({ path: p, am: am, hx: D.x + t * c, hy: D.y + t * s, order: [0, 4, 1, 5, 2, 6, 3, 7][j] });
+  /* ---------- a card turned up by light ---------- */
+  // A card is not put together in front of the eye. It turns edge-on; the edge becomes a slit of light; the light bursts;
+  // and when it clears the face is already there, a little too large and too bright, settling. What stands off the card
+  // (the planets, the dish, the charms) settles a beat later. Thin orbits, a few small constellations and shards of
+  // leaf are thrown off and are gone within a second.
+  function flare(ctx, L, sl, tau, col) { // the slit of light, and the burst that follows it
+    if (tau < R_FLIP - 0.05 || tau > R_SLIT + 0.9) return; var cx = sl.x + sl.w / 2, cy = sl.y + sl.h / 2, u = L.u, w = sl.w, h = sl.h, g;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var s = smooth(R_FLIP - 0.05, R_FLIP + 0.03, tau) * (1 - smooth(R_SLIT, R_SLIT + 0.16, tau));
+    if (s > 0.01) {
+      var grow = smooth(R_FLIP, R_SLIT, tau), hh = h * (0.52 + 0.3 * grow), ww = (1.4 + 3 * grow) * u;
+      g = ctx.createLinearGradient(0, cy - hh, 0, cy + hh); g.addColorStop(0, 'rgba(255,236,190,0)'); g.addColorStop(0.2, rgb([255, 240, 200], s)); g.addColorStop(0.5, rgb([255, 255, 248], s)); g.addColorStop(0.8, rgb([255, 240, 200], s)); g.addColorStop(1, 'rgba(255,236,190,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - ww / 2, cy - hh, ww, 2 * hh);
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(0.07 + 0.06 * grow, 1); g = ctx.createRadialGradient(0, 0, 0, 0, 0, hh); g.addColorStop(0, rgb(GILT, 0.9 * s)); g.addColorStop(1, rgb(GILT, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, hh, 0, TAU); ctx.fill(); ctx.restore();
     }
-    return (FLAPS = out);
+    var b = tau - R_SLIT;
+    if (b > -0.04) {
+      var pk = b < 0.05 ? smooth(-0.04, 0.05, b) : Math.pow(Math.max(0, 1 - (b - 0.05) / 0.8), 2.2), R = w * (0.55 + 0.75 * easeOut(b / 0.5));
+      g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, rgb([255, 252, 240], 0.95 * pk)); g.addColorStop(0.35, rgb([255, 226, 160], 0.55 * pk)); g.addColorStop(1, rgb(col, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.028); g = ctx.createRadialGradient(0, 0, 0, 0, 0, L.w * 0.95); g.addColorStop(0, rgb([255, 250, 232], pk)); g.addColorStop(0.5, rgb([255, 226, 160], 0.5 * pk)); g.addColorStop(1, 'rgba(255,226,160,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, L.w * 0.95, 0, TAU); ctx.fill(); ctx.restore(); // the streak across
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(0.03, 1); g = ctx.createRadialGradient(0, 0, 0, 0, 0, h * 0.95); g.addColorStop(0, rgb([255, 250, 232], pk)); g.addColorStop(1, 'rgba(255,226,160,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, h * 0.95, 0, TAU); ctx.fill(); ctx.restore(); // and the beam up and down
+      var rr = w * (0.5 + 0.6 * easeOut(b / 0.7)); // a ring with its colours pulled apart, as light through a lens
+      [[255, 90, 90], [120, 255, 150], [110, 150, 255]].forEach(function (c, n) { ctx.strokeStyle = rgb(c, 0.3 * pk); ctx.lineWidth = 2.2 * u; ctx.beginPath(); ctx.arc(cx, cy, rr + n * 2.4 * u, 0, TAU); ctx.stroke(); });
+    }
+    ctx.restore();
   }
-  function buildAge(st, i, intro) { // seconds since this card's face came up; large when there is nothing left to do
-    if (st.reduced || st.still || (st.skip && st.skip[i])) return 99;
-    if (i === 0) { var r = st.rebuilt; return Math.min(intro - 1.25, r === undefined || r === null ? 1e9 : st.t - r); }
-    var g = st.ign ? st.ign[i] : null; return g === null || g === undefined ? 99 : g > 1e8 ? -1 : st.t - g - 0.4;
-  }
-  function build(ctx, st, i, face, b, px) {
-    var plate = shownOf(P.plate(st.ground, st.look), px), bare = shownOf(P.bare(st.ground, st.look), px), fs = shownOf(face, px), D = P.DISC, W = K.W, H = K.H, n, q, tt;
-    ctx.drawImage(bare, 0, 0, W, H);
-    flapsOf().forEach(function (f) {
-      var t1 = (b - 0.04 - f.order * 0.085) / 0.5; if (t1 <= 0) return; var z = backOut(t1);
-      ctx.save(); ctx.translate(f.hx, f.hy); ctx.rotate(f.am); ctx.scale(Math.max(0.02, z), 1); ctx.rotate(-f.am); ctx.translate(-f.hx, -f.hy); ctx.clip(f.path); ctx.drawImage(plate, 0, 0, W, H);
-      if (t1 < 1) { ctx.fillStyle = 'rgba(2,3,6,' + 0.62 * (1 - t1) + ')'; ctx.fillRect(-W, -H, 3 * W, 3 * H); }
-      var gl = 1 - Math.min(1, Math.abs(t1 - 1) * 3); if (gl > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,236,190,' + 0.15 * gl + ')'; ctx.fillRect(-W, -H, 3 * W, 3 * H); }
-      ctx.restore();
-    });
-    for (n = 0; n < 12; n++) {
-      tt = (b - 0.66 - n * 0.05) / 0.34; if (tt <= 0) continue; q = easeOut(Math.min(1, tt));
-      var a0 = -PI / 2 + n * TAU / 12, a1 = a0 + TAU / 12 + 0.004, sc = 1 + 0.2 * (1 - q), p = new Path2D(); p.arc(D.x, D.y, D.r + 2, a0, a1); p.arc(K.CX, K.CY, K.RCORE - 2, a1, a0, true); p.closePath();
-      ctx.save(); ctx.globalAlpha = Math.min(1, tt * 2.4); ctx.translate(D.x, D.y); ctx.scale(sc, sc); ctx.translate(-D.x, -D.y); ctx.clip(p); ctx.drawImage(plate, 0, 0, W, H);
-      if (tt < 1.6) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,238,196,' + 0.3 * Math.max(0, 1 - tt / 1.6) + ')'; ctx.fillRect(0, 0, W, H); }
-      ctx.restore();
+  function flourish(ctx, L, sl, b, i, col) { // thrown off as the face comes up: orbits, small constellations, shards of leaf
+    if (b < 0 || b > 1.5) return; var cx = sl.x + sl.w / 2, cy = sl.y + sl.h / 2, u = L.u, w = sl.w, k, n;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (k = 0; k < 3; k++) { // orbits: long thin ellipses that draw themselves and turn as they fade, a bead at the head of each
+      var a = Math.pow(Math.max(0, 1 - b / (1.0 + 0.2 * k)), 2), rx = w * (0.72 + 0.26 * k) * (1 + 0.25 * easeOut(b / 1.2)), ry = rx * (0.22 + 0.1 * k), rot = (-0.5 + 0.55 * k) + (k % 2 ? -1 : 1) * b * 0.5, a0 = 2 + k * 1.9, a1 = a0 + Math.min(1, b / (0.22 + 0.06 * k)) * TAU;
+      if (a < 0.01) continue; ctx.strokeStyle = rgb(k === 1 ? col : GILT, 0.8 * a); ctx.lineWidth = Math.max(0.6, (1.3 - 0.3 * k) * u); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, rot, a0, a1); ctx.stroke();
+      ctx.fillStyle = rgb([255, 246, 220], a); ctx.beginPath(); ctx.arc(cx + rx * Math.cos(a1) * Math.cos(rot) - ry * Math.sin(a1) * Math.sin(rot), cy + rx * Math.cos(a1) * Math.sin(rot) + ry * Math.sin(a1) * Math.cos(rot), 1.8 * u, 0, TAU); ctx.fill();
     }
-    K.shade(ctx);
-    tt = (b - 1.25) / 0.5;
-    if (tt > 0) {
-      q = easeOut(Math.min(1, tt));
-      if (i === 0) {
-        ctx.save(); ctx.beginPath(); ctx.arc(K.CX, K.CY, (K.RCORE - 1) * q, 0, TAU); ctx.clip(); ctx.drawImage(shownOf(face.under, px), 0, 0, W, H); ctx.restore();
-        (face.spots || []).forEach(function (s, k) { var tm = (b - 1.55 - k * 0.055) / 0.34; if (tm <= 0) return; var z = backOut(tm); ctx.save(); ctx.translate(s.x, s.y); ctx.scale(z, z); ctx.translate(-s.x, -s.y); ctx.beginPath(); ctx.arc(s.x, s.y, K.MED * 1.16, 0, TAU); ctx.clip(); ctx.drawImage(fs, 0, 0, W, H); ctx.restore(); });
-      } else {
-        ctx.save(); ctx.globalAlpha = Math.min(1, tt * 1.6); ctx.translate(K.CX, K.CY); ctx.rotate(-(1 - q) * 1.2); ctx.scale(0.7 + 0.3 * q, 0.7 + 0.3 * q); ctx.translate(-K.CX, -K.CY); ctx.beginPath(); ctx.arc(K.CX, K.CY, K.RIN + 3, 0, TAU); ctx.clip(); ctx.drawImage(fs, 0, 0, W, H); ctx.restore();
-        subject(ctx, st, face.subject, i, backOut((b - 1.68) / 0.5), 0);
-      }
+    for (k = 0; k < 6; k++) { // constellations: a few stars joined by hair-lines, standing round the card
+      var an = k * TAU / 6 + 0.5 + i, dist = w * (0.6 + 0.16 * rnd1(k, 2 + i)) + easeOut(b / 1.2) * 16 * u, ox = cx + dist * Math.cos(an), oy = cy + dist * 1.22 * Math.sin(an), al = smooth(0, 0.12, b - k * 0.03) * (1 - smooth(0.5, 1.0, b)), sz = (16 + 12 * rnd1(k, 5)) * u, pts = [];
+      if (al < 0.01) continue; for (n = 0; n < 4 + (k % 2); n++) pts.push(ox + (rnd1(k * 7 + n, 1) - 0.5) * 2 * sz, oy + (rnd1(k * 7 + n, 2) - 0.5) * 1.4 * sz);
+      ctx.strokeStyle = rgb([226, 232, 255], 0.5 * al); ctx.lineWidth = Math.max(0.5, 0.7 * u); ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (n = 2; n < pts.length; n += 2) ctx.lineTo(pts[n], pts[n + 1]); ctx.stroke();
+      for (n = 0; n < pts.length; n += 2) { ctx.fillStyle = rgb([255, 250, 235], al); poly(ctx, G.star4(pts[n], pts[n + 1], (n ? 2.6 : 4.4) * u, 0.2)); ctx.fill(); }
     }
-    tt = (b - 1.9) / 0.55;
-    if (tt > 0) { q = easeOut(Math.min(1, tt)); ctx.save(); ctx.beginPath(); ctx.rect(0.505 * W - 0.52 * W * q, 1.128 * W, 1.04 * W * q, H - 1.128 * W); ctx.clip(); ctx.drawImage(fs, 0, 0, W, H); ctx.restore(); }
-    (i === 0 ? K.chartCharms({ today: st.todayW, you: st.youW }) : [face.charm]).forEach(function (h, j) { hung(ctx, st, h, j, backOut((b - 1.95 - j * 0.08) / 0.5)); });
+    ctx.globalCompositeOperation = 'source-over';
+    for (k = 0; k < 16; k++) { // shards of leaf, turning over as they fly
+      var p = b / (0.9 + 0.5 * rnd1(k, 3)); if (p >= 1) continue; var an2 = rnd1(k, 1) * TAU, q = easeOut(p), sp = w * (0.5 + 0.55 * rnd1(k, 2)), r = (3 + 5 * rnd1(k, 4)) * u;
+      ctx.save(); ctx.globalAlpha = (1 - p) * (1 - p); ctx.translate(cx + Math.cos(an2) * (w * 0.3 + sp * q), cy + Math.sin(an2) * (w * 0.42 + sp * q) + 60 * u * p * p); ctx.rotate(rnd1(k, 5) * TAU + b * (3 + 5 * rnd1(k, 6)) * (k % 2 ? 1 : -1)); ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(b * 9 + k)));
+      ctx.fillStyle = k % 3 ? '#E9BE6A' : '#FFF0C0'; ctx.beginPath(); for (var nv = 4 + k % 2, v = 0; v < nv; v++) { var va = v * TAU / nv + rnd1(k, 30 + v) * 0.8, vr = r * (0.55 + 0.45 * rnd1(k, 40 + v)); if (v) ctx.lineTo(vr * Math.cos(va), vr * Math.sin(va)); else ctx.moveTo(vr * Math.cos(va), vr * Math.sin(va)); } ctx.closePath(); ctx.fill(); ctx.restore(); // torn scraps, like the ones the leaf sheds when it burns
+    }
+    ctx.restore();
   }
 
   /* ---------- under the leaf: the embroidered pillars ---------- */
-  // A long press on the chart lifts the gold leaf off in flakes, from the finger outward. Under it is the cloth, and the
+  // A long press on the chart lets the gold leaf go. It burns away from under the finger along a ragged, glowing edge,
+  // and what the edge lets go of drifts off the card as gold dust and flakes of leaf. Under it is the cloth, and the
   // needle works the pillars onto it while one watches. Pressing again lays the leaf back.
-  var FLAKES = null, BZW = null, BZS = null, PEEL_T = 2.0, PEEL_BACK = 0.9;
-  function flakesOf() {
-    if (FLAKES) return FLAKES; var cols = 9, rows = 13, R = G.rng(3), pts = [], i, j, out = [];
-    for (j = 0; j <= rows; j++) for (i = 0; i <= cols; i++) pts.push([(i + (i && i < cols ? (R() - 0.5) * 0.86 : 0)) * K.W / cols, (j + (j && j < rows ? (R() - 0.5) * 0.86 : 0)) * K.H / rows]);
-    for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) { var a = pts[j * (cols + 1) + i], b = pts[j * (cols + 1) + i + 1], c = pts[(j + 1) * (cols + 1) + i + 1], d = pts[(j + 1) * (cols + 1) + i]; if (R() < 0.62) { if (R() < 0.5) { out.push([a, b, c]); out.push([a, c, d]); } else { out.push([a, b, d]); out.push([b, c, d]); } } else out.push([a, b, c, d]); }
-    return (FLAKES = out.map(function (p, n) { var cx = 0, cy = 0, path = new Path2D(); p.forEach(function (q) { cx += q[0]; cy += q[1]; }); cx /= p.length; cy /= p.length; p.forEach(function (q, k) { if (k) path.lineTo(q[0], q[1]); else path.moveTo(q[0], q[1]); }); path.closePath(); return { p: p, path: path, cx: cx, cy: cy, r1: rnd1(n, 1), r2: rnd1(n, 2), r3: rnd1(n, 3) }; }));
-  }
-  function bzPhase(st) { var a = st.bzAnim; if (!a || !st.bz || !root.TSBazi) return 0; if (a.on) return st.reduced || st.still || a.k > PEEL_T ? 2 : 1; return !st.reduced && !st.still && a.k < PEEL_BACK ? 1 : 0; } // 0: the chart; 1: between the two; 2: the cloth
-  function holdMark(ctx, st) { // while a finger rests on the leaf it begins to crack
-    var a = st.bzAnim; if (!a || !(a.hold > 0)) return; var h = a.hold, x = a.x, y = a.y, k;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; var rg = ctx.createRadialGradient(x, y, 0, x, y, 9 * K.U); rg.addColorStop(0, 'rgba(255,236,180,' + 0.5 * h + ')'); rg.addColorStop(1, 'rgba(255,236,180,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, 9 * K.U, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(10,6,3,0.75)'; ctx.lineWidth = 1.6;
-    for (k = 0; k < 9; k++) { var an = k * TAU / 9 + rnd1(k, 5) * 0.5, len = h * (5 + 9 * rnd1(k, 6)) * K.U, mx = x + len * 0.5 * Math.cos(an + 0.25), my = y + len * 0.5 * Math.sin(an + 0.25); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(mx, my); ctx.lineTo(x + len * Math.cos(an), y + len * Math.sin(an)); ctx.stroke(); }
-    K.wire(ctx, (function () { var q = new Path2D(); q.arc(x, y, 5.6 * K.U, -PI / 2, -PI / 2 + h * TAU); return q; })(), 2, 1);
-  }
-  function bazi(ctx, st, px, face) {
-    var a = st.bzAnim, B = root.TSBazi, ph = bzPhase(st), W = K.W, H = K.H, i; if (!ph) return;
-    var b = B.bake(st.bz), kp = ph === 2 ? 99 : a.on ? a.k : PEEL_T * (1 - a.k / PEEL_BACK), ks = a.on && !st.reduced && !st.still ? a.k - 0.85 : 99, heads = [];
-    function under() {
-      ctx.drawImage(shownOf(b.cloth, px), 0, 0, W, H);
-      if (ks >= b.total + 0.15) ctx.drawImage(shownOf(b.stitch, px), 0, 0, W, H);
-      else if (ks > 0) {
-        if (!BZW || BZW.b !== b) BZW = new B.Work(b);
-        heads = BZW.to(ks); var w = Math.min(W, Math.max(64, Math.round(px))); if (!BZS || BZS.width !== w) BZS = canvasOf(w, w * 1.5);
-        var g = BZS.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, BZS.width, BZS.height); g.drawImage(shownOf(b.stitch, px), 0, 0, BZS.width, BZS.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(BZW.mask, 0, 0, BZS.width, BZS.height);
-        ctx.drawImage(BZS, 0, 0, W, H);
+  var BZW = null, BZS = null, BZU = null, PEEL_T = 1.6, PEEL_BACK = 0.8, PEEL_RUN = 1.4, HOLE = 0.05, FALL_T = PEEL_RUN + 2.3, DM = { w: 220, h: 330, noise: null, T: null, key: '' };
+  function dissolveField(x, y) { // for each small square of the card, when the leaf goes there: first under the finger, then outward, and never along a straight line
+    var w = DM.w, h = DM.h, i, j, key = Math.round(x) + '|' + Math.round(y);
+    if (!DM.noise) {
+      var R = G.rng(17), n = new Float32Array(w * h), o, amp = 1, tot = 0;
+      for (o = 0; o < 4; o++) {
+        var cell = 56 / Math.pow(2.2, o), gw = Math.ceil(w / cell) + 2, gh = Math.ceil(h / cell) + 2, v = new Float32Array(gw * gh); for (i = 0; i < v.length; i++) v[i] = R();
+        for (j = 0; j < h; j++) { var fy = j / cell, ky = Math.floor(fy), uy = fy - ky; uy = uy * uy * (3 - 2 * uy); for (i = 0; i < w; i++) { var fx = i / cell, kx = Math.floor(fx), ux = fx - kx; ux = ux * ux * (3 - 2 * ux); var a = v[ky * gw + kx], b = v[ky * gw + kx + 1], c = v[(ky + 1) * gw + kx], d = v[(ky + 1) * gw + kx + 1]; n[j * w + i] += (a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy) * amp; } }
+        tot += amp; amp *= 0.55;
       }
-      if (st.selBz) { var z = st.selBz, q = new Path2D(), r = Math.min(z.w, z.h) * 0.12; q.moveTo(z.x + r, z.y); q.arcTo(z.x + z.w, z.y, z.x + z.w, z.y + z.h, r); q.arcTo(z.x + z.w, z.y + z.h, z.x, z.y + z.h, r); q.arcTo(z.x, z.y + z.h, z.x, z.y, r); q.arcTo(z.x, z.y, z.x + z.w, z.y, r); q.closePath(); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,230,160,0.12)'; ctx.fill(q); ctx.restore(); K.wire(ctx, q, 2.2, 1); }
-      if (!st.reduced && !st.still && ks >= b.total) { var sp = E.mod(st.t, 7) / 2.6; if (sp < 1) { var d0 = (W + H) * (sp * 1.5 - 0.25), lg = ctx.createLinearGradient(d0 - 220, 0, d0 + 220, 440); lg.addColorStop(0, 'rgba(255,240,200,0)'); lg.addColorStop(0.5, 'rgba(255,240,200,0.09)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H); ctx.restore(); } } // light moves over the silk now and then
+      for (i = 0; i < n.length; i++) n[i] = n[i] / tot + (R() - 0.5) * 0.04;
+      DM.noise = n; DM.T = new Float32Array(w * h); DM.leaf = canvasOf(w, h); DM.edge = canvasOf(w, h); DM.glow = canvasOf(w / 4, h / 4); DM.li = DM.leaf.getContext('2d').createImageData(w, h); DM.ei = DM.edge.getContext('2d').createImageData(w, h);
+      for (i = 0; i < DM.li.data.length; i++) DM.li.data[i] = 255;
     }
-    if (ph === 2) { under(); heads.forEach(function (h) { B.needle(ctx, h[0], h[1], st.t); }); return; }
-    var fl = flakesOf(), hole = new Path2D(), any = false, fly = [], fs = shownOf(face, px);
-    for (i = 0; i < fl.length; i++) {
-      var f = fl[i], u = (kp - Math.hypot(f.cx - a.x, f.cy - a.y) / 1500 - f.r1 * 0.14) / 0.8; if (u <= 0) continue; any = true;
-      f.p.forEach(function (q, k) { var x = f.cx + (q[0] - f.cx) * 1.03, y = f.cy + (q[1] - f.cy) * 1.03; if (k) hole.lineTo(x, y); else hole.moveTo(x, y); }); hole.closePath();
-      if (u < 1) fly.push([f, u]);
+    if (DM.key !== key) {
+      var px = x / K.W * w, py = y / K.H * h, far = Math.hypot(Math.max(px, w - px), Math.max(py, h - py)), mx = 0, T = DM.T;
+      for (j = 0; j < h; j++) for (i = 0; i < w; i++) { var r = Math.hypot(i - px, j - py) / far, t = 0.62 * r + 0.38 * DM.noise[j * w + i] * smooth(0, 0.3, r); T[j * w + i] = t; if (t > mx) mx = t; }
+      for (i = 0; i < T.length; i++) T[i] /= mx; DM.key = key;
     }
-    if (!any) return;
-    ctx.save(); ctx.clip(hole); under(); ctx.restore();
-    heads.forEach(function (h) { B.needle(ctx, h[0], h[1], st.t); });
-    var LEAFS = ['#E9BE6A', '#C99538', '#F3D488', '#A9742A', '#DDAE58'];
-    fly.forEach(function (it, n) { // each flake lifts, turns over as it falls, and thins away to nothing
-      var f = it[0], u = it[1], flip = Math.cos(u * PI * (0.9 + 2.1 * f.r3)), dx = (f.cx - a.x) * 0.1 * u + (f.r3 - 0.5) * 130 * u + Math.sin(u * 9 + f.r1 * 6) * 14 * u, dy = 330 * u * u - 60 * u * (1 - u) + (f.r2 - 0.5) * 60 * u, sh = 1 - 0.55 * u;
-      ctx.save(); ctx.globalAlpha = 1 - smooth(0.42, 0.95, u); ctx.translate(f.cx + dx, f.cy + dy); ctx.rotate((f.r2 - 0.5) * 3.4 * u); ctx.scale(Math.max(0.05, Math.abs(flip)) * sh, sh); ctx.translate(-f.cx, -f.cy); ctx.clip(f.path);
-      ctx.drawImage(fs, 0, 0, W, H);
-      if (flip <= 0) { ctx.globalAlpha *= 0.86; ctx.fillStyle = LEAFS[Math.floor(f.r1 * 5) % 5]; ctx.fillRect(0, 0, W, H); } // the back of the leaf is plain gold
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,226,150,' + 0.5 * (1 - u) * Math.abs(flip) + ')'; ctx.fillRect(0, 0, W, H);
-      ctx.restore();
-    });
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; // and gold dust comes away with it
-    for (i = 0; i < 70; i++) { var td = Math.hypot(rnd1(i, 7) * W - a.x, rnd1(i, 8) * H - a.y) / 1500 + 0.1, uu = (kp - td) / 1.1; if (uu <= 0 || uu >= 1) continue; var x = rnd1(i, 7) * W + (rnd1(i, 9) - 0.5) * 160 * uu, y = rnd1(i, 8) * H + 260 * uu * uu - 30 * uu; ctx.fillStyle = 'rgba(255,232,170,' + (1 - uu) * 0.85 + ')'; if (i % 3) { ctx.beginPath(); ctx.arc(x, y, (1 + 2.4 * rnd1(i, 4)) * (1 - 0.5 * uu), 0, TAU); ctx.fill(); } else { poly(ctx, G.star4(x, y, (5 + 7 * rnd1(i, 4)) * (1 - uu * 0.6), 0.18)); ctx.fill(); } }
+  }
+  function dissolveAt(q) { // the leaf that is left when the edge has reached q, and the edge itself, alight: white-hot where it burns, amber behind
+    var T = DM.T, Lf = DM.li.data, Ed = DM.ei.data, n = T.length, i, o;
+    for (i = 0, o = 0; i < n; i++, o += 4) {
+      var d = T[i] - q, e = d < -0.005 || d > 0.03 ? 0 : d < 0.004 ? (d + 0.005) / 0.009 : 1 - (d - 0.004) / 0.026;
+      Lf[o + 3] = d <= 0 ? 0 : d >= 0.012 ? 255 : d / 0.012 * 255;
+      Ed[o] = 255; Ed[o + 1] = 150 + 100 * e; Ed[o + 2] = 40 + 170 * e * e; Ed[o + 3] = 255 * e * Math.sqrt(e);
+    }
+    DM.leaf.getContext('2d').putImageData(DM.li, 0, 0); DM.edge.getContext('2d').putImageData(DM.ei, 0, 0);
+    var g = DM.glow.getContext('2d'); g.clearRect(0, 0, DM.glow.width, DM.glow.height); g.drawImage(DM.edge, 0, 0, DM.glow.width, DM.glow.height); // the same edge, coarse: laid back large, it is the glow round it
+  }
+  function peelQ(kp) { return HOLE + (1.04 - HOLE) * Math.pow(clamp(kp / PEEL_RUN, 0, 1), 1.25); } // how far the edge has gone kp seconds after the leaf was let go
+  function bornAt(T) { return T <= HOLE ? 0 : PEEL_RUN * Math.pow((T - HOLE) / (1.04 - HOLE), 0.8); } // and when it reaches a given place
+  function bzPhase(st) { var a = st.bzAnim; if (!a || !st.bz || !root.TSBazi) return 0; if (a.on) return st.reduced || st.still || a.k > PEEL_T ? 2 : 1; return !st.reduced && !st.still && a.k < PEEL_BACK ? 1 : 0; } // 0: the chart; 1: between the two; 2: the cloth
+  function holdMark(ctx, st) { // while a finger rests on the card: a ring closes round it and light is drawn in, wide enough to be seen past the finger
+    var a = st.bzAnim; if (!a || !(a.hold > 0)) return; var h = a.hold, x = a.hx === undefined ? a.x : a.hx, y = a.hy === undefined ? a.y : a.hy, U = K.U, k; // where the finger is now, which is not where the leaf was last let go
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    var rg = ctx.createRadialGradient(x, y, 0, x, y, 20 * U); rg.addColorStop(0, 'rgba(255,236,190,' + 0.45 * h + ')'); rg.addColorStop(0.5, 'rgba(255,214,140,' + 0.16 * h + ')'); rg.addColorStop(1, 'rgba(255,214,140,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, 20 * U, 0, TAU); ctx.fill();
+    for (k = 0; k < 18; k++) { var an = k * TAU / 18 + st.t * 0.7 + rnd1(k, 4), fr = E.mod(h * 1.3 + rnd1(k, 5), 1), r = (25 - 18 * fr) * U; ctx.fillStyle = 'rgba(255,240,200,' + 0.9 * h * Math.min(1, fr * 4) + ')'; ctx.beginPath(); ctx.arc(x + r * Math.cos(an), y + r * Math.sin(an), (1 + 2 * rnd1(k, 6)) * (0.6 + h), 0, TAU); ctx.fill(); } // motes drawn in to the finger
+    ctx.strokeStyle = 'rgba(255,232,170,0.16)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 13 * U, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,236,180,' + (0.4 + 0.6 * h) + ')'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(x, y, 13 * U, -PI / 2, -PI / 2 + h * TAU); ctx.stroke();
     ctx.restore();
   }
+  function bazi(ctx, st, px, pre) { // pre: the leaf has not been let go yet, but a finger is on it (how long, 0 to 1): it begins to burn there
+    var a = st.bzAnim, B = root.TSBazi, ph = pre ? 1 : bzPhase(st), W = K.W, H = K.H; if (!ph) return;
+    var b = B.bake(st.bz), ks = pre ? -1 : a.on && !st.reduced && !st.still ? a.k - 0.7 : 99, heads = [];
+    function under(c, w, h) { // the cloth, and as much of the stitching as the needle has done
+      c.drawImage(shownOf(b.cloth, px), 0, 0, w, h);
+      if (ks >= b.total + 0.15) c.drawImage(shownOf(b.stitch, px), 0, 0, w, h);
+      else if (ks > 0) {
+        if (!BZW || BZW.b !== b) BZW = new B.Work(b);
+        heads = BZW.to(ks); var sw = Math.min(W, Math.max(64, Math.round(px))); if (!BZS || BZS.width !== sw) BZS = canvasOf(sw, sw * 1.5);
+        var g = BZS.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, BZS.width, BZS.height); g.drawImage(shownOf(b.stitch, px), 0, 0, BZS.width, BZS.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(BZW.mask, 0, 0, BZS.width, BZS.height);
+        c.drawImage(BZS, 0, 0, w, h);
+      }
+    }
+    if (ph === 2) {
+      under(ctx, W, H); heads.forEach(function (h) { B.needle(ctx, h[0], h[1], st.t); });
+      if (st.selBz) { var z = st.selBz, zp = new Path2D(), r = Math.min(z.w, z.h) * 0.12; zp.moveTo(z.x + r, z.y); zp.arcTo(z.x + z.w, z.y, z.x + z.w, z.y + z.h, r); zp.arcTo(z.x + z.w, z.y + z.h, z.x, z.y + z.h, r); zp.arcTo(z.x, z.y + z.h, z.x, z.y, r); zp.arcTo(z.x, z.y, z.x + z.w, z.y, r); zp.closePath(); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,230,160,0.12)'; ctx.fill(zp); ctx.restore(); K.wire(ctx, zp, 2.2, 1); }
+      if (!st.reduced && !st.still && ks >= b.total) { var sp = E.mod(st.t, 7) / 2.6; if (sp < 1) { var d0 = (W + H) * (sp * 1.5 - 0.25), lg = ctx.createLinearGradient(d0 - 220, 0, d0 + 220, 440); lg.addColorStop(0, 'rgba(255,240,200,0)'); lg.addColorStop(0.5, 'rgba(255,240,200,0.09)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H); ctx.restore(); } } // light moves over the silk now and then
+      return;
+    }
+    var q = pre ? HOLE * Math.pow(pre, 1.6) : a.on ? peelQ(a.k) : -0.02 + 1.06 * Math.pow(clamp(1 - a.k / PEEL_BACK, 0, 1), 1.1); if (q <= 0) return;
+    dissolveField(a.x, a.y); dissolveAt(q);
+    var uw = Math.min(W, Math.max(64, Math.round(px))); if (!BZU || BZU.width !== uw) BZU = canvasOf(uw, uw * 1.5);
+    var ug = BZU.getContext('2d'); ug.globalCompositeOperation = 'source-over'; ug.clearRect(0, 0, BZU.width, BZU.height); under(ug, BZU.width, BZU.height);
+    ug.globalCompositeOperation = 'destination-out'; ug.imageSmoothingEnabled = true; ug.imageSmoothingQuality = 'low'; ug.drawImage(DM.leaf, 0, 0, BZU.width, BZU.height); // the cloth shows only where the leaf has gone
+    ctx.drawImage(BZU, 0, 0, W, H);
+    heads.forEach(function (h) { B.needle(ctx, h[0], h[1], st.t); });
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.globalAlpha = 0.75; ctx.drawImage(DM.glow, 0, 0, W, H); ctx.globalAlpha = 1; ctx.drawImage(DM.edge, 0, 0, W, H); ctx.restore(); // the edge burns
+  }
+  // What the burning edge lets go of: gold dust that rises, and flakes of leaf that turn over as they drift away. They are
+  // not kept to the card: they leave it, over the room.
+  function leafFall(ctx, L, sl, st) {
+    var a = st.bzAnim; if (!a || !a.on || st.reduced || st.still || !DM.T || !st.bz || a.k > FALL_T) return;
+    var kp = a.k, k = sl.w / K.W, W = K.W, H = K.H, gw = DM.w, gh = DM.h, T = DM.T, i;
+    ctx.save(); ctx.translate(sl.x, sl.y); ctx.scale(k, k);
+    for (i = 0; i < 300; i++) {
+      var hx = rnd1(i, 11) * W, hy = rnd1(i, 12) * H, flake = i % 3 === 0, life = flake ? 1.5 + 0.8 * rnd1(i, 19) : 1.0 + 0.6 * rnd1(i, 19), age = kp - bornAt(T[Math.min(gh - 1, Math.floor(hy / H * gh)) * gw + Math.min(gw - 1, Math.floor(hx / W * gw))]) - 0.02; if (age <= 0 || age >= life) continue;
+      var u = age / life, dx = hx - a.x, dy = hy - a.y, dl = Math.hypot(dx, dy) || 1, sp = (80 + 190 * rnd1(i, 13)) * (flake ? 1.15 : 1), vx = dx / dl * 0.45 + 0.42, vy = dy / dl * 0.25 - 0.85;
+      var x = hx + vx * sp * age + Math.sin(age * (3 + 3 * rnd1(i, 14)) + i) * 30 * u, y = hy + vy * sp * age + 120 * age * age * (flake ? 0.9 : 0.3), al = (u < 0.12 ? u / 0.12 : 1) * (1 - smooth(0.55, 1, u));
+      if (flake) {
+        var r = (9 + 17 * rnd1(i, 15)) * (1 - 0.25 * u), tw = Math.cos(age * (4 + 5 * rnd1(i, 16)) + i);
+        ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(rnd1(i, 17) * TAU + age * (1.2 + 2.6 * rnd1(i, 18)) * (i % 2 ? 1 : -1)); ctx.scale(1, Math.max(0.1, Math.abs(tw)));
+        ctx.fillStyle = tw > 0 ? (i % 2 ? '#EBC873' : '#D8A94C') : '#96682A'; ctx.beginPath(); // a torn scrap of leaf: no two the same shape, gold on its face and dull behind
+        for (var nv = 4 + i % 3, v = 0; v < nv; v++) { var va = v * TAU / nv + rnd1(i, 30 + v) * 0.8, vr = r * (0.5 + 0.5 * rnd1(i, 40 + v)); if (v) ctx.lineTo(vr * Math.cos(va), vr * 0.72 * Math.sin(va)); else ctx.moveTo(vr * Math.cos(va), vr * 0.72 * Math.sin(va)); }
+        ctx.closePath(); ctx.fill();
+        if (tw > 0.85) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,244,208,' + (tw - 0.85) * 3 + ')'; ctx.fill(); } // it flashes as it comes round to face the light
+        ctx.restore();
+      } else { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,226,150,' + al * (0.55 + 0.45 * Math.sin(age * 9 + i)) + ')'; ctx.beginPath(); ctx.arc(x, y, (1.6 + 3.4 * rnd1(i, 15)) * (1 - 0.5 * u), 0, TAU); ctx.fill(); ctx.restore(); }
+    }
+    ctx.restore();
+  }
+
+  /* ---------- a card ---------- */
+  // Everything on a card, drawn in the painting's own measure on g: the screen itself, or a sheet the card is drawn on
+  // first when it leans (see card).
+  function inside(g, st, sk, i, o) {
+    var face = o.face, up = o.up, tau = o.tau, b = o.b, live = o.live, near = o.near, px = o.px, kind = i === 0 ? 'chart' : 'pic', ln = st.lean || ZERO, a = st.bzAnim;
+    var made = up ? smooth(0.3, 0.8, b) : 0, bz = i === 0 && up ? bzPhase(st) : 0, pre = i === 0 && up && !bz && a && a.hold > 0 && !a.on && st.bz && root.TSBazi && !st.reduced ? a.hold : 0;
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = st.still ? 'high' : 'low';
+    g.drawImage(st.still ? face : shownOf(face, px), 0, 0, K.W, K.H);
+    g.save(); g.clip(K.edgePath(0));
+    if (up && bz < 2) { // what stands off the card lands after it, nearest last
+      if (i === 0) { layer(g, st, face.medals, 1.2, backOut((b - 0.05) / 0.5)); K.chartCharms({ today: st.todayW, you: st.youW }).forEach(function (h, j) { hung(g, st, h, j, backOut((b - 0.14 - j * 0.07) / 0.5), 2); }); }
+      else { subject(g, st, face.subject, i, backOut((b - 0.06) / 0.5), live); hung(g, st, face.charm, i, backOut((b - 0.16) / 0.5), 2); }
+    }
+    if (up && tau >= R_OPEN && bz < 2) {
+      if (i === 0) chartLive(g, st, sk, o.lightUp * made, face);
+      else if (st.selEl >= 0 && st.selEl === st.todayEl && near > 0.5) K.wire(g, K.circle(0.505 * K.W, 1.232 * K.W, 3.9 * K.U * 1.42), 1.8, 1);
+      if (near > 0.02 && !st.still && made > 0.02) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * near * made; g.drawImage(sheenOf(kind, st.sheen === undefined ? 0.5 : st.sheen, st), 0, 0, K.W, K.H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; glints(g, st, kind, near * made * (i === 0 ? o.lightUp : 1)); }
+      if (ln[0] || ln[1]) { var hx = K.W * (0.5 - ln[0] * 0.36), hy = K.H * (0.45 - ln[1] * 0.32), hg = g.createRadialGradient(hx, hy, 0, hx, hy, K.W * 0.85); hg.addColorStop(0, 'rgba(255,244,214,' + 0.2 * Math.min(1, Math.hypot(ln[0], ln[1]) * 1.5) + ')'); hg.addColorStop(1, 'rgba(255,244,214,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = hg; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; } // light lies on the side that is raised
+    } else if (!up) {
+      var pu = 0.5 + 0.5 * Math.sin(st.t * 1.6 + i), wait = o.sealed || (st.ign && st.ign[i] > 1e8) ? 1 : 0; // a card still face down breathes a little, to be turned
+      if (wait && near > 0.02 && o.deal >= 1) { g.globalCompositeOperation = 'lighter'; var gw = g.createRadialGradient(K.W / 2, K.H / 2, 0, K.W / 2, K.H / 2, K.RIN * 1.1); gw.addColorStop(0, rgb(GILT, (0.2 + 0.2 * pu) * near)); gw.addColorStop(1, rgb(GILT, 0)); g.fillStyle = gw; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; }
+      if (tau !== null && tau > 0) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,232,180,' + 0.45 * Math.min(1, tau / R_FLIP) + ')'; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; } // its gold lights up as it starts to turn
+    }
+    if (i === 0 && up && tau >= R_OPEN) { if (bz || pre) bazi(g, st, px, pre); holdMark(g, st); }
+    if (up) ripple(g, st, i);
+    if (up && b < 0.6) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,242,212,' + 0.88 * (1 - easeOut(b / 0.55)) + ')'; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; } // too bright at first, as the eye is after a flash
+    var dark = 0.56 * o.dim + (up ? 0 : 0.3 * o.turn); if (dark > 0.01) { g.fillStyle = 'rgba(4,6,10,' + dark + ')'; g.fillRect(0, 0, K.W, K.H); }
+    g.restore();
+  }
+  // A card in its place. The one in front leans toward the hand as a thing with depth would: the side under the finger goes
+  // back and grows smaller, the far side comes forward. A canvas cannot draw that in one piece, so the card is drawn flat
+  // on a sheet of its own and laid down in small squares, each as the lean would show it there.
+  var SHEET = null, LEAN_A = 0.2, LEAN_D = 2.6, LEAN_NX = 5, LEAN_NY = 7;
   function card(ctx, L, st, sk, i, sl, intro, lightUp, peek) {
-    var p = flipOf(st, i, intro), front = p > 0.5, face = faceOf(st, i, front), kind = i === 0 ? 'chart' : 'pic', turn = Math.sin(p * PI), sx = Math.max(0.02, Math.abs(Math.cos(p * PI))), lift = 1 + 0.05 * turn;
-    var deal = st.reduced ? 1 : easeOut((intro - 0.1 * i) / 0.62), dy = (1 - deal) * (L.h - sl.y + 40 * L.u), rot = (1 - deal) * (i - 1.5) * 0.16;
-    var cx = sl.x + sl.w / 2, cy = sl.y + sl.h / 2 + dy - turn * 9 * L.u, k = sl.w / K.W, sealed = i > 0 && !st.open, near = 1 - sl.dim;
+    var tau = revealOf(st, i, intro), up = tau !== null && tau >= R_SLIT, face = faceOf(st, i, up), b = up ? tau - R_SLIT : -1;
+    var sx = tau === null || tau <= 0 ? 1 : tau < R_FLIP ? Math.max(0.02, Math.cos(PI / 2 * easeIn(tau / R_FLIP))) : tau < R_SLIT ? 0.02 : Math.max(0.02, easeOut((tau - R_SLIT) / (R_OPEN - R_SLIT)));
+    var pop = up ? 1 + 0.085 * (1 - easeOut(b / 0.6)) : tau !== null && tau > 0 ? 1 + 0.03 * Math.min(1, tau / R_FLIP) : 1, turn = 1 - sx; // it comes up a little too large and settles
+    var deal = st.reduced ? 1 : easeOut((intro - 0.1 * i) / 0.62), dy = (1 - deal) * (L.h - sl.y + 40 * L.u), rot = (1 - deal) * (i - 1.5) * 0.16 + (sl.rot || 0);
+    var near = 1 - sl.dim, live = st.reduced || st.still ? 0 : near > 0.6 ? 1 : 0, par = st.par || ZERO, bob = st.reduced || st.still ? 0 : Math.sin(st.t * 0.8 + i * 1.7) * 2 * L.u * near;
+    var lw = live && up ? smooth(R_OPEN, R_OPEN + 0.4, tau) * smooth(0.6, 1, near) : 0, lx = par[0] * lw, ly = par[1] * lw; // how far it leans
+    var cx = sl.x + sl.w / 2, cy = sl.y + sl.h / 2 + dy + bob, k = sl.w / K.W;
     if (deal <= 0.001) return;
+    st.lean = [lx, ly];
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
-    ctx.globalAlpha = 0.8 * (1 - 0.35 * sl.dim) * deal; ctx.drawImage(shadowSprite(), -sl.w * 0.8 * sx * lift, -sl.h * 0.6875 * lift + (9 + 16 * turn) * L.u, sl.w * 1.6 * sx * lift, sl.h * 1.375 * lift); ctx.globalAlpha = 1;
-    ctx.scale(k * sx * lift, k * lift); ctx.translate(-K.W / 2, -K.H / 2);
-    if (!face) { ctx.fillStyle = '#0B1016'; ctx.fill(K.edgePath(0)); ctx.strokeStyle = rgb(GILT, 0.5); ctx.lineWidth = 2; ctx.stroke(K.edgePath(2)); ctx.restore(); return; }
-    var tm = ctx.getTransform ? ctx.getTransform() : null, dp = tm ? Math.round(Math.hypot(tm.a, tm.b) / (k * sx * lift) * 200) / 200 : (root.devicePixelRatio || 1); // device pixels to one unit of the page, whatever the canvas is scaled or turned by
-    var px = st.still ? K.W : L.cardW * dp, b = front ? buildAge(st, i, intro) : 99, making = front && b < BUILD_T, made = front ? smooth(BUILD_T - 0.35, BUILD_T + 0.25, b) : 0, bz = i === 0 && front ? bzPhase(st) : 0;
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = st.still ? 'high' : 'low';
-    ctx.save(); ctx.clip(K.edgePath(0));
-    if (making) build(ctx, st, i, face, Math.max(0, b), px);
-    else {
-      ctx.drawImage(st.still ? face : shownOf(face, px), 0, 0, K.W, K.H);
-      if (front && bz < 2) { if (i === 0) K.chartCharms({ today: st.todayW, you: st.youW }).forEach(function (h, j) { hung(ctx, st, h, j); }); else { subject(ctx, st, face.subject, i, 1, near > 0.6 ? 1 : 0); hung(ctx, st, face.charm, i); } }
-    }
-    if (front && p >= 1 && bz < 2) {
-      if (i === 0) chartLive(ctx, st, sk, lightUp * made, face);
-      else if (st.selEl >= 0 && st.selEl === st.todayEl && near > 0.5) K.wire(ctx, K.circle(0.505 * K.W, 1.232 * K.W, 3.9 * K.U * 1.42), 1.8, 1);
-      if (near > 0.02 && !st.still && made > 0.02) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * near * made; ctx.drawImage(sheenOf(kind, st.sheen === undefined ? 0.5 : st.sheen, st), 0, 0, K.W, K.H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; glints(ctx, st, kind, near * made * (i === 0 ? lightUp : 1)); }
-    } else if (!front) {
-      var pu = 0.5 + 0.5 * Math.sin(st.t * 1.6 + i), wait = sealed || (st.ign && st.ign[i] > 1e8) ? 1 : 0; // a card still face down breathes a little, to be turned
-      if (wait && near > 0.02 && deal >= 1) { ctx.globalCompositeOperation = 'lighter'; var gw = ctx.createRadialGradient(K.W / 2, K.H / 2, 0, K.W / 2, K.H / 2, K.RIN * 1.1); gw.addColorStop(0, rgb(GILT, (0.2 + 0.2 * pu) * near)); gw.addColorStop(1, rgb(GILT, 0)); ctx.fillStyle = gw; ctx.fillRect(0, 0, K.W, K.H); ctx.globalCompositeOperation = 'source-over'; }
-    }
-    if (i === 0 && front && p >= 1 && !making) { if (bz) bazi(ctx, st, px, face); if (bz < 2) holdMark(ctx, st); }
-    if (front && p >= 1) ripple(ctx, st, i);
-    var flash = smooth(0.5, 0.6, p) * (1 - smooth(0.6, 1, p)); // the moment a face comes up, it flares
-    if (flash > 0.01 && (i > 0 || intro < 3)) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,240,206,' + 0.5 * flash + ')'; ctx.fillRect(0, 0, K.W, K.H); ctx.globalCompositeOperation = 'source-over'; }
-    var dark = 0.56 * sl.dim + 0.34 * turn * (front ? 0.5 : 1); if (dark > 0.01) { ctx.fillStyle = 'rgba(4,6,10,' + dark + ')'; ctx.fillRect(0, 0, K.W, K.H); }
-    ctx.restore(); ctx.restore();
+    ctx.globalAlpha = 0.8 * (1 - 0.35 * sl.dim) * deal; ctx.drawImage(shadowSprite(), -sl.w * 0.8 * sx * pop - lx * 9 * L.u, -sl.h * 0.6875 * pop + (9 + 14 * turn) * L.u - ly * 7 * L.u, sl.w * 1.6 * sx * pop, sl.h * 1.375 * pop); ctx.globalAlpha = 1; // its shadow goes the other way
+    if (!face) { ctx.scale(k * sx * pop, k * pop); ctx.translate(-K.W / 2, -K.H / 2); ctx.fillStyle = '#0B1016'; ctx.fill(K.edgePath(0)); ctx.strokeStyle = rgb(GILT, 0.5); ctx.lineWidth = 2; ctx.stroke(K.edgePath(2)); ctx.restore(); st.lean = ZERO; return; }
+    var tm = ctx.getTransform ? ctx.getTransform() : null, dp = tm ? Math.round(Math.hypot(tm.a, tm.b) * 200) / 200 : (root.devicePixelRatio || 1); // device pixels to one unit of the page, whatever the canvas is scaled or turned by
+    var o = { face: face, up: up, tau: tau, b: b, live: live, near: near, lightUp: lightUp, dim: sl.dim, turn: turn, deal: deal, sealed: i > 0 && !st.open, px: st.still ? K.W : L.cardW * dp };
+    if (Math.abs(lx) > 0.003 || Math.abs(ly) > 0.003) {
+      var bw = Math.max(64, Math.round(L.cardW * dp)), bh = Math.ceil(bw * 1.5); if (!SHEET || SHEET.width !== bw || SHEET.height !== bh) SHEET = canvasOf(bw, bh); // a whole card's worth, whatever size this one is shown at: nothing is made anew while the row is dragged
+      var g = SHEET.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh); g.setTransform(bw / K.W, 0, 0, bw / K.W, 0, 0); g.save(); inside(g, st, sk, i, o); g.restore();
+      var wd = sl.w * pop, ht = sl.h * pop, D = LEAN_D * sl.w, sa = lx * LEAN_A, sb = ly * LEAN_A, cw = wd / LEAN_NX, ch = ht / LEAN_NY, kx = bw / wd, ky = bw * 1.5 / ht, e = 0.7, jx, jy;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
+      for (jy = 0; jy < LEAN_NY; jy++) for (jx = 0; jx < LEAN_NX; jx++) { // each square as it would be seen there: x and y both shrink as the card goes back
+        var xc = -wd / 2 + (jx + 0.5) * cw, yc = -ht / 2 + (jy + 0.5) * ch, s = 1 - (xc * sa + yc * sb) / D, el = jx ? e : 0, er = jx < LEAN_NX - 1 ? e : 0, et = jy ? e : 0, eb = jy < LEAN_NY - 1 ? e : 0;
+        ctx.save(); ctx.transform(s - xc * sa / D, -yc * sa / D, -xc * sb / D, s - yc * sb / D, xc * s, yc * s);
+        ctx.drawImage(SHEET, (jx * cw - el) * kx, (jy * ch - et) * ky, (cw + el + er) * kx, (ch + et + eb) * ky, -cw / 2 - el, -ch / 2 - et, cw + el + er, ch + et + eb); ctx.restore();
+      }
+    } else { ctx.scale(k * sx * pop, k * pop); ctx.translate(-K.W / 2, -K.H / 2); inside(ctx, st, sk, i, o); }
+    ctx.restore(); st.lean = ZERO;
   }
 
   // Fine gold thrown off the edge of a card as its face comes up, a little of it in the colour of the day.
   function burst(ctx, L, sl, age, col) {
-    if (age < 0.34 || age > 2.7) return;
-    var p = (age - 0.34) / 2.36, cx = sl.x + sl.w / 2, cy = sl.y + sl.h / 2, u = L.u, i;
+    if (age < 0.34 || age > 1.74) return; // gone within a second and a half: what follows a flash does not linger
+    var p = (age - 0.34) / 1.4, cx = sl.x + sl.w / 2, cy = sl.y + sl.h / 2, u = L.u, i;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (i = 0; i < 60; i++) {
       var an = TAU * rnd1(i, 1), ex = Math.cos(an), ey = Math.sin(an), k = Math.min(sl.w / 2 / Math.max(1e-6, Math.abs(ex)), sl.h / 2 / Math.max(1e-6, Math.abs(ey))), q = easeOut(Math.min(1, p * (0.8 + 0.7 * rnd1(i, 3)))), far = sl.w * (0.08 + 0.3 * rnd1(i, 2)) * q;
@@ -601,34 +681,71 @@
     if (cur.en) txt(ctx, cur.en, L.cx, ly + (cur.zh ? 23 : 4) * u, { font: 'italic 500 ' + (cur.zh ? 17 : 24) * u + 'px ' + SERIF, color: rgb(IVORY, cur.zh ? 0.8 : 1) });
     ctx.globalAlpha = m.a;
     var b = M.ok, r = b.h / 2; // the button: a dark plate with a gold thread and a small star at each end of the words
-    ctx.fillStyle = rgb(INK, 0.86); ctx.strokeStyle = rgb(GILT, 0.85); ctx.lineWidth = 1;
+    ctx.fillStyle = m.go ? rgb([255, 236, 190], 0.96) : rgb(INK, 0.86); ctx.strokeStyle = rgb(GILT, 0.85); ctx.lineWidth = 1; // lit once it has been pressed
     ctx.beginPath(); ctx.moveTo(b.x + r, b.y); ctx.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + b.h, r); ctx.arcTo(b.x + b.w, b.y + b.h, b.x, b.y + b.h, r); ctx.arcTo(b.x, b.y + b.h, b.x, b.y, r); ctx.arcTo(b.x, b.y, b.x + b.w, b.y, r); ctx.closePath(); ctx.fill(); ctx.stroke();
-    var tw = txt(ctx, m.ok, L.cx, b.y + b.h / 2 + 4 * u, { font: capsFont(m.ok, u, 12.5, 11, '700'), color: rgb(IVORY), sp: 1.8 * u });
+    var tw = txt(ctx, m.ok, L.cx, b.y + b.h / 2 + 4 * u, { font: capsFont(m.ok, u, 12.5, 11, '700'), color: m.go ? rgb(INK) : rgb(IVORY), sp: 1.8 * u });
     ctx.fillStyle = rgb(GILT); poly(ctx, G.star4(L.cx - tw / 2 - 13 * u, b.y + b.h / 2, 4.6 * u, 0.26)); ctx.fill(); poly(ctx, G.star4(L.cx + tw / 2 + 13 * u, b.y + b.h / 2, 4.6 * u, 0.26)); ctx.fill();
     if (m.hint) txt(ctx, m.hint, L.cx, b.y + b.h + 30 * u, { font: capsFont(m.hint, u, 9.6, 8.4, '700'), color: rgb(GILT, 0.5 + 0.4 * Math.sin(st.t * 2.1)), sp: 1.8 * u });
     ctx.restore();
     return M;
   }
 
+  /* ---------- the mood given ---------- */
+  // The room darkens. A light of the sky stands in the middle (the Sun for a bright mood, the Moon for a quiet one) with
+  // rays of uneven length; a wheel of hair-lines draws itself round it, two small lights going round; gold washes over
+  // everything, and it clears to the cards.
+  var CER = 1.75;
+  function ceremony(ctx, L, st) {
+    var f = st.flash; if (!f) return; var c = st.t - f.t0, out = f.skip ? 1 - smooth(0, 0.2, st.t - f.skip) : 1; if (c < 0 || c > CER || out <= 0) return; // out: a touch lets it go early
+    ctx.save(); ctx.globalAlpha = out;
+    var u = L.u, veil = smooth(0, 0.22, c) * (1 - smooth(1.2, CER, c)), R = Math.min(L.w * 0.2, 86 * u), col = G.ramp(f.ramp, 0.82), em = backOut(c / 0.5) * (1 - smooth(1.15, 1.5, c)), spin = c * 0.35, fade = 1 - smooth(1.1, 1.45, c), dr = smooth(0.4, 0.85, c), i;
+    ctx.fillStyle = rgb(INK, 0.92 * veil); ctx.fillRect(0, 0, L.w, L.h);
+    ctx.save(); ctx.translate(L.cx, L.cardY + L.cardH * 0.46); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    ctx.strokeStyle = rgb(col, 0.75 * clamp(em, 0, 1)); ctx.lineWidth = Math.max(0.6, 0.9 * u); ctx.beginPath();
+    for (i = 0; i < 36; i++) { var an = i * TAU / 36 + spin * 0.4, len = R * (0.3 + 1.1 * rnd1(i, 3)) * easeOut((c - 0.12 - rnd1(i, 4) * 0.2) / 0.35), r0 = R * 1.22; if (len <= 0) continue; ctx.moveTo(r0 * Math.cos(an), r0 * Math.sin(an)); ctx.lineTo((r0 + len) * Math.cos(an), (r0 + len) * Math.sin(an)); }
+    ctx.stroke();
+    ctx.strokeStyle = rgb(GILT, 0.55 * fade); ctx.lineWidth = Math.max(0.5, 0.7 * u);
+    [2.25, 3.05].forEach(function (m, n) { var a0 = -PI / 2 + spin * (n ? -1 : 1); ctx.beginPath(); ctx.arc(0, 0, R * m, a0, a0 + dr * TAU); ctx.stroke(); });
+    ctx.beginPath(); for (i = 0; i < 12; i++) { var a2 = i * TAU / 12 + spin, e2 = smooth(0.45 + i * 0.03, 0.75 + i * 0.03, c); if (e2 <= 0) continue; ctx.moveTo(R * 2.25 * Math.cos(a2), R * 2.25 * Math.sin(a2)); ctx.lineTo(R * (2.25 + 0.8 * e2) * Math.cos(a2), R * (2.25 + 0.8 * e2) * Math.sin(a2)); } ctx.stroke();
+    [0, 1].forEach(function (n) { var a3 = spin * 2.2 + n * PI + 0.6; ctx.fillStyle = rgb([255, 246, 220], dr * fade); poly(ctx, G.star4(R * 3.05 * Math.cos(a3), R * 3.05 * Math.sin(a3), 6 * u, 0.2)); ctx.fill(); });
+    for (i = 0; i < 9; i++) { var a4 = rnd1(i, 7) * TAU, d4 = R * (1.6 + 1.8 * rnd1(i, 8)), tw = Math.max(0, Math.sin(c * 6 + i * 1.3)) * clamp(em, 0, 1); ctx.fillStyle = rgb([255, 250, 235], 0.8 * tw); poly(ctx, G.star4(d4 * Math.cos(a4), d4 * Math.sin(a4), (2.5 + 3 * rnd1(i, 9)) * u, 0.18)); ctx.fill(); }
+    var gl = ctx.createRadialGradient(0, 0, R * 0.6, 0, 0, R * 2.6); gl.addColorStop(0, rgb(col, 0.5 * clamp(em, 0, 1))); gl.addColorStop(1, rgb(col, 0)); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, R * 2.6, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    if (em > 0.01 && P.isReady()) {
+      ctx.globalAlpha = out * clamp(em, 0, 1); ctx.scale(em, em);
+      if (f.sunny) { ctx.rotate(spin * 0.5); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(P.sunDisc(), -R, -R, 2 * R, 2 * R); }
+      else { var lp = new Path2D(); lp.arc(0, 0, R, PI * 0.28, PI * 1.72); lp.arc(R * 0.42, 0, R * 0.82, PI * 1.58, PI * 0.42, true); lp.closePath(); ctx.rotate(-0.35 + spin * 0.2); ctx.save(); ctx.clip(lp); ctx.fillStyle = '#EDE6CE'; ctx.fillRect(-R, -R, 2 * R, 2 * R); ctx.globalAlpha *= 0.6; ctx.scale(R / 110, R / 110); ctx.fillStyle = ctx.createPattern(P.pearl(), 'repeat'); ctx.fillRect(-140, -140, 280, 280); ctx.restore(); ctx.lineWidth = 1.3 * u; ctx.strokeStyle = rgb(GILT, 0.95); ctx.stroke(lp); }
+    }
+    ctx.restore();
+    var wash = smooth(0.95, 1.14, c) * (1 - smooth(1.14, 1.62, c)); // and the light of it takes the whole room for a moment
+    if (wash > 0.01) {
+      var bx = L.cx, by = L.cardY + L.cardH * 0.46, br = Math.max(L.w, L.h) * (0.3 + 0.9 * smooth(0.95, 1.5, c)), bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+      bg.addColorStop(0, rgb([255, 252, 238], wash)); bg.addColorStop(0.28, rgb([255, 230, 170], 0.72 * wash)); bg.addColorStop(0.7, rgb([255, 214, 140], 0.2 * wash)); bg.addColorStop(1, 'rgba(255,214,140,0)');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = bg; ctx.fillRect(0, 0, L.w, L.h);
+      ctx.translate(bx, by); ctx.scale(1, 0.022); var sg = ctx.createRadialGradient(0, 0, 0, 0, 0, L.w * 1.1); sg.addColorStop(0, rgb([255, 252, 238], wash)); sg.addColorStop(0.5, rgb([255, 226, 160], 0.5 * wash)); sg.addColorStop(1, 'rgba(255,226,160,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, L.w * 1.1, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    ctx.restore();
+  }
+
   /* ---------- one frame ---------- */
-  function prepare(st, i) { return !!faceOf(st, i, true); } // cut one face ahead of the moment it is turned
+  function prepare(st, i) { var f = faceOf(st, i, true), kind = i === 0 ? 'chart' : 'pic'; if (f) { sheenOf(kind, 0.5, st); sparksOf(kind, st); } return !!f; } // cut one face, and find its gold, ahead of the moment it is turned
   function render(ctx, w, h, st) {
     var L = layout(w, h, st.capUnits), sk = sky(st.sky, st.geo), i, peek = st.peek || 0;
     L.sk = sk; st.sunLon = sk.sunLon; st.moonLon = sk.moonLon; st.moonShow = sk.moonLon - 300 * (1 - (st.travel === undefined ? 1 : st.travel)); // the Moon comes round the ring to its place
     room(ctx, L, st);
     if (!P.isReady() || (st.boot !== undefined && st.boot < 3)) { // the first frames: the room and its name at once; a face is cut on each before anything moves
       header(ctx, L, st);
-      if (P.isReady()) { if (st.boot === 1) faceOf(st, 0, true); else if (st.boot === 2) faceOf(st, 1, false); }
+      if (P.isReady()) { if (st.boot === 1) faceOf(st, 0, true); else if (st.boot === 2) { faceOf(st, 1, false); if (st.bz && root.TSBazi) { root.TSBazi.bake(st.bz); dissolveField(K.W / 2, K.H / 2); } } } // and the cloth under the leaf is woven now, not in the middle of a long press
       return L;
     }
     var intro = st.reduced || st.t0 === null || st.t0 === undefined ? 99 : st.t - st.t0, lightUp = st.reduced ? 1 : smooth(1.5, 2.5, intro);
-    L.build = BUILD_T;
     var order = [0, 1, 2, 3].sort(function (a, b) { return Math.abs(b - st.pos) - Math.abs(a - st.pos); }); // the one in front is laid last
     order.forEach(function (i) {
       var sl = slot(L, st, i); if (sl.x > w + 10 || sl.x + sl.w < -10) return;
-      var el = st.todayEl >= 0 ? st.todayEl : 0, ba = buildAge(st, i, intro) - BUILD_T + 0.55;
+      var el = st.todayEl >= 0 ? st.todayEl : 0, tau = revealOf(st, i, intro), col = i ? LIGHT[K.ELS[el]] || GILT : LIGHT[st.accent] || GILT;
       card(ctx, L, st, sk, i, sl, intro, lightUp, peek);
-      if (ba > 0 && ba < 3 && sl.dim < 0.6 && flipOf(st, i, intro) >= 1) burst(ctx, L, sl, ba, i ? LIGHT[K.ELS[el]] || GILT : LIGHT[st.accent] || GILT);
+      if (tau !== null && tau > 0 && tau < 3 && sl.dim < 0.6) { flare(ctx, L, sl, tau, col); flourish(ctx, L, sl, tau - R_SLIT, i, col); burst(ctx, L, sl, tau - R_SLIT + 0.34, col); }
+      if (i === 0) leafFall(ctx, L, sl, st);
     });
     motes(ctx, L, st, 1 - 0.5 * peek);
     header(ctx, L, st);
@@ -638,16 +755,7 @@
     timeReadout(ctx, L, st, sk, peek);
     grabber(ctx, L, st, sk, st.share || (st.mood && st.mood.a > 0.5) ? 0 : 1);
     L.mood = moodScreen(ctx, L, st);
-    if (st.flash) { // the mood that was chosen opens outward as a ring and is gone
-      var fp = (st.t - st.flash.t0) / 0.85;
-      if (fp > 0 && fp < 1) {
-        var R = Math.hypot(w, h) * (0.06 + 0.94 * easeOut(fp)), fc = G.ramp(st.flash.ramp, 0.82);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = rgb(fc, 0.42 * (1 - fp) * (1 - fp)); ctx.beginPath(); ctx.arc(st.flash.x, st.flash.y, R, 0, TAU); ctx.fill();
-        ctx.strokeStyle = rgb(fc, 0.8 * (1 - fp)); ctx.lineWidth = Math.max(1, R * 0.12 * (1 - fp)); ctx.beginPath(); ctx.arc(st.flash.x, st.flash.y, R, 0, TAU); ctx.stroke();
-        ctx.restore();
-      }
-    }
+    ceremony(ctx, L, st);
     return L;
   }
   // What is under a point: a sign, a planet, one of the charms, the middle of the wheel, the cloth, a card to bring forward, the handle, or nothing.
@@ -675,5 +783,5 @@
     return { zone: 'sky' };
   }
 
-  root.TSScene = { BUILD_T: BUILD_T, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
+  root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
 })(typeof window !== 'undefined' ? window : this);

@@ -1,7 +1,8 @@
 /* Today's Sign: the embroidered face.
    Under the gold leaf of the chart card is a piece of dark brocade, and on it a person's four pillars, the ten-year
    pillars of their life and the pillars of this year, this month and today, worked in thread: couched gold for the
-   frames, satin stitch for the characters, clouds and water at head and foot.
+   frames, satin stitch for the characters, clouds and water at head and foot. The characters are laid stroke by
+   stroke in the order a hand writes them (hanzi.js), each stroke filled with strands across it.
    Two layers are made, in the picture's own measure (880 by 1320): the cloth, and the stitching on clear ground. With
    them comes the order the needle goes in: a list of strokes, each a run of points, a width and a time, so the scene
    can show the stitching being laid. A pen stroke follows a line; a zigzag goes back and forth over a patch, the way
@@ -9,7 +10,7 @@
 (function (root) {
   'use strict';
   var K = root.TSCard, E = root.TSEngine, PI = Math.PI, TAU = PI * 2, W = K.W, H = K.H, U = K.U;
-  var BRUSH = '"Ma Shan Zheng","Kaiti SC","STKaiti","KaiTi","Noto Serif SC",serif', CAPS = 'Cinzel,"Cormorant Garamond",serif';
+  var HZ = root.TSHanzi || {}, HAN = '"Noto Serif SC","Songti SC",serif', CAPS = 'Cinzel,"Cormorant Garamond",serif';
   // a thread is three tones: its shade, its body, the light on it
   var T = { gold: ['#5A3C10', '#C39540', '#F8E0A0'], pale: ['#6E5A2C', '#D9BE7E', '#FFF1C8'], cream: ['#8F8566', '#ECE4CA', '#FFFDF0'], sage: ['#27443A', '#6C9682', '#BCDCCB'], plum: ['#3A1C36', '#80507A', '#D2A8CA'], teal: ['#0F3A40', '#2E7E84', '#9CD4D0'], rust: ['#4A1A10', '#A8482E', '#F0A888'] };
   var CLOTH = { wood: ['#06130E', '#0F2E22'], fire: ['#16070A', '#38131C'], earth: ['#120C06', '#2F2011'], metal: ['#0A0C13', '#1D2232'], water: ['#050A17', '#111E40'], none: ['#05110F', '#0E2A28'] };
@@ -76,6 +77,27 @@
     patch(g, x, y, bw, bh, function (q) { q.font = size + 'px ' + font; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = C[1]; q.fillText(str, cx, cy + size * 0.04); }, -PI / 4, size > 60 ? 1 : 0.6);
     g.restore();
     if (S) S.zig(x, y, bw, bh, t0, dur, size > 60 ? 8 : 6);
+  }
+  // One character, stroke by stroke. The needle follows the middle of each stroke in the order of writing, so the
+  // character grows the way it is written; t0 and dur: when its first stroke starts and how long the whole takes.
+  function hanChar(g, S, ch, cx, cy, size, C, t0, dur, a) {
+    var d = HZ[ch]; if (!d) { word(g, S, ch, cx, cy, size * 0.92, C, HAN, t0, dur, a); return; }
+    var k = size / 1024 * 1.05, X = function (x) { return cx + (x - 512) * k; }, Y = function (y) { return cy - (y - 388) * k; }, tot = 0, at = t0, i, big = size > 60;
+    var lens = d.m.map(function (m) { var L = 90; for (i = 2; i < m.length; i += 2) L += Math.hypot(m[i] - m[i - 2], m[i + 1] - m[i - 1]); tot += L; return L; });
+    g.save(); g.globalAlpha = a === undefined ? 1 : a;
+    d.s.forEach(function (path, n) {
+      var m = d.m[n], ang = Math.atan2(-(m[m.length - 1] - m[1]), m[m.length - 2] - m[0]) + PI / 2, p = new Path2D(path), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, pad = size * 0.17, pts = [];
+      for (i = 0; i < m.length; i += 2) { var px = X(m[i]), py = Y(m[i + 1]); pts.push(px, py); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+      patch(g, x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad, function (q) { q.save(); q.translate(cx - 512 * k, cy + 388 * k); q.scale(k, -k); q.fillStyle = C[1]; q.fill(p); q.lineJoin = 'round'; q.lineWidth = big ? 22 : 30; q.strokeStyle = C[1]; q.stroke(p); q.restore(); }, ang, big ? 1 : 0.55);
+      if (S && dur) { var sd = dur * lens[n] / tot; S.pen(pts, Math.max(9, size * 0.19), at, sd); at += sd; }
+    });
+    g.restore();
+  }
+  function han(g, S, str, cx, cy, size, C, t0, dur, a) { // a run of characters, centred; a comma is a small bead
+    var chars = Array.from(str), adv = size * 1.04, w = 0, x, each = dur ? dur / chars.length : 0;
+    chars.forEach(function (c) { w += c === '，' ? adv * 0.5 : adv; }); x = cx - w / 2;
+    chars.forEach(function (c, n) { if (c === '，') { K.bead(g, x + adv * 0.2, cy + size * 0.3, size * 0.07, a === undefined ? 1 : a); x += adv * 0.5; return; } hanChar(g, S, c, x + adv / 2, cy, size, C, t0 + n * each, each, a); x += adv; });
+    return w;
   }
   function rrPts(x, y, w, h, r) { // the points of a rounded rectangle, clockwise from the top
     var out = [], i, cs = [[x + w - r, y + r, -PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, PI / 2], [x + r, y + r, PI]];
@@ -186,47 +208,49 @@
     S.pen([4 * U, 8 * U, W / 2, 20 * U, W - 4 * U, 8 * U], 13 * U, 0.55, 0.4);
     // the four pillars
     names.forEach(function (n, k) {
-      var p = o.pillars[n], x = PX + k * (PW + PGAP), cx = x + PW / 2, t0 = 0.6 + k * 0.1, tc = 1.0 + k * 0.42;
+      var p = o.pillars[n], x = PX + k * (PW + PGAP), cx = x + PW / 2, t0 = 0.6 + k * 0.1, tc = 0.95 + k * 0.3;
       frame(g, S, x, PY, PW, PH, 1.5 * U, T.gold, 2.9, t0, 0.5, 0.85 * U);
       trefoil(g, cx, PY - 0.2 * U, 1.05 * U, true); trefoil(g, cx, PY + PH + 0.2 * U, 1.05 * U, false);
-      word(g, S, LAB[k], cx, PY + 7.2 * U, 5.4 * U, T.pale, BRUSH, tc, 0.14);
+      hanChar(g, S, LAB[k], cx, PY + 7.2 * U, 5.2 * U, T.pale, tc, 0.18);
       if (o.en) word(g, null, LAB_EN[k], cx, PY + 11.9 * U, 1.75 * U, T.gold, CAPS, 0, 0, 0.9);
       if (p) {
         var z = zh(p), y1 = PY + 24.6 * U, y2 = PY + 44.6 * U;
-        if (n === 'day') { var rp = ringPts(cx, y1 + 0.2 * U, 8.3 * U, 9.3 * U); thread(g, pathOf(rp), 2.4, T.gold); S.pen(rp, 16, 2.25, 0.32); }
-        word(g, S, z[0], cx, y1, 14.6 * U, T.cream, BRUSH, tc + 0.12, 0.3); word(g, S, z[1], cx, y2, 14.6 * U, T.cream, BRUSH, tc + 0.4, 0.3);
-      } else { word(g, S, '未填', cx, PY + 34 * U, 4.6 * U, T.pale, BRUSH, tc + 0.12, 0.2, 0.55); if (o.en) word(g, null, 'NOT GIVEN', cx, PY + 39.4 * U, 1.6 * U, T.gold, CAPS, 0, 0, 0.6); }
+        if (n === 'day') { var rp = ringPts(cx, y1 + 0.2 * U, 8.3 * U, 9.3 * U); thread(g, pathOf(rp), 2.4, T.gold); S.pen(rp, 16, tc + 1.2, 0.3); }
+        hanChar(g, S, z[0], cx, y1, 14.2 * U, T.cream, tc + 0.2, 0.5); hanChar(g, S, z[1], cx, y2, 14.2 * U, T.cream, tc + 0.72, 0.5);
+      } else { han(g, S, '未填', cx, PY + 34 * U, 4.4 * U, T.pale, tc + 0.2, 0.3, 0.55); if (o.en) word(g, null, 'NOT GIVEN', cx, PY + 39.4 * U, 1.6 * U, T.gold, CAPS, 0, 0, 0.6); }
       zones.push({ kind: 'pillar', index: k, x: x, y: PY, w: PW, h: PH });
     });
     // the ten-year pillars
-    var head = function (zhs, en, y, t0) { var tw; g.font = 3.5 * U + 'px ' + BRUSH; tw = g.measureText(zhs).width + (o.en ? 1.4 * U : 0); if (o.en) { g.font = 1.7 * U + 'px ' + CAPS; tw += g.measureText(en).width; } var x0 = W / 2 - tw / 2; g.font = 3.5 * U + 'px ' + BRUSH; var wz = g.measureText(zhs).width; word(g, S, zhs, x0 + wz / 2, y, 3.5 * U, T.pale, BRUSH, t0, 0.14); if (o.en) { g.font = 1.7 * U + 'px ' + CAPS; var we = g.measureText(en).width; word(g, null, en, x0 + wz + 1.4 * U + we / 2, y + 0.25 * U, 1.7 * U, T.gold, CAPS, 0, 0, 0.9); }
-      [-1, 1].forEach(function (s) { var p = new Path2D(), xa = W / 2 + s * (tw / 2 + 2.2 * U), xb = W / 2 + s * (W / 2 - PX - 0.6 * U); p.moveTo(xa, y); p.lineTo(xb, y); thread(g, p, 1.5, T.gold, 0.8); }); S.pen([PX, y, W - PX, y], 3 * U, t0, 0.2); };
-    head('大运', 'TEN-YEAR PILLARS', LY - 3.3 * U, 2.5);
+    var head = function (zhs, en, y, t0) { // a small heading between two hair-lines
+      var hs = 3.4 * U, wz = Array.from(zhs).length * hs * 1.04, we = 0, tw; if (o.en) { g.font = 1.7 * U + 'px ' + CAPS; we = g.measureText(en).width; } tw = wz + (o.en ? 1.4 * U + we : 0); var x0 = W / 2 - tw / 2;
+      han(g, S, zhs, x0 + wz / 2, y, hs, T.pale, t0, 0.2); if (o.en) word(g, null, en, x0 + wz + 1.4 * U + we / 2, y + 0.25 * U, 1.7 * U, T.gold, CAPS, 0, 0, 0.9);
+      [-1, 1].forEach(function (sd) { var p = new Path2D(), xa = W / 2 + sd * (tw / 2 + 2.2 * U), xb = W / 2 + sd * (W / 2 - PX - 0.6 * U); p.moveTo(xa, y); p.lineTo(xb, y); thread(g, p, 1.5, T.gold, 0.8); }); S.pen([PX, y, W / 2 - tw / 2 - U, y], 2 * U, t0, 0.2); S.pen([W - PX, y, W / 2 + tw / 2 + U, y], 2 * U, t0, 0.2); if (o.en) S.zig(x0 + wz, y - 2 * U, we + 3 * U, 4 * U, t0 + 0.1, 0.15, 6); };
+    head('大运', 'TEN-YEAR PILLARS', LY - 3.3 * U, 2.25);
     if (o.luck) o.luck.list.forEach(function (l, j) {
-      var x = PX + j * (LW + LGAP), cx = x + LW / 2, cur = j === o.luck.cur, z = zh(l.pillar), t0 = 2.62 + j * 0.085;
+      var x = PX + j * (LW + LGAP), cx = x + LW / 2, cur = j === o.luck.cur, z = zh(l.pillar), t0 = 2.4 + j * 0.08;
       if (cur) { g.save(); g.globalAlpha = 0.9; patch(g, x + 0.5 * U, LY + 0.5 * U, LW - U, LH - U, function (q) { q.fillStyle = PANEL[E.STEMS[l.pillar.stem].el][1]; q.fillRect(x, LY, LW, LH); }, PI / 2, 0.5); g.restore(); }
       frame(g, null, x, LY, LW, LH, 1 * U, cur ? T.pale : T.gold, cur ? 2.6 : 1.7, 0, 0, cur ? 0.6 * U : 0);
-      word(g, null, z[0], cx, LY + 3.7 * U, 4.7 * U, T.cream, BRUSH, 0, 0, cur ? 1 : 0.74); word(g, null, z[1], cx, LY + 8.4 * U, 4.7 * U, T.cream, BRUSH, 0, 0, cur ? 1 : 0.74);
+      hanChar(g, null, z[0], cx, LY + 3.7 * U, 4.5 * U, T.cream, 0, 0, cur ? 1 : 0.74); hanChar(g, null, z[1], cx, LY + 8.4 * U, 4.5 * U, T.cream, 0, 0, cur ? 1 : 0.74);
       word(g, null, String(l.year), cx, LY + 12.9 * U, 1.78 * U, cur ? T.pale : T.gold, CAPS, 0, 0, cur ? 1 : 0.85);
       if (cur) { g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5; g.fillStyle = K.goldFill(g, cx - U, LY - 2.4 * U, cx + U, LY); g.fill(K.star4(cx, LY - 1.15 * U, 1.1 * U, 0.24)); g.restore(); }
       S.zig(x - 2, LY - 2.6 * U, LW + 4, LH + 3.2 * U, t0, 0.3, 9);
       zones.push({ kind: 'luck', index: j, x: x, y: LY, w: LW, h: LH });
     });
-    else { word(g, S, '填上性别，才排得出大运', W / 2, LY + 6.4 * U, 3.3 * U, T.pale, BRUSH, 2.7, 0.3, 0.7); if (o.en) word(g, null, 'ADD YOUR SEX TO SEE THESE', W / 2, LY + 10.6 * U, 1.7 * U, T.gold, CAPS, 0, 0, 0.7); }
+    else { han(g, S, '填上性别，才排得出大运', W / 2, LY + 6.4 * U, 3.2 * U, T.pale, 2.3, 0.7, 0.7); if (o.en) word(g, null, 'ADD YOUR SEX TO SEE THESE', W / 2, LY + 10.6 * U, 1.7 * U, T.gold, CAPS, 0, 0, 0.7); }
     // this year, this month, today
     o.flow.forEach(function (f, j) {
-      var cx = W / 2 + (j - 1) * FDX, z = zh(f.pillar), t0 = 3.25 + j * 0.14, rp = ringPts(cx, FY, FR, FR);
+      var cx = W / 2 + (j - 1) * FDX, z = zh(f.pillar), t0 = 2.95 + j * 0.13, rp = ringPts(cx, FY, FR, FR);
       thread(g, pathOf(rp), 2.7, T.gold); thread(g, pathOf(ringPts(cx, FY, FR - 0.8 * U, FR - 0.8 * U)), 1.4, T.pale, 0.8);
-      word(g, null, z[0], cx - 2.25 * U, FY, 4.5 * U, T.cream, BRUSH); word(g, null, z[1], cx + 2.25 * U, FY, 4.5 * U, T.cream, BRUSH);
-      word(g, null, f.zh, cx, FY - FR - 2.6 * U, 3.1 * U, T.pale, BRUSH); if (o.en) word(g, null, f.en, cx, FY + FR + 1.9 * U, 1.55 * U, T.gold, CAPS, 0, 0, 0.9);
+      hanChar(g, null, z[0], cx - 2.25 * U, FY, 4.3 * U, T.cream); hanChar(g, null, z[1], cx + 2.25 * U, FY, 4.3 * U, T.cream);
+      han(g, null, f.zh, cx, FY - FR - 2.6 * U, 3 * U, T.pale); if (o.en) word(g, null, f.en, cx, FY + FR + 1.9 * U, 1.55 * U, T.gold, CAPS, 0, 0, 0.9);
       S.zig(cx - FR - 4, FY - FR - 4.6 * U, 2 * FR + 8, 2 * FR + 7.6 * U, t0, 0.32, 9);
       zones.push({ kind: 'flow', index: j, x: cx - FR, y: FY - FR, w: 2 * FR, h: 2 * FR });
       if (j < 2) { var p = new Path2D(); p.moveTo(cx + FR + 1.2 * U, FY); p.lineTo(cx + FDX - FR - 1.2 * U, FY); thread(g, p, 1.4, T.gold, 0.7); K.bead(g, cx + FDX / 2, FY, 0.34 * U, 1); }
     });
     // foot: water, and a cloud in each corner
-    water(g, S, 138.6 * U, 3.5);
+    water(g, S, 138.6 * U, 3.2);
     crest(g, 10.4 * U, 138.2 * U, 1.15 * U, 1); crest(g, W - 10.4 * U, 138.2 * U, 1.15 * U, -1);
-    S.pen([6 * U, 142 * U, 6 * U, 128 * U], 13 * U, 3.75, 0.25); S.pen([W - 6 * U, 142 * U, W - 6 * U, 128 * U], 13 * U, 3.8, 0.25);
+    S.pen([6 * U, 142 * U, 6 * U, 128 * U], 13 * U, 3.45, 0.25); S.pen([W - 6 * U, 142 * U, W - 6 * U, 128 * U], 13 * U, 3.5, 0.25);
     var total = 0; S.list.forEach(function (s) { total = Math.max(total, s.t0 + s.dur); });
     if (++kept > 3) { BAKED = {}; kept = 1; }
     return (BAKED[key] = { cloth: cloth, stitch: st, strokes: S.list, total: total, zones: zones });

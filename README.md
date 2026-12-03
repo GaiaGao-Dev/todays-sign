@@ -11,9 +11,10 @@ A card you open once a day: your chart and the mood of the day first, then three
 
 1. 用手机浏览器打开上面的链接，填生日。出生时间、出生地时区、性别都可以不填：不填时间就没有时柱，不填性别就排不出大运。
 2. 第一张牌是你的星盘：轮盘里是你出生那一刻的十颗行星，圈边上的太阳和月亮是它们今天的位置。点行星、星座、下面的四枚吊坠，都有说明。
-3. **长按星盘**：金箔剥落，底下的丝绸上一针一线绣出你的八字、大运，还有流年、流月、今日的干支。再长按，金箔回来。
-4. 向左滑，说一下今天的心情，另外三张牌才会翻开。心情不同，整副牌的材质和图案也不同。牌翻开就不再变，明天的要到明天才给。
-5. 想当 app 用：iPhone 在 Safari 里点「分享 → 添加到主屏幕」；Android 在 Chrome 菜单里点「添加到主屏幕」。
+3. **长按星盘**：金箔从手指底下烧开，碎成金尘和箔片飘走；底下的丝绸上，针按笔顺一笔一笔绣出你的八字、大运，还有流年、流月、今日的干支。再长按，金箔回来。
+4. 向左滑，说一下今天的心情，另外三张牌才会翻开（中间那段转场点一下可以跳过）。心情不同，整副牌的材质和图案也不同。牌翻开就不再变，明天的要到明天才给。
+5. 想重来：右上角的设置里有「重置」。「重新问一次心情」把三张牌扣回去，今天再抽一次；「清空重来」连这台设备上记的生日一起忘掉，换个人用（要点两次才生效）。
+6. 想当 app 用：iPhone 在 Safari 里点「分享 → 添加到主屏幕」；Android 在 Chrome 菜单里点「添加到主屏幕」。
 
 ## 它怎么算
 
@@ -38,9 +39,10 @@ A card you open once a day: your chart and the mood of the day first, then three
 
 1. Open the link on a phone and enter a birthday. The time of birth, its time zone and your sex are optional: without a time there is no hour pillar, and without a sex there are no ten-year pillars.
 2. The first card is your chart: inside the wheel, the ten planets at the moment you were born; on the rim, the Sun and the Moon where they are today. Tap a planet, a sign or one of the four charms to read about it.
-3. **Press and hold the chart**: the gold leaf comes away, and on the silk under it your four pillars are stitched, with your ten-year pillars and the pillars of this year, this month and today. Press and hold again to lay the leaf back.
-4. Swipe left and say how you feel; only then do the other three cards turn over. A different mood changes what the whole deck is made of. A card is fixed once it is turned, and tomorrow's is not shown until tomorrow.
-5. To keep it like an app: in Safari, Share → Add to Home Screen; in Chrome on Android, menu → Add to Home screen.
+3. **Press and hold the chart**: the gold leaf burns away from under your finger and drifts off as dust and flakes, and on the silk under it your four pillars are stitched stroke by stroke, in the order they are written, with your ten-year pillars and the pillars of this year, this month and today. Press and hold again to lay the leaf back.
+4. Swipe left and say how you feel; only then do the other three cards turn over (a tap skips the short ceremony in between). A different mood changes what the whole deck is made of. A card is fixed once it is turned, and tomorrow's is not shown until tomorrow.
+5. To begin again: Settings (top right) has a Reset section. “Ask my mood again” turns the three cards face down for another draw today; “Start over” also forgets the birthday kept on this device, for the next person (it asks twice).
+6. To keep it like an app: in Safari, Share → Add to Home Screen; in Chrome on Android, menu → Add to Home screen.
 
 Limits: clock time rather than true solar time; no rising sign or houses by place; dishes and places come from a built-in list, not from what is near you; three mood compositions shared by six moods. A tradition, not a science.
 
@@ -55,20 +57,22 @@ Plain browser JavaScript, no framework and no bundler. Everything is assembled i
 ```
 python3 build.py              # src/ -> docs/index.html (the site)
 node test/engine.test.js      # the rules: calendar, planets, pillars, picks
-python3 test/browser.py build bazi mood-calm mood-low first   # plays the page in headless Chrome, saves pictures to test/shots
+python3 test/browser.py open bazi mood-calm mood-low first   # plays the page in headless Chrome, saves pictures to test/shots
+python3 test/frames.py reveal ceremony peel stitch arc lean  # exact frames of the motion, with the clock stopped
 ```
 
 | File | What it does |
 | --- | --- |
 | `src/engine.js` | The rules. Sun, Moon and planets; four pillars and ten-year pillars; the card of the day. No drawing. |
 | `src/artdata.js` | The painting, embedded, and where things are on it. |
+| `src/hanzi.js` | The strokes of the characters on the cloth, in the order of writing. |
 | `src/paint.js` | Tints the painting's ground per person; cuts textures out of it. |
 | `src/looks.js` | What a mood does to the card: the pearl and torn compositions. |
 | `src/card.js` | The faces of the cards: chart, picture, back; charms, planets, lettering. |
 | `src/bazi.js` | The embroidered face, and the order the needle goes in. |
 | `src/food.js`, `src/places.js` | A drawing for every dish, drink and place. |
 | `src/glass.js` | The six small windows the mood is chosen from. |
-| `src/scene.js` | One frame: the row of cards, a card being put together, the leaf peeling, the stitching. |
+| `src/scene.js` | One frame: the row of cards on its arc, a card turned up by light and leaning toward the hand, the leaf burning away, the stitching, the mood ceremony. |
 | `src/page.js` | State, gestures, sheets, saving. |
 
 The site is the `docs/` folder. GitHub Pages serves it from the `gh-pages` branch, which holds the contents of `docs/` and nothing else; after a rebuild, publish with `git subtree push --prefix docs origin gh-pages`. See `CLAUDE.md` for the conventions the code keeps to.
@@ -76,3 +80,5 @@ The site is the `docs/` folder. GitHub Pages serves it from the `gh-pages` branc
 ## Rights
 
 © the repository owner. The painting and the code are not offered under an open-source licence; all rights reserved unless a licence file is added here.
+
+One part is other people's work: the stroke outlines and stroke order in `src/hanzi.js` come from [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) (the Make Me a Hanzi project), derived from Arphic Technology's fonts. That file alone is under the Arphic Public License (a copy is in `LICENSES/ARPHICPL.TXT`); the notice above does not cover it.

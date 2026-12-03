@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The page in a headless browser: each scenario plays a part of it and saves pictures to test/shots.
-Usage: python3 test/browser.py build bazi mood-calm mood-low mood-great first
-Needs Playwright and Pillow, and Chrome (set CHROME to its path if it is not /usr/bin/google-chrome)."""
+"""The page in a headless browser, in real time: each scenario plays a part of it and saves pictures to test/shots.
+Usage: python3 test/browser.py open bazi mood-calm mood-low mood-great first
+Needs Playwright and Pillow, and Chrome (set CHROME to its path if it is not /usr/bin/google-chrome).
+For exact frames of the motion with the clock stopped, see test/frames.py."""
 import asyncio, json, os, pathlib, sys
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -35,13 +36,13 @@ async def main():
         def at(L, fx, fy): return (L['cardX'] + fx * L['cardW'], L['cardY'] + fy * L['cardW'])
         V = 'window.__TS2.V'
         async def boot_t0(page): await page.wait_for_function(V + '.boot >= 3', timeout=20000)
-        if 'build' in only:   # the first card being put together
+        if 'open' in only:    # the cards dealt, and the first one turned up by light
             ctx, page = await page_for('2026-12-02T13:00:00', store()); await boot_t0(page); names = []
-            for i, ms in enumerate([1500, 300, 300, 300, 350, 400, 500, 1400]):
+            for i, ms in enumerate([700, 250, 120, 100, 100, 150, 300, 1400]):
                 await page.wait_for_timeout(ms); await shot(page, 'b%d' % i); names.append('b%d' % i)
-            sheet(names, 'build', 4); await ctx.close()
+            sheet(names, 'open', 4); await ctx.close()
         if 'bazi' in only:    # the leaf lifted by a long press, and the needle at work
-            ctx, page = await page_for('2026-12-02T13:00:00', store(hints=False)); await boot_t0(page); await page.wait_for_timeout(5200); L = await lay(page); names = []
+            ctx, page = await page_for('2026-12-02T13:00:00', store(hints=False)); await boot_t0(page); await page.wait_for_timeout(3600); L = await lay(page); names = []
             x, y = at(L, 0.3, 0.5); await page.mouse.move(x, y); await page.mouse.down(); await page.wait_for_timeout(420); await shot(page, 'z0'); names.append('z0')
             for i, ms in enumerate([420, 350, 400, 500, 700, 900, 1300, 1800]):
                 await page.wait_for_timeout(ms); await shot(page, 'z%d' % (i + 1)); names.append('z%d' % (i + 1))
@@ -53,14 +54,14 @@ async def main():
             print('bazi on after second hold:', await page.evaluate(V + '.bz.on')); await shot(page, 'z-chart-again'); await ctx.close()
         for mood in ('calm', 'low', 'great'):
             if 'mood-' + mood in only:
-                ctx, page = await page_for('2026-12-02T13:00:00', store()); await boot_t0(page); await page.wait_for_timeout(4600); names = []
+                ctx, page = await page_for('2026-12-02T13:00:00', store()); await boot_t0(page); await page.wait_for_timeout(3200); names = []
                 await page.evaluate('window.__TS2.openToday("%s")' % mood)
-                for i, ms in enumerate([900, 500, 400, 400, 450, 500, 600, 1500]):
+                for i, ms in enumerate([350, 450, 400, 250, 200, 150, 300, 1500]):
                     await page.wait_for_timeout(ms); await shot(page, 'm-%s-%d' % (mood, i)); names.append('m-%s-%d' % (mood, i))
                 sheet(names, 'mood-' + mood, 4)
                 await page.evaluate('window.__TS2.goTo(0)'); await page.wait_for_timeout(1300); await shot(page, 'm-%s-chart' % mood); await ctx.close()
         if 'first' in only:   # no birthday yet: the sky as it is
-            ctx, page = await page_for('2026-12-02T13:00:00'); await boot_t0(page); await page.wait_for_timeout(5200); await shot(page, 'first'); L = await lay(page)
+            ctx, page = await page_for('2026-12-02T13:00:00'); await boot_t0(page); await page.wait_for_timeout(3600); await shot(page, 'first'); L = await lay(page)
             await page.mouse.click(*at(L, 0.5, 0.68)); await page.wait_for_timeout(500); await shot(page, 'first-sheet'); await ctx.close()
         await browser.close()
         print('console:', errors[:12] if errors else 'clean')

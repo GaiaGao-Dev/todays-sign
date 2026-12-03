@@ -32,14 +32,15 @@
     birth: ['Birthday', '生日'], gender: ['Sex (sets the ten-year luck cycle, optional)', '性别（用来排大运，可以不选）'],
     diet: ['Anything you do not eat or drink', '忌口'], meDone: ['Done', '好了'],
     setTitle: ['Settings', '设置'], language: ['Language', '语言'], me: ['Birthday and dietary needs', '生日和忌口'], editMe: ['Edit', '修改'],
-    more: ['More', '其他'], reseal: ['Ask my mood again', '重新问一次心情'],
+    more: ['Reset', '重置'], reseal: ['Ask my mood again', '重新问一次心情'], wipe: ['Start over', '清空重来'], wipeSure: ['Tap again: this forgets the birthday too', '再点一次：连生日一起清掉'],
+    resetNote: ['“Ask my mood again” turns the three cards face down, to draw once more today. “Start over” also forgets the birthday kept on this device, for the next person.', '「重新问一次心情」把三张牌扣回去，今天再抽一次。「清空重来」连这台设备上记的生日一起忘掉，换个人用。'],
     how: ['How it works. First card: your chart. Inside the wheel are the ten planets where they stood when you were born; the Sun and the Moon on the rim are where they are today. Today’s Moon sets the mood of the day, and the house it falls in for you decides where to go. The four charms under the wheel are fire, earth, air and water: the large bright one is today’s Moon, the ringed one is your Sun. Press and hold the chart and the gold leaf comes away: under it your four pillars are stitched, with your ten-year pillars and the pillars of this year, this month and today. The other three cards lie face down until you say how you feel. Your mood changes what the cards are made of; the element of the day sets the lucky color and the flavor; your age, the hour and anything you do not eat set the limits. A card is fixed once it is turned, and tomorrow’s is not shown until tomorrow. Times are clock time, not true solar time; planets are good to about a quarter of a degree; there is no rising sign, because that needs the place of birth. A tradition, not a science.',
       '怎么算的。第一张牌是你的星盘：轮盘里面是你出生那一刻的十颗行星，圈边上的太阳和月亮是它们今天真实的位置。今天的月亮给今天的心情，它落在你的第几宫决定去哪。星盘下面挂的四枚是火、土、风、水：大而亮的是今天月亮所在的那一象，带外圈的是你太阳的那一象。长按星盘，金箔会剥落，底下一针一线绣着你的八字、大运，还有今年、这个月和今天的干支。另外三张牌扣着，要你说了心情才翻开：心情决定整副牌用什么材质、什么图案；当天的五行决定幸运色和口味；年龄、时辰和忌口只管能不能。一张牌翻开就不再变，明天的要到明天才给。时辰按钟表时间，没有换真太阳时；行星位置精确到四分之一度左右；没有上升星座，因为那需要出生地。这是传统说法，不是科学。'],
     close: ['Close', '关闭'], saveTitle: ['Save the card you are looking at', '保存现在这张牌'], savePng: ['Save image', '保存图片'], saveGif: ['Save GIF', '保存动图'],
     working: ['Working…', '正在生成…'], saved: ['Saved.', '已保存。'], savedAlt: ['Saved. If nothing downloaded, press and hold the image below.', '已保存。没看到的话，长按下面的图片。'],
     hold: ['Press and hold the image below to save it.', '长按下面的图片保存。'], declined: ['Not saved.', '没有保存。'],
     gifFail: ['The GIF could not be made. Save the image instead.', '动图没生成出来，先存图片吧。'], gifStep: ['Frame {i} of {n}', '第 {i} / {n} 帧'],
-    badBirth: ['Enter a full date of birth.', '请填一个完整的生日。'], resealed: ['The three cards are face down again.', '三张牌重新扣上了。'],
+    badBirth: ['Enter a full date of birth.', '请填一个完整的生日。'], resealed: ['The three cards are face down again.', '三张牌重新扣上了。'], wiped: ['Cleared. This is today’s sky: add a birthday to begin.', '清空了。现在是今天的天象，填上生日再开始。'],
     share: ['Share…', '分享…'],
     aSave: ['Save this card', '保存这张牌'], aSet: ['Settings', '设置'], aNext: ['Next card', '下一张牌'], aSky: ['Look at another hour', '看别的时辰'],
     gF: ['Female', '女'], gM: ['Male', '男'], gN: ['Skip', '不说']
@@ -61,8 +62,8 @@
   function two(n) { return (n < 10 ? '0' : '') + n; }
 
   /* ---------- today ---------- */
-  var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, skip: {}, rebuilt: null, note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0 };
-  var D = {}, geo = Sc.geo(), L = null, fontsReady = false, brushReady = false, clock = 0;
+  var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0 };
+  var D = {}, geo = Sc.geo(), L = null, fontsReady = false, clock = 0;
   function compute() {
     var n = now(), c = E.context(n), z = Z(), en = N();
     D.ctx = c; D.half = (c.part === 'dinner' || c.part === 'late') ? 'night' : 'day';
@@ -186,7 +187,7 @@
   function skyTime() { var n = now(); if (V.hour === null) return n; return new Date(new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() + E.mod(V.hour, 24) * 3600000); }
   function moodState() {
     var m = V.mood; if (!m) return null;
-    return { pos: m.pos, a: m.a, list: MOOD_ORDER.map(function (k) { return { key: k, zh: Z() ? E.MOODS[k].zh : '', en: N() ? E.MOODS[k].en : '' }; }),
+    return { pos: m.pos, a: m.a, go: !!m.go, list: MOOD_ORDER.map(function (k) { return { key: k, zh: Z() ? E.MOODS[k].zh : '', en: N() ? E.MOODS[k].en : '' }; }),
       titleZ: Z() ? '今天心情怎么样' : '', titleE: N() ? 'How are you today?' : '', ok: both('就这个', 'THIS ONE'), hint: both('左右滑动', 'SWIPE') };
   }
   var SHORT = [['去', 'GO'], ['吃', 'EAT'], ['喝', 'DRINK']];
@@ -195,27 +196,22 @@
   }
   // Where the bar of light lies on the gold: it crosses by itself every few seconds, and follows a finger or the mouse while one is moving.
   function sheen(t) { if (V.tilt !== null && t - V.tiltAt < 1.6) return V.tilt; var c = E.mod(t, 6.5) / 2.4; return c > 1 ? 2 : c; }
-  function capAlpha(t) { var i = clamp(Math.round(V.pos), 0, 3), g = V.ign[i]; return i === 0 || g === null || reduced ? 1 : g > 1e8 ? 1 : clamp((t - g - 0.4) / 0.5, 0, 1); } // the words come up after the face does
+  function capAlpha(t) { var i = clamp(Math.round(V.pos), 0, 3), g = V.ign[i]; return i === 0 || g === null || reduced ? 1 : g > 1e8 ? 1 : clamp((t - g - 0.45) / 0.5, 0, 1); } // the words come up after the face does
   function state(t) {
     var c = D.ctx, st = skyTime(), tm = null, ground = D.youEl >= 0 ? E.ELS[D.youEl] : 'none';
     if (V.hour !== null) { var h = E.mod(V.hour, 24), pt = E.DAYPARTS[E.context(st).part]; tm = { big: two(Math.floor(h)) + ' : ' + two(Math.floor((h - Math.floor(h)) * 60)), small: both(pt.zh, pt.en.toUpperCase()), hour: h, hint: both('左右拖动', 'DRAG SIDEWAYS') }; }
     return {
       t: t, lang: S.lang, geo: geo, sky: st, reduced: reduced, capUnits: Z() && N() ? 178 : 134,
       ground: ground, look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, planets: D.planets, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
-      bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: parNow(t), skip: V.skip, rebuilt: V.rebuilt,
+      bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt,
       moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
       travel: easeOut(V.travel), pos: V.pos, open: D.open, picks: D.picks, labels: labels(), date: D.date, ign: V.ign, t0: V.t0, sheen: sheen(t), fonts: fontsReady, person: !!D.person,
       capA: capAlpha(t), brandZh: Z() ? '今日签' : '', brandEn: N() ? 'TODAY’S SIGN' : '', cap: caption(), tagToday: both('今', 'TODAY', ' '), tagYou: both('你', 'YOU', ' '), tagBoth: Z() ? '今 · 你' : 'YOU · TODAY', dateLine: D.dateLine, peek: V.peek, time: tm, mood: moodState(), flash: V.flash, boot: V.boot
     };
   }
-  function bzData() { D.bz.fonts = brushReady; D.bz.en = N(); return D.bz; }
+  function bzData() { D.bz.fonts = fontsReady; D.bz.en = N(); return D.bz; }
   function parNow(t) { var k = clamp(1 - (t - V.parAt - 1.2) / 0.9, 0, 1); return [V.par[0] * k, V.par[1] * k]; } // the lean of the hand, let go after a moment
-  function faceUp0(t) { return here() === 0 && Math.abs(V.pos) < 0.05 && (V.t0 === null || t - V.t0 > 1.7); }
-  function buildLeft(i, t) { // seconds of putting-together still to come on a card (0 when it is finished)
-    if (reduced || V.skip[i]) return 0; var b;
-    if (i === 0) b = Math.min(V.t0 === null ? 99 : t - V.t0 - 1.25, V.rebuilt === null ? 1e9 : t - V.rebuilt); else { var g = V.ign[i]; b = g === null ? 99 : g > 1e8 ? 99 : t - g - 0.4; }
-    return b < Sc.BUILD_T ? Sc.BUILD_T - b : 0;
-  }
+  function faceUp0(t) { return here() === 0 && Math.abs(V.pos) < 0.05 && (V.t0 === null || t - V.t0 > 2.2); }
   function toggleBz(x, y) { // lift the leaf, or lay it back
     if (!D.bz) return; V.bz.on = !V.bz.on; V.bz.t = clock; V.bz.x = x === undefined ? 440 : x; V.bz.y = y === undefined ? 660 : y; V.bz.hold = 0; V.press = null; clearNote();
     if (!S.hintHold) { S.hintHold = true; save(); } try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* no matter */ } sync();
@@ -226,16 +222,17 @@
     var t = ts / 1000, dt = Math.min(Math.max(t - last, 0), 0.05), i; last = t; clock = t;
     if (!(drag && drag.kind === 'row') && V.pos !== V.to) V.pos = reduced || Math.abs(V.to - V.pos) < 0.002 ? V.to : V.pos + (V.to - V.pos) * Math.min(1, dt * 9);
     if (V.t0 !== null && t - V.t0 > 1.5 && V.travel < 1) V.travel = Math.min(1, V.travel + dt / 2.2);
-    for (i = 1; i < 4; i++) if (D.open && V.ign[i] !== null && V.ign[i] > 1e8 && V.bake.indexOf(i) < 0 && V.boot >= 3 && Math.abs(V.pos - i) < 0.08 && !(V.mood && V.mood.a > 0.5)) { V.ign[i] = t + (V.flash ? 0.3 : 0.12); V.kickAt = V.ign[i] + 0.4 + Sc.BUILD_T - 0.2; delete V.skip[i]; } // a card turns over the first time it is brought forward
+    for (i = 1; i < 4; i++) if (D.open && V.ign[i] !== null && V.ign[i] > 1e8 && V.bake.indexOf(i) < 0 && V.boot >= 3 && Math.abs(V.pos - i) < 0.08 && !(V.mood && V.mood.a > 0.5)) { V.ign[i] = V.flash && !V.flash.skip ? Math.max(t + 0.12, V.flash.t0 + Sc.CEREMONY - 0.4) : t + 0.12; V.kickAt = V.ign[i] + Sc.REVEAL; } // a card turns over the first time it is brought forward: after the ceremony, if there is one
     if (!(drag && drag.kind === 'peek') && V.peek !== V.peekTo) V.peek = reduced || Math.abs(V.peekTo - V.peek) < 0.004 ? V.peekTo : V.peek + (V.peekTo - V.peek) * Math.min(1, dt * 9);
     if (V.homing && V.hour !== null) { // let the hour run back to the present, then let go of it
       var d = E.mod(hourNow() - V.hour + 12, 24) - 12;
       if (Math.abs(d) < 0.03 || reduced) { V.hour = null; V.homing = false; } else V.hour += d * Math.min(1, dt * 7);
     }
-    if (V.flash && t - V.flash.t0 > 1) V.flash = null;
-    if (V.press && drag && !drag.moved && faceUp0(t) && !buildLeft(0, t)) { V.bz.hold = clamp((t - V.press.t - 0.14) / 0.5, 0, 1); V.bz.x = V.bz.on ? V.bz.x : V.press.x; V.bz.y = V.bz.on ? V.bz.y : V.press.y; if (V.bz.hold >= 1) { var pr = V.press; drag.fired = true; toggleBz(pr.x, pr.y); } }
+    if (V.flash && (t - V.flash.t0 > Sc.CEREMONY + 0.05 || (V.flash.skip && t - V.flash.skip > 0.25))) V.flash = null;
+    if (V.press && drag && !drag.moved && faceUp0(t)) { V.bz.hold = clamp((t - V.press.t - 0.14) / 0.5, 0, 1); V.bz.hx = V.press.x; V.bz.hy = V.press.y; V.bz.x = V.bz.on ? V.bz.x : V.press.x; V.bz.y = V.bz.on ? V.bz.y : V.press.y; if (V.bz.hold >= 1) { var pr = V.press; drag.fired = true; toggleBz(pr.x, pr.y); } }
     else if (V.bz.hold) { V.bz.hold = 0; V.press = null; }
     if (V.kickAt !== null && t >= V.kickAt) { V.kick = { t: V.kickAt, a: 0.11 }; V.kickAt = null; }
+    var pn = reduced ? [0, 0] : parNow(t), pk = Math.min(1, dt * 9); V.lean[0] += (pn[0] - V.lean[0]) * pk; V.lean[1] += (pn[1] - V.lean[1]) * pk; if (Math.abs(V.lean[0]) + Math.abs(V.lean[1]) < 0.002 && !pn[0] && !pn[1]) V.lean[0] = V.lean[1] = 0; // the card follows the hand a little behind it
     var m = V.mood;
     if (m) {
       if (!(drag && drag.kind === 'mood') && m.pos !== m.to) m.pos = reduced || Math.abs(m.to - m.pos) < 0.002 ? m.to : m.pos + (m.to - m.pos) * Math.min(1, dt * 10);
@@ -251,7 +248,7 @@
     if (V.boot >= 3 && V.bake.length && D.open && !(drag && drag.moved) && t - bakedAt > 0.25 && !turning(t)) { Sc.prepare(st, V.bake.shift()); bakedAt = t; } // one face at a time, never while a finger is moving the row or a card is turning
     L = Sc.render(ctx, cw, ch, st);
     if (V.peekTo === 1 && nowTop !== Math.round(L.capTop)) { nowTop = Math.round(L.capTop); $('nowBtn').style.setProperty('--now-top', (nowTop - 2) + 'px'); }
-    if (V.boot < 3 && P.isReady() && (fontsReady || t > 3) && ++V.boot === 3) { V.t0 = reduced ? null : t + 0.1; V.kickAt = reduced ? null : t + 0.1 + 1.25 + Sc.BUILD_T - 0.2; } // the painting and the letters are in and the faces are cut: deal the cards
+    if (V.boot < 3 && P.isReady() && (fontsReady || t > 3) && ++V.boot === 3) { V.t0 = reduced ? null : t + 0.1; V.kickAt = reduced ? null : t + 0.1 + 0.85 + Sc.REVEAL; } // the painting and the letters are in and the faces are cut: deal the cards
     if (ticks % 30 < 2 && ticks - warmedAt > 20) { warmedAt = ticks; warm(); }
     requestAnimationFrame(frame);
   }
@@ -266,13 +263,20 @@
     V.mood = { pos: start, to: start, a: reduced ? 1 : 0, aTo: 1 }; clearNote();
   }
   function closeMood() { if (V.mood) V.mood.aTo = 0; }
+  // The mood is given. The button answers at once; the cards are made in the pause after it (their ground, their faces,
+  // where their gold lies), and only then does anything move, so that nothing stalls half way through.
+  function confirmMood(mood) {
+    var m = V.mood; if (!m || m.go) return; m.go = mood;
+    requestAnimationFrame(function () { setTimeout(function () { openToday(mood); }, 0); }); // one frame, so the lit button is seen first
+  }
   function openToday(mood) {
     compute(); // the day may have turned while the question was up
     S.opened = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }; save(); compute();
-    var at = V.mood && L && L.mood ? L.mood.list[clamp(Math.round(V.mood.pos), 0, MOOD_ORDER.length - 1)] : null;
-    if (at && !reduced) V.flash = { t0: clock, x: at.x + at.w / 2, y: at.y + at.h / 2, ramp: G.MOOD[mood].ramp };
-    V.why = {}; V.skip = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
-    goTo(Math.max(1, here())); V.bake = [1, 2, 3].sort(function (a, b) { return Math.abs(a - V.to) - Math.abs(b - V.to); }); sync();
+    V.why = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
+    goTo(Math.max(1, here())); V.bake = [];
+    if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
+    if (!reduced) V.flash = { t0: performance.now() / 1000 + 0.03, ramp: G.MOOD[mood].ramp, sunny: ['great', 'celebrating', 'restless'].indexOf(mood) >= 0 };
+    sync();
   }
 
   /* ---------- another hour, pulled up from below ---------- */
@@ -283,9 +287,10 @@
   $('skyBtn').addEventListener('click', function () { if (V.peekTo === 1) closeSky(); else openSky(); });
   document.addEventListener('keydown', function (e) {
     if (V.sheet) return;
+    if (V.flash && !V.flash.skip && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { skipCeremony(); e.preventDefault(); return; }
     var m = V.mood, dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (m && m.aTo === 1) {
-      if (dir) { m.to = clamp(Math.round(m.to) + dir, 0, MOOD_ORDER.length - 1); e.preventDefault(); } else if (e.key === 'Enter') { openToday(MOOD_ORDER[Math.round(m.to)]); e.preventDefault(); } else if (e.key === 'Escape') closeMood();
+      if (dir) { m.to = clamp(Math.round(m.to) + dir, 0, MOOD_ORDER.length - 1); e.preventDefault(); } else if (e.key === 'Enter') { confirmMood(MOOD_ORDER[Math.round(m.to)]); e.preventDefault(); } else if (e.key === 'Escape') closeMood();
       return;
     }
     if (V.peekTo === 1) { if (dir) { V.hour += dir * 0.5; e.preventDefault(); } else if (e.key === 'Escape') closeSky(); return; }
@@ -295,18 +300,22 @@
   /* ---------- gestures ---------- */
   function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function hitAt(p) { return Sc.hit(L, { pos: V.pos, peek: V.peekTo, mood: V.mood, moon: L && L.sk ? L.sk.moonLon : D.ctx.moonLon, planets: D.planets, bzOn: V.bz.on && !!D.bz }, p.x, p.y); }
+  function leanTo(p) { // the light on the gold, and the lean of the card, follow the pointer
+    V.tilt = clamp((p.x - L.cardX) / L.cardW * 0.7 + (p.y - L.cardY) / L.cardH * 0.3, -0.1, 1.1); V.tiltAt = clock;
+    V.par = [clamp((p.x - L.cardX - L.cardW / 2) / (L.cardW / 2), -1, 1), clamp((p.y - L.cardY - L.cardH / 2) / (L.cardH / 2), -1, 1)]; V.parAt = clock;
+  }
   canvas.addEventListener('pointerdown', function (e) {
     if (!L) return;
     var p = pos(e), z = hitAt(p), kind = V.mood ? 'mood' : z.zone === 'grab' ? 'peek' : V.peekTo === 1 ? 'scrub' : 'row';
     drag = { x: p.x, y: p.y, z: z, moved: false, dx: 0, dy: 0, kind: kind, peek0: V.peek, hour0: V.hour, pos0: V.pos, mpos0: V.mood ? V.mood.pos : 0, t: performance.now() };
     V.press = kind === 'row' && z.win === 0 && D.bz && z.px !== undefined ? { t: clock, x: z.px, y: z.py } : null; // a finger resting on the chart may be about to lift the leaf
+    if (!V.mood && V.peekTo !== 1) leanTo(p);
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
   });
   canvas.addEventListener('pointermove', function (e) {
     if (!L) return;
     var p = pos(e);
-    V.tilt = clamp((p.x - L.cardX) / L.cardW * 0.7 + (p.y - L.cardY) / L.cardH * 0.3, -0.1, 1.1); V.tiltAt = clock;
-    V.par = [clamp((p.x - L.cardX - L.cardW / 2) / (L.cardW / 2), -1, 1), clamp((p.y - L.cardY - L.cardH / 2) / (L.cardH / 2), -1, 1)]; V.parAt = clock;
+    leanTo(p);
     if (!drag) { var z = hitAt(p).zone; canvas.style.cursor = z === 'sky' || z === 'out' ? 'default' : z === 'time' ? 'ew-resize' : z === 'grab' ? 'ns-resize' : 'pointer'; return; }
     drag.dx = p.x - drag.x; drag.dy = p.y - drag.y;
     if (!drag.moved && drag.dx * drag.dx + drag.dy * drag.dy > 64) drag.moved = true;
@@ -319,6 +328,7 @@
   function endDrag(e) {
     if (!drag) return;
     var d = drag, quick = performance.now() - d.t < 320; drag = null; V.press = null; V.bz.hold = 0;
+    if (e && e.pointerType && e.pointerType !== 'mouse') V.parAt = Math.min(V.parAt, clock - 1.2); // a finger lifted lets the card go
     if (d.fired) return;
     if (d.kind === 'mood') {
       var m = V.mood; if (!m) return;
@@ -334,11 +344,14 @@
   }
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', function () { if (drag && drag.kind === 'peek') closeSky(); if (drag && drag.kind === 'row') V.to = Math.round(drag.pos0); if (drag && drag.kind === 'mood' && V.mood) V.mood.to = Math.round(V.mood.pos); drag = null; });
+  function skipCeremony() { var f = V.flash; f.skip = clock; for (var i = 1; i < 4; i++) if (V.ign[i] !== null && V.ign[i] < 1e8 && V.ign[i] > clock + 0.08) V.ign[i] = clock + 0.08; } // nothing that makes the reader wait is forced on them
   function tap(z) {
     var m = V.mood;
+    if (V.flash) { if (!V.flash.skip) skipCeremony(); return; }
     if (m) {
-      if (z.zone === 'ok') openToday(MOOD_ORDER[clamp(Math.round(m.pos), 0, MOOD_ORDER.length - 1)]);
-      else if (z.zone === 'cap') { if (z.index === Math.round(m.to)) openToday(MOOD_ORDER[z.index]); else m.to = z.index; }
+      if (m.go) return;
+      if (z.zone === 'ok') confirmMood(MOOD_ORDER[clamp(Math.round(m.pos), 0, MOOD_ORDER.length - 1)]);
+      else if (z.zone === 'cap') { if (z.index === Math.round(m.to)) confirmMood(MOOD_ORDER[z.index]); else m.to = z.index; }
       else if (z.zone === 'out') closeMood();
       return;
     }
@@ -346,7 +359,6 @@
     if (z.zone === 'sky' || z.zone === 'time' || z.zone === 'grab') { clearNote(); return; }
     if (!D.person) { openSheet('Me'); return; }
     if (z.win > 0 && !D.open) { askMood(); return; }
-    if (z.win !== undefined && buildLeft(z.win, clock) > 0.3) { V.skip[z.win] = true; return; } // a touch while a card is being put together finishes it at once
     if (z.px !== undefined && !reduced) V.pulse = { t: clock, win: z.win, x: z.px, y: z.py };
     if (z.zone === 'bz') {
       var bk = BZ.bake(bzData()); if (clock - V.bz.t < bk.total + 0.9) { V.bz.t = clock - 99; return; } // let the needle finish at once
@@ -371,6 +383,7 @@
     V.sheet = name; $('scrim').hidden = false; hideToast();
     var el = $('sheet' + name); el.hidden = false; el.scrollTop = 0;
     if (name === 'Me') { $('birth').value = S.birth || ''; $('btime').value = S.btime || ''; $('btz').value = S.btz === '' ? 'here' : String(S.btz); }
+    if (name === 'Set') wipeIdle();
     if (name === 'Save') { $('preview').textContent = ''; $('saveStatus').textContent = ''; $('shareBtn').hidden = true; }
     try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
   }
@@ -385,7 +398,7 @@
     var v = $('birth').value, m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
     if (!m || +m[1] < 1900 || new Date(v + 'T12:00:00') > now()) { say('badBirth'); return; }
     var tv = /^\d{2}:\d{2}$/.test($('btime').value) ? $('btime').value : '', zv = $('btz').value || 'here', changed = v !== S.birth || tv !== S.btime || zv !== String(S.btz); S.birth = v; S.btime = tv; S.btz = zv; save(); compute(); sync();
-    if (changed) { clearNote(); V.to = 0; V.skip = {}; V.bz.on = false; V.bz.t = -99; if (!reduced) { V.t0 = clock + 0.2; V.travel = 0; V.kickAt = V.t0 + 1.25 + Sc.BUILD_T - 0.2; } } // the chart is yours now: deal it again in your own colour
+    if (changed) { clearNote(); V.to = 0; V.bz.on = false; V.bz.t = -99; if (!reduced) { V.t0 = clock + 0.2; V.travel = 0; V.kickAt = V.t0 + 0.85 + Sc.REVEAL; } } // the chart is yours now: deal it again in your own colour
     closeSheet();
   });
   function chips(box, list, pressed, onPick) {
@@ -425,11 +438,23 @@
     var s = bits.filter(Boolean).join(' '), w = $('fontwarm');
     if (w.getAttribute('data-s') !== s) { w.setAttribute('data-s', s); Array.prototype.forEach.call(w.children, function (el) { el.textContent = s; }); }
     if (!fontsReady && document.fonts && document.fonts.check) { try { fontsReady = document.fonts.check('700 12px "Noto Serif SC"', '木火土金水'); } catch (e) { fontsReady = true; } if (fontsReady) resized = true; }
-    if (!brushReady && document.fonts && document.fonts.check) { try { brushReady = document.fonts.check('40px "Ma Shan Zheng"', '甲子年月'); } catch (e) { brushReady = true; } }
   }
 
   /* ---------- settings ---------- */
-  $('reseal').addEventListener('click', function () { S.opened = null; clearNote(); V.why = {}; V.skip = {}; V.ign[1] = V.ign[2] = V.ign[3] = null; save(); compute(); sync(); closeSheet(); if (!reduced) { V.rebuilt = clock + 0.35; V.kickAt = V.rebuilt + Sc.BUILD_T - 0.2; } say('resealed', 3600); });
+  // Start over: forget everything kept on this device but the language, as if the page had never been opened.
+  // It is asked for twice, because there is no way back.
+  var wipeAt = 0, wipeTimer = 0;
+  function wipeIdle() { wipeAt = 0; clearTimeout(wipeTimer); $('wipe').textContent = tr('wipe'); $('wipe').classList.remove('sure'); }
+  $('wipe').addEventListener('click', function () {
+    if (!wipeAt || performance.now() - wipeAt > 4000) { wipeAt = performance.now(); $('wipe').textContent = tr('wipeSure'); $('wipe').classList.add('sure'); clearTimeout(wipeTimer); wipeTimer = setTimeout(wipeIdle, 4000); return; }
+    wipeIdle();
+    S.birth = ''; S.btime = ''; S.btz = 'here'; S.gender = ''; S.R = {}; S.opened = null; S.hintSwipe = S.hintPic = S.hintHold = false; save();
+    clearNote(); V.why = {}; V.ign = [null, null, null, null]; V.bake = []; V.bz.on = false; V.bz.t = -99; V.bz.hold = 0; V.press = null; V.mood = null; V.flash = null; V.to = 0; V.rebuilt = null;
+    compute(); sync(); closeSky(); closeSheet();
+    if (!reduced) { V.t0 = clock + 0.2; V.travel = 0; V.kickAt = V.t0 + 0.85 + Sc.REVEAL; } // the cards are dealt again, on the plain ground
+    say('wiped', 4200);
+  });
+  $('reseal').addEventListener('click', function () { S.opened = null; clearNote(); V.why = {}; V.ign[1] = V.ign[2] = V.ign[3] = null; save(); compute(); sync(); closeSheet(); if (!reduced) { V.rebuilt = clock + 0.35; V.kickAt = V.rebuilt + Sc.REVEAL; } say('resealed', 3600); });
 
   /* ---------- saving ---------- */
   var lastUrl = '', shareFile = null;
@@ -438,7 +463,7 @@
   function still(wPx, hPx, t, alive) { // the card being looked at, face up; alive: with the light still crossing it, for a moving picture
     var c = document.createElement('canvas'); c.width = wPx; c.height = hPx;
     var x = c.getContext('2d', { willReadFrequently: true }), k = wPx / 390, st = state(t);
-    st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.skip = { 0: true, 1: true, 2: true, 3: true }; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
+    st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
     var note = V.note; V.note = null; st.cap = caption(); V.note = note; if (st.cap.hint && !/21\+/.test(st.cap.hint)) st.cap.hint = '';
     x.setTransform(k, 0, 0, k, 0, 0); Sc.render(x, 390, hPx / k, st);
     return { canvas: c, ctx: x };

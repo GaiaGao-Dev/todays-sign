@@ -273,8 +273,8 @@
     var src = P.plate(o.ground, o.mood), c = canvasOf(W, H), g = c.getContext('2d'), spots = place(o.planets || []); g.drawImage(src, 0, 0);
     SPOTS[planetKey(o.planets)] = spots; wheelLines(g, o, spots);
     titleLine(g, [[o.date, CAPS, '400 ']], 2.5 * U, 0.42 * U, P.lookOf(o.mood) !== 'gold');
-    var under = canvasOf(W, H); under.getContext('2d').drawImage(c, 0, 0); finish(under); c.under = under; // as it stands before the planets are set on it
-    wheelMedals(g, spots); c.spots = spots;
+    var R = Math.ceil(RCORE + 2 * U), m = canvasOf(2 * R, 2 * R), mg = m.getContext('2d'); mg.translate(R - CX, R - CY); wheelMedals(mg, spots);
+    c.medals = { img: m, x: CX - R, y: CY - R, w: 2 * R, h: 2 * R }; c.spots = spots; // the planets stand a little off the card: the scene sets them there
     return keep(key, finish(c));
   }
   function chartCharms(o) { // the four elements of the zodiac, hung beneath the wheel; today's a little larger, one's own ringed
