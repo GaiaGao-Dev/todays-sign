@@ -71,7 +71,7 @@ python3 test/browser.py build bazi mood-calm mood-low first   # plays the page i
 | `src/scene.js` | One frame: the row of cards, a card being put together, the leaf peeling, the stitching. |
 | `src/page.js` | State, gestures, sheets, saving. |
 
-The site is the `docs/` folder (GitHub Pages: branch `main`, folder `/docs`). See `CLAUDE.md` for the conventions the code keeps to.
+The site is the `docs/` folder. GitHub Pages serves it from the `gh-pages` branch, which holds the contents of `docs/` and nothing else; after a rebuild, publish with `git subtree push --prefix docs origin gh-pages`. See `CLAUDE.md` for the conventions the code keeps to.
 
 ## Rights
 

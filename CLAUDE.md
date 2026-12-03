@@ -12,8 +12,9 @@ node test/engine.test.js         # must end "N passed, 0 failed"
 python3 test/browser.py build bazi mood-calm mood-low mood-great first
 ```
 
-`docs/` is the published site (GitHub Pages, branch `main`, folder `/docs`). Rebuild and commit `docs/index.html`
-with every change to `src/`.
+`docs/` is the site. GitHub Pages serves https://gaiagao-dev.github.io/todays-sign/ from the `gh-pages` branch, which
+holds the contents of `docs/` and nothing else. With every change to `src/`: rebuild, commit `docs/index.html` on
+`main`, push, then `git subtree push --prefix docs origin gh-pages`.
 
 ## Shape of the code
 
