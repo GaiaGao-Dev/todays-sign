@@ -27,7 +27,7 @@ A card you open once a day: your chart and the mood of the day first, then three
 
 - 时辰按钟表时间，没有换真太阳时；没有上升星座和宫位制，因为那需要出生地。
 - 菜和地方是内置的一份清单，不是你附近真实的店。
-- 心情图案目前有三套（原画、贝母波带、撕开的金箔），六种心情共用。
+- 六种心情各有一套图案（很好：原画；庆祝：烟花和彩屑；平静：贝母波带；累：黄昏；低落：撕开的金箔；烦躁：火焰），都是用原画里的材质在代码里拼出来的，不是另画的。
 - 这是传统说法，不是科学。
 
 ## 隐私
@@ -45,7 +45,7 @@ A card you open once a day: your chart and the mood of the day first, then three
 5. To begin again: Settings (top right) has a Reset section. “Ask my mood again” turns the three cards face down for another draw today; “Start over” also forgets the birthday kept on this device, for the next person (it asks twice).
 6. To keep it like an app: in Safari, Share → Add to Home Screen; in Chrome on Android, menu → Add to Home screen.
 
-Limits: clock time rather than true solar time; no rising sign or houses by place; dishes and places come from a built-in list, not from what is near you; three mood compositions shared by six moods. A tradition, not a science.
+Limits: clock time rather than true solar time; no rising sign or houses by place; dishes and places come from a built-in list, not from what is near you; the six mood compositions are put together in code from the painting's own materials, not painted afresh. A tradition, not a science.
 
 Privacy: your birthday and settings stay in your own browser's storage. The page asks Google Fonts for its typefaces, and loads a GIF encoder from unpkg only when you save a moving picture.
 
@@ -68,7 +68,7 @@ python3 test/frames.py reveal kinds ceremony peel stitch arc lean  # exact frame
 | `src/artdata.js` | The painting, embedded, and where things are on it. |
 | `src/hanzi.js` | The strokes of the characters on the cloth, in the order of writing. |
 | `src/paint.js` | Tints the painting's ground per person; cuts textures out of it. |
-| `src/looks.js` | What a mood does to the card: the pearl and torn compositions. |
+| `src/looks.js` | What a mood does to the card: five compositions (pearl, torn, fete, dusk, blaze) besides the painting itself. |
 | `src/card.js` | The faces of the cards: chart, picture, back; charms, planets, lettering. |
 | `src/bazi.js` | The embroidered face, and the order the needle goes in. |
 | `src/food.js`, `src/places.js` | A drawing for every dish, drink and place. |

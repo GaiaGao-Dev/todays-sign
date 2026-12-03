@@ -41,7 +41,7 @@
     }
   }
   // A mood changes the card: which composition it wears (see looks.js), and how rich and how light its ground is.
-  var MOOD = { great: ['gold', 1, 1], celebrating: ['gold', 1.14, 1.06], calm: ['pearl', 0.8, 1.04], tired: ['pearl', 0.42, 0.82], low: ['torn', 0.62, 0.72], restless: ['torn', 1.1, 0.84] };
+  var MOOD = { great: ['gold', 1, 1], celebrating: ['fete', 1.12, 1.04], calm: ['pearl', 0.8, 1.04], tired: ['dusk', 0.5, 0.8], low: ['torn', 0.62, 0.72], restless: ['blaze', 1.12, 0.82] };
   function lookOf(mood) { return MOOD[mood] ? MOOD[mood][0] : 'gold'; }
   function plate(ground, mood) { // the whole card on this ground, in this mood (with no mood: the painting as it is)
     var key = TONE[ground] ? ground : 'none', m = MOOD[mood] || null, id = key + '|' + (m ? mood : ''), api = root.TSPaint; if (PLATE[id]) return PLATE[id];

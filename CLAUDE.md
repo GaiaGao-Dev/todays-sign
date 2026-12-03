@@ -61,9 +61,13 @@ beyond concatenation, no dependencies at run time except web fonts.
 
 ## Where things are
 
-- Mood changes the card through `TSPaint.plate(ground, mood)`; the compositions are in `looks.js` (`pearl`, `torn`),
-  and which mood wears which is the `MOOD` table in `paint.js`. A new composition is a function from the tinted
-  painting to a finished 880 by 1320 plate.
+- Mood changes the card through `TSPaint.plate(ground, mood)`; the compositions are in `looks.js` (`pearl`, `torn`,
+  `fete`, `dusk`, `blaze`; a good day wears the painting itself), and which mood wears which is the `MOOD` table in
+  `paint.js`: each of the six moods has its own. A new composition is a function from the tinted painting to a
+  finished 880 by 1320 plate, made of the painting's own materials: its ground (`ground()`), its wheel (`wheel()`),
+  its pearl and gold mosaic (`pearlTile()`, `goldTile()`), its Sun (`sunSet()`), leaf beaten out here (`leafSheet()`),
+  and gold wire and beads from `card.js`. Keep the middle of the foot of the card quiet: the pendants and the title
+  sit there.
 - In `scene.js`: a card coming up is `revealOf()`, `flare()`, `flourish()` and `card()`; everything on a card is
   `inside()`. It comes one of six ways (door, lid, iris, gild, burn, rays: the list is at the head of that section,
   `kindOf()` reads which). The page deals the ways out anew at every deal (`dealKinds()` in `page.js`), no two cards
@@ -87,7 +91,8 @@ beyond concatenation, no dependencies at run time except web fonts.
 ## Known limits
 
 Clock time, not true solar time. No rising sign or houses by place of birth. Planets from mean orbital elements
-(about a quarter of a degree at worst, 1900 to 2050). Three mood compositions shared by six moods. Canvas 2D only:
+(about a quarter of a degree at worst, 1900 to 2050). The mood compositions are assembled in code, not painted.
+Canvas 2D only:
 the lean and the burning leaf are done by hand, not on the graphics card. The card leans with the phone's own
 movement only where the browser gives that without asking (not on iOS, where it leans under a finger). Not yet
 tried on a wide range of phones.

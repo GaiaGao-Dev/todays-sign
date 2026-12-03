@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The page in a headless browser, in real time: each scenario plays a part of it and saves pictures to test/shots.
-Usage: python3 test/browser.py open bazi mood-calm mood-low mood-great first
+Usage: python3 test/browser.py open bazi mood-calm mood-low mood-great first   (mood-<any of the six moods>)
 Needs Playwright and Pillow, and Chrome (set CHROME to its path if it is not /usr/bin/google-chrome).
 For exact frames of the motion with the clock stopped, see test/frames.py."""
 import asyncio, json, os, pathlib, sys
@@ -52,7 +52,7 @@ async def main():
             await page.mouse.click(*at(L, 0.3, 1.07)); await page.wait_for_timeout(300); print('tap a luck tablet:', await page.evaluate(V + '.note && [' + V + '.note.kick, ' + V + '.note.hz, ' + V + '.note.bz].join(" | ")'))
             await page.mouse.move(x, y); await page.mouse.down(); await page.wait_for_timeout(1100); await shot(page, 'z-back'); await page.mouse.up(); await page.wait_for_timeout(900)
             print('bazi on after second hold:', await page.evaluate(V + '.bz.on')); await shot(page, 'z-chart-again'); await ctx.close()
-        for mood in ('calm', 'low', 'great'):
+        for mood in ('great', 'celebrating', 'calm', 'tired', 'low', 'restless'):
             if 'mood-' + mood in only:
                 ctx, page = await page_for('2026-12-02T13:00:00', store()); await boot_t0(page); await page.wait_for_timeout(3200); names = []
                 await page.evaluate('window.__TS2.openToday("%s")' % mood)
