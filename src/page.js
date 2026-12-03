@@ -62,7 +62,7 @@
   function two(n) { return (n < 10 ? '0' : '') + n; }
 
   /* ---------- today ---------- */
-  var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0 };
+  var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, seed: Math.floor(Math.random() * 1e9), deals: 0, kinds: [0, 1, 2, 3], note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0 };
   var D = {}, geo = Sc.geo(), L = null, fontsReady = false, clock = 0;
   function compute() {
     var n = now(), c = E.context(n), z = Z(), en = N();
@@ -203,12 +203,15 @@
     return {
       t: t, lang: S.lang, geo: geo, sky: st, reduced: reduced, capUnits: Z() && N() ? 178 : 134,
       ground: ground, look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, planets: D.planets, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
-      bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt,
+      bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, reveals: V.kinds,
       moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
       travel: easeOut(V.travel), pos: V.pos, open: D.open, picks: D.picks, labels: labels(), date: D.date, ign: V.ign, t0: V.t0, sheen: sheen(t), fonts: fontsReady, person: !!D.person,
       capA: capAlpha(t), brandZh: Z() ? '今日签' : '', brandEn: N() ? 'TODAY’S SIGN' : '', cap: caption(), tagToday: both('今', 'TODAY', ' '), tagYou: both('你', 'YOU', ' '), tagBoth: Z() ? '今 · 你' : 'YOU · TODAY', dateLine: D.dateLine, peek: V.peek, time: tm, mood: moodState(), flash: V.flash, boot: V.boot
     };
   }
+  // The six ways a card can come up (see scene.js) are shuffled anew for every deal: no two cards of a deal alike, and
+  // the next deal not like this one. The seed is drawn once when the page opens; after that everything follows from it.
+  function dealKinds() { var a = [0, 1, 2, 3, 4, 5], r = G.rng(V.seed + 7919 * (++V.deals)), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } V.kinds = a.slice(0, 4); }
   function bzData() { D.bz.fonts = fontsReady; D.bz.en = N(); return D.bz; }
   function parNow(t) { var k = clamp(1 - (t - V.parAt - 1.2) / 0.9, 0, 1); return [V.par[0] * k, V.par[1] * k]; } // the lean of the hand, let go after a moment
   function faceUp0(t) { return here() === 0 && Math.abs(V.pos) < 0.05 && (V.t0 === null || t - V.t0 > 2.2); }
@@ -248,7 +251,7 @@
     if (V.boot >= 3 && V.bake.length && D.open && !(drag && drag.moved) && t - bakedAt > 0.25 && !turning(t)) { Sc.prepare(st, V.bake.shift()); bakedAt = t; } // one face at a time, never while a finger is moving the row or a card is turning
     L = Sc.render(ctx, cw, ch, st);
     if (V.peekTo === 1 && nowTop !== Math.round(L.capTop)) { nowTop = Math.round(L.capTop); $('nowBtn').style.setProperty('--now-top', (nowTop - 2) + 'px'); }
-    if (V.boot < 3 && P.isReady() && (fontsReady || t > 3) && ++V.boot === 3) { V.t0 = reduced ? null : t + 0.1; V.kickAt = reduced ? null : t + 0.1 + 0.85 + Sc.REVEAL; } // the painting and the letters are in and the faces are cut: deal the cards
+    if (V.boot < 3 && P.isReady() && (fontsReady || t > 3) && ++V.boot === 3) { dealKinds(); V.t0 = reduced ? null : t + 0.1; V.kickAt = reduced ? null : t + 0.1 + 0.85 + Sc.REVEAL; } // the painting and the letters are in and the faces are cut: deal the cards
     if (ticks % 30 < 2 && ticks - warmedAt > 20) { warmedAt = ticks; warm(); }
     requestAnimationFrame(frame);
   }
@@ -273,7 +276,7 @@
     compute(); // the day may have turned while the question was up
     S.opened = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }; save(); compute();
     V.why = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
-    goTo(Math.max(1, here())); V.bake = [];
+    goTo(Math.max(1, here())); V.bake = []; var keep = V.kinds[0]; dealKinds(); if (V.kinds.indexOf(keep) < 0) V.kinds[0] = keep; else { V.kinds[V.kinds.indexOf(keep)] = V.kinds[0]; V.kinds[0] = keep; } // the three to come are dealt new ways; the chart keeps the one it came by
     if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
     if (!reduced) V.flash = { t0: performance.now() / 1000 + 0.03, ramp: G.MOOD[mood].ramp, sunny: ['great', 'celebrating', 'restless'].indexOf(mood) >= 0 };
     sync();
@@ -398,7 +401,7 @@
     var v = $('birth').value, m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
     if (!m || +m[1] < 1900 || new Date(v + 'T12:00:00') > now()) { say('badBirth'); return; }
     var tv = /^\d{2}:\d{2}$/.test($('btime').value) ? $('btime').value : '', zv = $('btz').value || 'here', changed = v !== S.birth || tv !== S.btime || zv !== String(S.btz); S.birth = v; S.btime = tv; S.btz = zv; save(); compute(); sync();
-    if (changed) { clearNote(); V.to = 0; V.bz.on = false; V.bz.t = -99; if (!reduced) { V.t0 = clock + 0.2; V.travel = 0; V.kickAt = V.t0 + 0.85 + Sc.REVEAL; } } // the chart is yours now: deal it again in your own colour
+    if (changed) { clearNote(); V.to = 0; V.bz.on = false; V.bz.t = -99; dealKinds(); if (!reduced) { V.t0 = clock + 0.2; V.travel = 0; V.kickAt = V.t0 + 0.85 + Sc.REVEAL; } } // the chart is yours now: deal it again in your own colour
     closeSheet();
   });
   function chips(box, list, pressed, onPick) {
@@ -450,11 +453,11 @@
     wipeIdle();
     S.birth = ''; S.btime = ''; S.btz = 'here'; S.gender = ''; S.R = {}; S.opened = null; S.hintSwipe = S.hintPic = S.hintHold = false; save();
     clearNote(); V.why = {}; V.ign = [null, null, null, null]; V.bake = []; V.bz.on = false; V.bz.t = -99; V.bz.hold = 0; V.press = null; V.mood = null; V.flash = null; V.to = 0; V.rebuilt = null;
-    compute(); sync(); closeSky(); closeSheet();
+    compute(); sync(); closeSky(); closeSheet(); dealKinds();
     if (!reduced) { V.t0 = clock + 0.2; V.travel = 0; V.kickAt = V.t0 + 0.85 + Sc.REVEAL; } // the cards are dealt again, on the plain ground
     say('wiped', 4200);
   });
-  $('reseal').addEventListener('click', function () { S.opened = null; clearNote(); V.why = {}; V.ign[1] = V.ign[2] = V.ign[3] = null; save(); compute(); sync(); closeSheet(); if (!reduced) { V.rebuilt = clock + 0.35; V.kickAt = V.rebuilt + Sc.REVEAL; } say('resealed', 3600); });
+  $('reseal').addEventListener('click', function () { S.opened = null; clearNote(); V.why = {}; V.ign[1] = V.ign[2] = V.ign[3] = null; save(); compute(); sync(); closeSheet(); dealKinds(); if (!reduced) { V.rebuilt = clock + 0.35; V.kickAt = V.rebuilt + Sc.REVEAL; } say('resealed', 3600); });
 
   /* ---------- saving ---------- */
   var lastUrl = '', shareFile = null;

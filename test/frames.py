@@ -2,7 +2,7 @@
 """Exact frames of the page's motion, laid out as contact sheets.
 
 The scene draws any frame from the state and a time, so the clock can be stopped and a moment asked for by name:
-    python3 test/frames.py reveal ceremony peel stitch arc lean
+    python3 test/frames.py reveal kinds ceremony peel stitch arc lean
 Sheets are written to test/shots (frames are cropped to the row of cards).
 Needs Playwright and Pillow, and Chrome (set CHROME to its path if it is not /usr/bin/google-chrome).
 """
@@ -41,12 +41,19 @@ async def main():
         V = 'window.__TS2.V'
         if 'reveal' in only:   # the first card turned up by light as the page opens
             ctx, page = await page_for(store()); await page.evaluate('%s.t0 = %f; %s.kick = null; %s.kickAt = null' % (V, T, V, V))
-            await sheet(page, 'reveal', [0.7, 0.9, 0.98, 1.05, 1.13, 1.17, 1.22, 1.3, 1.42, 1.6, 2.0, 3.4]); await ctx.close()
+            await sheet(page, 'reveal', [0.7, 0.9, 0.98, 1.05, 1.13, 1.17, 1.22, 1.3, 1.42, 1.6, 2.0, 3.4], over='{reveals: [0, 0, 0, 0]}'); await ctx.close()
+        if 'kinds' in only:    # the six ways a card can come up, one row each
+            ctx, page = await page_for(store()); await page.evaluate('%s.t0 = %f; %s.kick = null; %s.kickAt = null' % (V, T, V, V)); rows = []
+            for k in range(6):
+                await sheet(page, 'kind-%d' % k, [0.85 + x for x in (0.12, 0.22, 0.29, 0.33, 0.38, 0.45, 0.55, 0.7, 0.95, 1.5)], 10, over='{reveals: [%d, %d, %d, %d]}' % (k, k, k, k)); rows.append(Image.open(OUT / ('kind-%d.png' % k)))
+            s = Image.new('RGB', (rows[0].width, sum(r.height for r in rows))); y = 0
+            for r in rows: s.paste(r, (0, y)); y += r.height
+            s.save(OUT / 'kinds.png'); print('sheet kinds', s.size); await ctx.close()
         for mood in ('calm', 'great', 'low'):
             if 'ceremony' in only or 'ceremony-' + mood in only:   # the mood given: the emblem, then the first picture turned up
                 ctx, page = await page_for(store()); await page.evaluate('window.__TS2.openToday("%s")' % mood)
                 await page.evaluate('(() => { const V = %s; V.t0 = null; V.mood = null; V.flash.t0 = %f; V.pos = V.to = 1; V.bake = []; V.ign = [null, %f + window.TSScene.CEREMONY - 0.4, 1e9, 1e9]; V.kick = null; V.kickAt = null; })()' % (V, T, T))
-                await sheet(page, 'ceremony-' + mood, [0.08, 0.25, 0.45, 0.7, 0.95, 1.1, 1.25, 1.4, 1.52, 1.62, 1.72, 1.85, 2.0, 2.2, 2.6, 3.6], 8); await ctx.close()
+                await sheet(page, 'ceremony-' + mood, [0.08, 0.25, 0.45, 0.7, 0.95, 1.1, 1.25, 1.4, 1.52, 1.62, 1.72, 1.85, 2.0, 2.2, 2.6, 3.6], 8, over='{reveals: [0, 0, 0, 0]}'); await ctx.close()
         if 'peel' in only or 'stitch' in only:   # the leaf let go by a long press, and the needle at work
             ctx, page = await page_for(store()); await page.evaluate('(() => { const V = %s; V.t0 = null; V.kick = null; V.kickAt = null; V.press = null; })()' % V)
             if 'peel' in only:

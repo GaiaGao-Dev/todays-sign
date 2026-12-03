@@ -58,7 +58,7 @@ Plain browser JavaScript, no framework and no bundler. Everything is assembled i
 python3 build.py              # src/ -> docs/index.html (the site)
 node test/engine.test.js      # the rules: calendar, planets, pillars, picks
 python3 test/browser.py open bazi mood-calm mood-low first   # plays the page in headless Chrome, saves pictures to test/shots
-python3 test/frames.py reveal ceremony peel stitch arc lean  # exact frames of the motion, with the clock stopped
+python3 test/frames.py reveal kinds ceremony peel stitch arc lean  # exact frames of the motion, with the clock stopped
 ```
 
 | File | What it does |
@@ -72,7 +72,7 @@ python3 test/frames.py reveal ceremony peel stitch arc lean  # exact frames of t
 | `src/bazi.js` | The embroidered face, and the order the needle goes in. |
 | `src/food.js`, `src/places.js` | A drawing for every dish, drink and place. |
 | `src/glass.js` | The six small windows the mood is chosen from. |
-| `src/scene.js` | One frame: the row of cards on its arc, a card turned up by light and leaning toward the hand, the leaf burning away, the stitching, the mood ceremony. |
+| `src/scene.js` | One frame: the row of cards on its arc, a card turned up by light (six ways, dealt anew each time) and leaning toward the hand, the leaf burning away, the stitching, the mood ceremony. |
 | `src/page.js` | State, gestures, sheets, saving. |
 
 The site is the `docs/` folder. GitHub Pages serves it from the `gh-pages` branch, which holds the contents of `docs/` and nothing else; after a rebuild, publish with `git subtree push --prefix docs origin gh-pages`. See `CLAUDE.md` for the conventions the code keeps to.

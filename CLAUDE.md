@@ -10,7 +10,7 @@ and what to drink. It is meant to become a phone app, so the rules are kept apar
 python3 build.py                 # assemble src/ into docs/index.html
 node test/engine.test.js         # must end "N passed, 0 failed"
 python3 test/browser.py open bazi mood-calm mood-low mood-great first   # the page played in real time
-python3 test/frames.py reveal ceremony peel stitch arc lean             # exact frames of the motion, clock stopped
+python3 test/frames.py reveal kinds ceremony peel stitch arc lean       # exact frames of the motion, clock stopped
 ```
 
 Both write contact sheets to `test/shots`. Look at them after any change to motion: a frame that is wrong for a
@@ -65,7 +65,10 @@ beyond concatenation, no dependencies at run time except web fonts.
   and which mood wears which is the `MOOD` table in `paint.js`. A new composition is a function from the tinted
   painting to a finished 880 by 1320 plate.
 - In `scene.js`: a card coming up is `revealOf()`, `flare()`, `flourish()` and `card()`; everything on a card is
-  `inside()`. The lean toward the hand is in `card()`: a canvas cannot tilt a picture in depth, so the card is drawn
+  `inside()`. It comes one of six ways (door, lid, iris, gild, burn, rays: the list is at the head of that section,
+  `kindOf()` reads which). The page deals the ways out anew at every deal (`dealKinds()` in `page.js`), no two cards
+  of a deal alike, so the same thing is not seen four times running. A seventh way is a new number there, a branch
+  in `flare()`/`flourish()`, and for one that shows both sides at once, in `both()`. The lean toward the hand is in `card()`: a canvas cannot tilt a picture in depth, so the card is drawn
   flat on a sheet and laid down in small squares, each as the lean would show it there. The row is an arc (`slot()`).
   The leaf burning away is `dissolveField()`, `dissolveAt()` and `bazi()`, and what it sheds is `leafFall()`. The
   mood given is `ceremony()`.
