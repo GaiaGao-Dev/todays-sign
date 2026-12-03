@@ -198,7 +198,7 @@
     if (i === 0) return K.chart({ ground: st.ground, mood: st.look, planets: st.planets, date: st.date, fonts: !!st.fonts });
     var pk = st.picks && st.picks[i - 1], lb = st.labels && st.labels[i - 1] || ['', ''];
     if (!pk) return K.back({ ground: st.ground });
-    return K.picture({ ground: st.ground, mood: st.look, accent: st.accent, today: st.todayEl, id: pk.item.id, kind: KIND[i - 1], zh: lb[0], en: lb[1], fonts: !!st.fonts });
+    return K.picture({ ground: st.ground, mood: st.look, accent: st.accent, today: st.todayEl, sky: st.aspect, id: pk.item.id, kind: KIND[i - 1], zh: lb[0], en: lb[1], fonts: !!st.fonts });
   }
   // A card is turned up by light: see flare() and card(). These are the moments, in seconds from when it begins to turn:
   // edge-on, the burst, lying open.
@@ -513,11 +513,12 @@
     g.save(); g.clip(K.edgePath(0));
     if (up && bz < 2) { // what stands off the card lands after it, nearest last
       if (i === 0) { layer(g, st, face.medals, 1.2, backOut((b - 0.05) / 0.5)); K.chartCharms({ today: st.todayW, you: st.youW }).forEach(function (h, j) { hung(g, st, h, j, backOut((b - 0.14 - j * 0.07) / 0.5), 2); }); }
-      else { subject(g, st, face.subject, i, backOut((b - 0.06) / 0.5), live); hung(g, st, face.charm, i, backOut((b - 0.16) / 0.5), 2); }
+      else { subject(g, st, face.subject, i, backOut((b - 0.06) / 0.5), live); hung(g, st, face.charm, i, backOut((b - 0.16) / 0.5), 2); hung(g, st, face.sky, i + 4, backOut((b - 0.24) / 0.5), 2); }
     }
     if (up && b >= o.openT && bz < 2) {
       if (i === 0) chartLive(g, st, sk, o.lightUp * made, face);
-      else if (st.selEl >= 0 && st.selEl === st.todayEl && near > 0.5) K.wire(g, K.circle(0.505 * K.W, 1.232 * K.W, 3.9 * K.U * 1.42), 1.8, 1);
+      else if (st.selEl >= 0 && st.selEl === st.todayEl && near > 0.5) { var pe = face.pend === 2 ? K.PEND.el : K.PEND.one; K.wire(g, K.circle(pe.x, pe.y, pe.r * 1.42), 1.8, 1); }
+      else if (st.selSky && face.sky && near > 0.5) { var ps = K.PEND.sky, pw = ps.dx + ps.r * 1.42, ph = ps.r * 1.42, pp = new Path2D(); pp.moveTo(ps.x - pw + ph, ps.y - ph); pp.arcTo(ps.x + pw, ps.y - ph, ps.x + pw, ps.y + ph, ph); pp.arcTo(ps.x + pw, ps.y + ph, ps.x - pw, ps.y + ph, ph); pp.arcTo(ps.x - pw, ps.y + ph, ps.x - pw, ps.y - ph, ph); pp.arcTo(ps.x - pw, ps.y - ph, ps.x + pw, ps.y - ph, ph); pp.closePath(); K.wire(g, pp, 1.8, 1); }
       if (near > 0.02 && !st.still && made > 0.02) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * near * made; g.drawImage(sheenOf(kind, st.sheen === undefined ? 0.5 : st.sheen, st), 0, 0, K.W, K.H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; glints(g, st, kind, near * made * (i === 0 ? o.lightUp : 1)); }
       if (ln[0] || ln[1]) { var hx = K.W * (0.5 - ln[0] * 0.36), hy = K.H * (0.45 - ln[1] * 0.32), hg = g.createRadialGradient(hx, hy, 0, hx, hy, K.W * 0.85); hg.addColorStop(0, 'rgba(255,244,214,' + 0.2 * Math.min(1, Math.hypot(ln[0], ln[1]) * 1.5) + ')'); hg.addColorStop(1, 'rgba(255,244,214,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = hg; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; } // light lies on the side that is raised
     } else if (!up) {
@@ -890,7 +891,8 @@
       if (i === 0 && st.bzOn) z = { zone: 'bz' };
       else if (i === 0 && st.moon !== undefined && Math.hypot(px - K.ringPoint(st.moon, K.ROUT + 1.2 * K.U)[0], py - K.ringPoint(st.moon, K.ROUT + 1.2 * K.U)[1]) < 5.2 * K.U) z = { zone: 'core' }; // the Moon on the rim answers for itself
       else if (i === 0) { var ci = K.charmAt(px, py), pi = ci < 0 && st.planets ? K.planetAt(st.planets, px, py) : -1; if (ci >= 0) z = { zone: 'el', index: ci }; else if (pi >= 0) z = { zone: 'planet', index: pi }; else if (r > K.RCORE && r < K.ROUT + 5 * K.U) z = { zone: 'sign', index: P.signAt(Math.atan2(dy, dx)) }; }
-      else if (Math.hypot(px - 0.505 * K.W, py - 1.232 * K.W) < 7 * K.U) z = { zone: 'el', index: -1 };
+      else if (st.asp && Math.abs(px - K.PEND.sky.x) < K.PEND.sky.dx + K.PEND.sky.r * 1.6 && Math.abs(py - K.PEND.sky.y) < K.PEND.sky.r * 2) z = { zone: 'asp' }; // the sky of the day, hung on the right
+      else if (Math.hypot(px - (st.asp ? K.PEND.el.x : K.PEND.one.x), py - K.PEND.el.y) < 7 * K.U) z = { zone: 'el', index: -1 };
       if (!z) z = { zone: r <= K.RIN ? (i === 0 ? 'core' : 'pic') : 'win' };
       z.win = i; z.px = px; z.py = py; return z;
     }

@@ -12,7 +12,7 @@ A card you open once a day: your chart and the mood of the day first, then three
 1. 用手机浏览器打开上面的链接，填生日。出生时间、出生地时区、性别都可以不填：不填时间就没有时柱，不填性别就排不出大运。
 2. 第一张牌是你的星盘：轮盘里是你出生那一刻的十颗行星，圈边上的太阳和月亮是它们今天的位置。点行星、星座、下面的四枚吊坠，都有说明。
 3. **长按星盘**：金箔从手指底下烧开，碎成金尘和箔片飘走；底下的丝绸上，针按笔顺一笔一笔绣出你的八字、大运，还有流年、流月、今日的干支。再长按，金箔回来。
-4. 向左滑，说一下今天的心情，另外三张牌才会翻开（中间那段转场点一下可以跳过）。心情不同，整副牌的材质和图案也不同。牌翻开就不再变，明天的要到明天才给。
+4. 向左滑，说一下今天的心情，另外三张牌才会翻开（中间那段转场点一下可以跳过）。心情不同，整副牌的材质和图案也不同。每张牌下面挂两样：当天的五行，和当天的星象（两颗行星，中间是它们的相位，比如火星刑天王星），点一下有说明。牌翻开就不再变，明天的要到明天才给。
 5. 想重来：右上角的设置里有「重置」。「重新问一次心情」把三张牌扣回去，今天再抽一次；「清空重来」连这台设备上记的生日一起忘掉，换个人用（要点两次才生效）。
 6. 想当 app 用：iPhone 在 Safari 里点「分享 → 添加到主屏幕」；Android 在 Chrome 菜单里点「添加到主屏幕」。
 
@@ -20,6 +20,7 @@ A card you open once a day: your chart and the mood of the day first, then three
 
 - 星盘：太阳、月亮和八大行星的黄经，按出生时刻计算（行星用平均轨道根数，1900–2050 年间误差约四分之一度以内）。
 - 八字：年柱、月柱按节气交接的精确时刻换；日柱在零点换；23 点以后的子时用次日的天干。大运按性别和年干阴阳顺排或逆排，三天折一年。
+- 星象：取当天正午十颗行星两两之间，离五种主相位（合、六合、刑、拱、冲）最近的一组。月亮的相位几小时就过去，两颗慢行星之间的相位一挂几个月，所以这两类靠后。
 - 推荐：当天日柱的五行定幸运色和口味，月亮落在你的第几宫定去哪，心情、时辰、年龄和忌口定范围。同一天同一个人，结果是固定的。
 
 ## 局限
@@ -40,7 +41,7 @@ A card you open once a day: your chart and the mood of the day first, then three
 1. Open the link on a phone and enter a birthday. The time of birth, its time zone and your sex are optional: without a time there is no hour pillar, and without a sex there are no ten-year pillars.
 2. The first card is your chart: inside the wheel, the ten planets at the moment you were born; on the rim, the Sun and the Moon where they are today. Tap a planet, a sign or one of the four charms to read about it.
 3. **Press and hold the chart**: the gold leaf burns away from under your finger and drifts off as dust and flakes, and on the silk under it your four pillars are stitched stroke by stroke, in the order they are written, with your ten-year pillars and the pillars of this year, this month and today. Press and hold again to lay the leaf back.
-4. Swipe left and say how you feel; only then do the other three cards turn over (a tap skips the short ceremony in between). A different mood changes what the whole deck is made of. A card is fixed once it is turned, and tomorrow's is not shown until tomorrow.
+4. Swipe left and say how you feel; only then do the other three cards turn over (a tap skips the short ceremony in between). A different mood changes what the whole deck is made of. Under each of the three hang two things: the element of the day, and the sky of the day (the two planets standing closest to an exact angle, and that angle between them, such as Mars square Uranus); tap either to read it. A card is fixed once it is turned, and tomorrow's is not shown until tomorrow.
 5. To begin again: Settings (top right) has a Reset section. “Ask my mood again” turns the three cards face down for another draw today; “Start over” also forgets the birthday kept on this device, for the next person (it asks twice).
 6. To keep it like an app: in Safari, Share → Add to Home Screen; in Chrome on Android, menu → Add to Home screen.
 

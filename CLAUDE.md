@@ -28,8 +28,8 @@ Plain scripts, concatenated in this order (see `build.py`):
 beyond concatenation, no dependencies at run time except web fonts.
 
 - **engine.js** has no drawing in it and runs under Node. A port to another platform starts here: `context(date)`,
-  `person(y, m, d)`, `planets(jd)`, `pillarsAt(jd, y, m, d, hour)`, `luck(pillars, sex, jd, y)`, `drawCard(input, now)`,
-  `words(card, lang)`. Every result is a pure function of its arguments.
+  `person(y, m, d)`, `planets(jd)`, `pillarsAt(jd, y, m, d, hour)`, `luck(pillars, sex, jd, y)`, `aspectOfDay(jd)`,
+  `aspectWords(aspect)`, `drawCard(input, now)`, `words(card, lang)`. Every result is a pure function of its arguments.
 - **Everything drawn is in the painting's own measure**: 880 by 1320, `U` = one hundredth of the width. Faces are baked
   to canvases at that size and cached; the scene scales them to the screen.
 - **scene.js is stateless**: `render(ctx, w, h, state)` draws one frame from the state `page.js` gives it. Animations
@@ -76,6 +76,11 @@ beyond concatenation, no dependencies at run time except web fonts.
   the strokes from `hanzi.js`, and the needle's path is recorded while the cloth is drawn. A character the cloth has
   not used before needs its strokes added there (from hanzi-writer-data; without them it falls back to a serif face).
 - The chart's planets are placed by `place()` in `card.js` (three tiers, so crowded planets step inward).
+- Two things hang under the wheel of a picture card (`PEND` in `card.js`): the element of the day, and the sky of
+  the day. The sky is `aspectOfDay(context().jd)` in the engine: the closest of the five angles between two planets
+  at the noon of the card day, an angle of the Moon's or one between two slow planets giving way to anything else
+  nearly as close. Its pendant is `yoke()`: two planet medallions on a beam, the sign of the angle between them. It
+  is shown and explained; it does not change what is picked.
 - A new dish, drink or place needs an entry in the engine's lists and a drawing with the same id in `food.js` or
   `places.js`.
 

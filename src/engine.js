@@ -525,6 +525,47 @@
     for (var n = 0; n < 8; n++) { var pl = pillar(pillars.month.idx + (forward ? n + 1 : -(n + 1))), at = startAge + n * 10; list.push({ pillar: pl, age: at, year: Math.floor(y + (jd - jdn(y, 1, 1)) / 365.2425 + at), tenGod: tenGod(pillars.day.stem, pl.stem) }); }
     return { forward: forward, startAge: startAge, list: list };
   }
+  /* ---------- the sky of the day: two planets at an angle that counts ---------- */
+  // The five angles astrology reads between planets, how far from exact each still counts (degrees), and what each is taken to mean.
+  var ASPECTS = [
+    { key: 'conjunction', angle: 0, orb: 5, zh: '合', en: 'conjunct', lineZh: '两股力合在一处，今天这方面的事特别显眼。', lineEn: 'They act as one: loud today.' },
+    { key: 'sextile', angle: 60, orb: 3, zh: '六合', en: 'sextile', lineZh: '有个顺手的机会，但得自己伸手去拿。', lineEn: 'An easy opening, if you reach for it.' },
+    { key: 'square', angle: 90, orb: 4, zh: '刑', en: 'square', lineZh: '互相顶着：有摩擦，也有推力，别硬来。', lineEn: 'They push against each other: go gently.' },
+    { key: 'trine', angle: 120, orb: 4, zh: '拱', en: 'trine', lineZh: '彼此顺着，事情不费力就走得动。', lineEn: 'They flow together: things move easily.' },
+    { key: 'opposition', angle: 180, orb: 5, zh: '冲', en: 'opposite', lineZh: '两头拉扯，今天要的是平衡，不是选边。', lineEn: 'Pulled two ways: look for balance.' }
+  ];
+  var PLANET_SAYS = { // what each planet is taken to stand for, in a few words
+    sun: ['自我与精力', 'self and vitality'], moon: ['情绪与需要', 'mood and needs'], mercury: ['思路与沟通', 'thought and talk'], venus: ['喜好与关系', 'love and taste'], mars: ['行动与冲劲', 'action and drive'],
+    jupiter: ['扩张与好运', 'growth and luck'], saturn: ['规矩与责任', 'limits and duty'], uranus: ['变动与意外', 'sudden change'], neptune: ['想象与迷雾', 'dreams and haze'], pluto: ['深处的力量', 'what runs deep']
+  };
+  function aspectDef(key) { for (var i = 0; i < ASPECTS.length; i++) if (ASPECTS[i].key === key) return ASPECTS[i]; return null; }
+  function skyAspects(jd) { // every pair of planets within reach of one of the five angles at this moment, the closest first; applying: still closing on it
+    var ps = planets(jd), later = planets(jd + 0.25), out = [], i, j, k;
+    for (i = 0; i < ps.length; i++) for (j = i + 1; j < ps.length; j++) {
+      var sep = Math.abs(mod(ps[i].lon - ps[j].lon + 180, 360) - 180), sep2 = Math.abs(mod(later[i].lon - later[j].lon + 180, 360) - 180);
+      for (k = 0; k < ASPECTS.length; k++) { var off = Math.abs(sep - ASPECTS[k].angle); if (off <= ASPECTS[k].orb) out.push({ a: ps[i].name, b: ps[j].name, type: ASPECTS[k].key, orb: off, applying: Math.abs(sep2 - ASPECTS[k].angle) < off }); }
+    }
+    return out.sort(function (x, y) { return x.orb - y.orb; });
+  }
+  // The one a day is named for. The closest wins, but an angle of the Moon's is over in a few hours and one between two slow
+  // planets lasts a season, so both give way to anything else nearly as close. Given the noon of a card day (context().jd),
+  // the answer holds for the whole of that day.
+  var SLOW = { jupiter: 1, saturn: 1, uranus: 1, neptune: 1, pluto: 1 };
+  function aspectOfDay(jd) {
+    var all = skyAspects(jd), best = null, bw = 1e9, i;
+    for (i = 0; i < all.length; i++) { var x = all[i], w = x.orb + (x.a === 'moon' || x.b === 'moon' ? 3 : 0) + (SLOW[x.a] && SLOW[x.b] ? 4 : 0); if (w < bw) { bw = w; best = x; } }
+    return best;
+  }
+  function aspectWords(x) { // the name of it and what it is taken to mean, in both languages
+    if (!x) return null; var d = aspectDef(x.type), a = PLANET_SAYS[x.a], b = PLANET_SAYS[x.b], deg = Math.round(x.orb * 10) / 10;
+    return {
+      zh: PLANET_ZH[x.a] + d.zh + PLANET_ZH[x.b], en: PLANET_EN[x.a] + ' ' + d.en + ' ' + PLANET_EN[x.b],
+      lineZh: PLANET_ZH[x.a] + '管' + a[0] + '，' + PLANET_ZH[x.b] + '管' + b[0] + '。' + d.lineZh,
+      lineEn: PLANET_EN[x.a] + ': ' + a[1] + '. ' + PLANET_EN[x.b] + ': ' + b[1] + '. ' + d.lineEn,
+      orbZh: '差 ' + deg + '°，' + (x.applying ? '正在靠近' : '正在走开'), orbEn: deg + '° off, ' + (x.applying ? 'closing' : 'parting')
+    };
+  }
+
   function yearPillar(jd, y, m) { var lon = sunLon(jd); return pillar(((m <= 2 && lon >= 270 && lon < 315) ? y - 1 : y) - 4); } // the pillar of the year a moment falls in
   function tenGod(dmStem, otherStem) {
     var a = STEMS[dmStem], b = STEMS[otherStem], d = relation(a.el, b.el), same = a.yang === b.yang;
@@ -947,7 +988,7 @@
     MOODS: MOODS, TABLE_MOODS: TABLE_MOODS, RESTRICTIONS: RESTRICTIONS, DAYPARTS: DAYPARTS, MENU: MENU, GEN: GEN, DO: DO, VENUE: VENUE,
     BAZI_ATTR: BAZI_ATTR, WEST_ATTR: WEST_ATTR, WEST_ELS: WEST_ELS, BAZI_LUCKY: BAZI_LUCKY,
     jdn: jdn, sunLon: sunLon, moonLon: moonLon, termCrossing: termCrossing, dayPillar: dayPillar, natalPillars: natalPillars, tenGod: tenGod,
-    PLANETS: PLANETS, PLANET_ZH: PLANET_ZH, PLANET_EN: PLANET_EN, planetLon: planetLon, planets: planets, pillarsAt: pillarsAt, luck: luck, yearPillar: yearPillar, pillar: pillar,
+    PLANETS: PLANETS, PLANET_ZH: PLANET_ZH, PLANET_EN: PLANET_EN, planetLon: planetLon, planets: planets, ASPECTS: ASPECTS, PLANET_SAYS: PLANET_SAYS, skyAspects: skyAspects, aspectOfDay: aspectOfDay, aspectWords: aspectWords, pillarsAt: pillarsAt, luck: luck, yearPillar: yearPillar, pillar: pillar,
     context: context, person: person, decade: decade, FLAVOR: FLAVOR, blocked: blocked, alcoholRule: alcoholRule, drawCard: drawCard, drawTable: drawTable,
     words: words, hash: hash, frac: frac, relation: relation, pillarZh: pillarZh, mod: mod
   };

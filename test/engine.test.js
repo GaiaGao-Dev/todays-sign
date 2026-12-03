@@ -215,5 +215,32 @@ show('mix, evening', E.drawCard(Object.assign({}, me, { system: 'mix' }), evenin
 show('venue, evening', E.drawCard(Object.assign({}, me, { where: 'venue' }), evening));
 show('table, evening', E.drawTable(table, evening));
 
+// --- the sky of the day: two planets at an angle that counts
+{
+  const noonUT = (y, m, d) => Date.UTC(y, m - 1, d, 12) / 86400000 + 2440587.5;
+  const has = (jd, a, b, type) => E.skyAspects(jd).find((x) => x.a === a && x.b === b && x.type === type);
+  // dates on which the sky is known to have held these, to well under a degree
+  [[2020, 12, 21, 'jupiter', 'saturn', 'conjunction', 'the great conjunction of 2020'], [2022, 4, 12, 'jupiter', 'neptune', 'conjunction', 'Jupiter with Neptune, April 2022'],
+    [2022, 5, 29, 'mars', 'jupiter', 'conjunction', 'Mars with Jupiter, May 2022'], [2022, 9, 26, 'sun', 'jupiter', 'opposition', 'Jupiter at opposition, September 2022'],
+    [2021, 2, 17, 'saturn', 'uranus', 'square', 'Saturn square Uranus, February 2021']].forEach((c) => {
+    const x = has(noonUT(c[0], c[1], c[2]), c[3], c[4], c[5]); ok(!!x && x.orb < 0.6, c[6] + ' is found, close' + (x ? '  (orb ' + x.orb.toFixed(2) + ')' : ''));
+  });
+  let none = 0, bad = 0, wide = 0, moonOnly = 0, changes = 0, last = '';
+  for (let k = 0; k < 2000; k++) {
+    const jd = noonUT(2024, 1, 1) + k, x = E.aspectOfDay(jd); if (!x) { none++; continue; }
+    const def = E.ASPECTS.find((a) => a.key === x.type), ps = E.planets(jd), la = ps.find((p) => p.name === x.a).lon, lb = ps.find((p) => p.name === x.b).lon, sep = Math.abs(E.mod(la - lb + 180, 360) - 180);
+    if (!def || Math.abs(Math.abs(sep - def.angle) - x.orb) > 1e-9) bad++; if (x.orb > def.orb) wide++; if (x.a === 'moon' || x.b === 'moon') moonOnly++;
+    const id = x.a + x.b + x.type; if (id !== last) changes++; last = id;
+  }
+  eq(none, 0, 'every day has a sky to name'); eq(bad, 0, 'the angle named is the angle the planets stand at'); eq(wide, 0, 'and it is within reach');
+  ok(moonOnly < 40, 'the Moon is named only when nothing else is near  (' + moonOnly + ' days in 2000)'); ok(changes > 500, 'and the sky named changes every few days  (' + changes + ' changes)');
+  const a1 = E.aspectOfDay(noonUT(2026, 12, 2)), a2 = E.aspectOfDay(noonUT(2026, 12, 2)); eq(JSON.stringify(a1), JSON.stringify(a2), 'the same moment gives the same sky');
+  const w = E.aspectWords({ a: 'mars', b: 'jupiter', type: 'trine', orb: 1.24, applying: true });
+  eq(w.zh, '火星拱木星', 'its name in Chinese'); eq(w.en, 'Mars trine Jupiter', 'its name in English'); ok(/1\.2°/.test(w.orbZh) && /靠近/.test(w.orbZh) && /closing/.test(w.orbEn), 'how near it is, and that it is closing');
+  E.ASPECTS.forEach((a) => ok(a.zh && a.en && a.lineZh && a.lineEn, 'aspect ' + a.key + ' has its words in both languages'));
+  E.PLANETS.forEach((n) => ok(E.PLANET_SAYS[n] && E.PLANET_SAYS[n][0] && E.PLANET_SAYS[n][1], 'planet ' + n + ' has its words in both languages'));
+  eq(E.aspectWords(null), null, 'no sky, no words');
+}
+
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

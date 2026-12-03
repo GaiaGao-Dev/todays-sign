@@ -94,7 +94,13 @@
     fire: function (p) { p.moveTo(0, -0.78); p.lineTo(0.8, 0.62); p.lineTo(-0.8, 0.62); p.closePath(); },
     air: function (p) { p.moveTo(0, -0.78); p.lineTo(0.8, 0.62); p.lineTo(-0.8, 0.62); p.closePath(); p.moveTo(-0.62, -0.02); p.lineTo(0.62, -0.02); },
     water: function (p) { p.moveTo(0, 0.78); p.lineTo(0.8, -0.62); p.lineTo(-0.8, -0.62); p.closePath(); },
-    earth: function (p) { p.moveTo(0, 0.78); p.lineTo(0.8, -0.62); p.lineTo(-0.8, -0.62); p.closePath(); p.moveTo(-0.62, 0.02); p.lineTo(0.62, 0.02); }
+    earth: function (p) { p.moveTo(0, 0.78); p.lineTo(0.8, -0.62); p.lineTo(-0.8, -0.62); p.closePath(); p.moveTo(-0.62, 0.02); p.lineTo(0.62, 0.02); },
+    // the five angles between planets
+    conjunction: function (p) { p.arc(-0.22, 0.26, 0.44, 0, TAU); p.moveTo(0.1, -0.06); p.lineTo(0.78, -0.76); },
+    sextile: function (p) { for (var i = 0; i < 3; i++) { var a = i * PI / 3 + PI / 2; p.moveTo(-0.82 * Math.cos(a), -0.82 * Math.sin(a)); p.lineTo(0.82 * Math.cos(a), 0.82 * Math.sin(a)); } },
+    square: function (p) { p.rect(-0.64, -0.64, 1.28, 1.28); },
+    trine: function (p) { p.moveTo(0, -0.8); p.lineTo(0.8, 0.6); p.lineTo(-0.8, 0.6); p.closePath(); },
+    opposition: function (p) { p.arc(-0.5, 0.44, 0.3, 0, TAU); p.moveTo(0.8, -0.44); p.arc(0.5, -0.44, 0.3, 0, TAU); p.moveTo(-0.28, 0.24); p.lineTo(0.28, -0.24); }
   };
   function glyph(g, name, x, y, s, w) { // in gold relief: a dark line beneath, the gold, a light along it
     var p = new Path2D(); GLYPH[name](p);
@@ -141,6 +147,21 @@
     var top = rimBelow(x) - 0.4 * U, len = y - top, pad = r * 0.5 + 8, w = Math.ceil(2 * (r * 1.25 + pad)), h = Math.ceil(len + r * 1.3 + pad + 4), c = canvasOf(w, h), g = c.getContext('2d');
     o.chainFrom = 4; disc(g, w / 2, 4 + len, r, E, o);
     return (HUNG[key] = { img: c, ax: x, ay: top, ox: w / 2, oy: 4, len: len, r: r });
+  }
+  // On a picture card two things hang under the wheel: the element of the day, and the sky of the day. The sky is two
+  // planets hung from one beam, with the angle they stand at between them, read left to right like a sentence.
+  var PEND = { el: { x: 0.4 * W, y: 1.232 * W, r: 3.9 * U }, sky: { x: 0.612 * W, y: 1.238 * W, r: 3.05 * U, dx: 5.8 * U }, one: { x: 0.505 * W, y: 1.232 * W, r: 3.9 * U } }; // one: where the element hangs when it hangs alone
+  function yoke(key, a, b, type) {
+    if (HUNG[key]) return HUNG[key];
+    var S = PEND.sky, top = rimBelow(S.x) - 0.4 * U, drop = S.r + 2.7 * U, len = S.y - drop - top, pad = 10, w = Math.ceil(2 * (S.dx + S.r * 1.3) + 2 * pad), h = Math.ceil(len + drop + S.r * 1.4 + pad + 4), c = canvasOf(w, h), g = c.getContext('2d'), cx = w / 2, y0 = 4, by = y0 + len, my = by + drop, yy;
+    var ch = new Path2D(); ch.moveTo(cx, y0); ch.lineTo(cx, by - 1.2 * U); wire(g, ch, 0.8, 0.9); for (yy = y0 + 1.2 * U; yy < by - 1.8 * U; yy += 1.5 * U) bead(g, cx, yy, 0.17 * U, 0.95); // the chain from the rim
+    var tp = new Path2D(); tp.moveTo(cx, by); tp.lineTo(cx, my - 2.2 * U); wire(g, tp, 0.7, 0.85); // the thread the angle hangs by
+    var bm = new Path2D(); bm.moveTo(cx - S.dx, by + 0.6 * U); bm.quadraticCurveTo(cx, by - 1.5 * U, cx + S.dx, by + 0.6 * U); wire(g, bm, 1.6, 1); // the beam: a shallow bow
+    wire(g, circle(cx, by - 0.75 * U, 0.55 * U), 0.9, 1); bead(g, cx - S.dx, by + 0.6 * U, 0.3 * U, 1); bead(g, cx + S.dx, by + 0.6 * U, 0.3 * U, 1);
+    disc(g, cx - S.dx, my, S.r, PLANET[a], { chainFrom: by + 0.8 * U, glyph: a, glyphSize: a === 'sun' ? 0.42 : 0.52 });
+    disc(g, cx + S.dx, my, S.r, PLANET[b], { chainFrom: by + 0.8 * U, glyph: b, glyphSize: b === 'sun' ? 0.42 : 0.52 });
+    glyph(g, type, cx, my + (type === 'trine' ? 0.2 * U : 0), 1.85 * U, 1.8);
+    return (HUNG[key] = { img: c, ax: S.x, ay: top, ox: cx, oy: y0, len: len + drop, r: S.r });
   }
   function charm(g, x, y, r, el, o) { o = o || {}; disc(g, x, y, r, ENAMEL[el] || ENAMEL.none, { chainFrom: o.chainFrom, ringed: o.mine, text: EL_ZH[ELS.indexOf(el)] }); } // one of the five, with its character
   function rimBelow(x) { var dx = x - CX; return CY + Math.sqrt(Math.max(0, ROUT * ROUT - dx * dx)); }
@@ -284,7 +305,7 @@
   function planetAt(planets, x, y) { var s = spotsOf(planets), best = -1, bd = MED * 1.25; for (var i = 0; i < s.length; i++) { var d = Math.hypot(x - s[i].x, y - s[i].y); if (d < bd) { bd = d; best = i; } } return best; }
   // o: { ground, accent, today (which of the five), id (what to draw), kind ('go' | 'eat' | 'drink'), zh, en }
   function picture(o) {
-    var key = ['pic', o.ground, o.mood, o.accent, o.id, o.zh, o.en, o.gilt, o.plain, o.fonts].join('|'); if (FACE[key]) return FACE[key];
+    var key = ['pic', o.ground, o.mood, o.accent, o.id, o.zh, o.en, o.gilt, o.plain, o.fonts, o.sky ? o.sky.a + o.sky.b + o.sky.type : ''].join('|'); if (FACE[key]) return FACE[key];
     var src = P.plate(o.ground, o.mood), c = canvasOf(W, H), g = c.getContext('2d'), R = RIN + 2; g.drawImage(src, 0, 0);
     g.save(); g.translate(CX, CY); halo(g, R, o.accent);
     var px = Math.round(R * (o.kind === 'drink' ? 1.96 : 1.86)), pic = root.TSFood && root.TSFood.has(o.id) ? root.TSFood.draw(o.id, px, o.gilt !== false) : null;
@@ -295,9 +316,11 @@
       c.subject = { img: sub, x: CX - sub.width / 2, y: CY - sub.height / 2, w: sub.width, h: sub.height }; // the thing itself stands a little off the card: the scene sets it there
     }
     g.restore();
-    var el = ELS[o.today] || 'none', cx = 0.505 * W, cy = 1.232 * W;
-    spray(g, cx, cy, el, -1); spray(g, cx, cy, el, 1);
-    if (o.today >= 0) c.charm = hang('p|' + el, cx, cy, 3.9 * U, ENAMEL[el] || ENAMEL.none, { text: EL_ZH[ELS.indexOf(el)] });
+    var el = ELS[o.today] || 'none', sk = o.sky && PLANET[o.sky.a] && PLANET[o.sky.b] && GLYPH[o.sky.type] ? o.sky : null, at = sk ? PEND.el : PEND.one;
+    if (sk) { spray(g, PEND.el.x, PEND.el.y, el, -1); spray(g, PEND.sky.x + 5 * U, PEND.el.y, el, 1); } else { spray(g, at.x, at.y, el, -1); spray(g, at.x, at.y, el, 1); } // the leaves stand outside whatever hangs there
+    if (o.today >= 0) c.charm = hang('p|' + el + (sk ? '|l' : ''), at.x, at.y, at.r, ENAMEL[el] || ENAMEL.none, { text: EL_ZH[ELS.indexOf(el)] });
+    if (sk) c.sky = yoke(['y', sk.a, sk.b, sk.type].join('|'), sk.a, sk.b, sk.type);
+    c.pend = sk ? 2 : 1;
     var parts = []; if (o.zh) parts.push([o.zh, HAN, '600 ', 0.92]); if (o.zh && o.en) parts.push(['·', CAPS, '400 ']); if (o.en) parts.push([o.en, CAPS, '400 ']);
     titleLine(g, parts, 2.7 * U, 0.5 * U, P.lookOf(o.mood) !== 'gold');
     return keep(key, finish(c));
@@ -347,7 +370,7 @@
   function signPath(i) { var a0 = P.ringAngle(i * 30), a1 = P.ringAngle(i * 30 + 29.99), p = new Path2D(), ccw = a1 < a0; p.arc(CX, CY, ROUT - 0.5 * U, a0, a1, ccw); p.arc(CX, CY, RIN + 0.3 * U, a1, a0, !ccw); p.closePath(); return p; }
   function charmAt(x, y) { for (var i = 0; i < CHARM.length; i++) { var m = CHARM[i]; if (Math.hypot(x - m.x, y - m.y) < m.r * 1.5) return i; } return -1; }
 
-  root.TSCard = { W: W, H: H, U: U, CX: CX, CY: CY, RIN: RIN, ROUT: ROUT, RCORE: RCORE, MED: MED, CORNER: CORNER, CHARM: CHARM, ENAMEL: ENAMEL, PLANET: PLANET, ELS: ELS, WEST: WEST, chart: chart, chartCharms: chartCharms, picture: picture, back: back, edgePath: edgePath, finish: finish, shade: shade,
+  root.TSCard = { W: W, H: H, U: U, CX: CX, CY: CY, RIN: RIN, ROUT: ROUT, RCORE: RCORE, MED: MED, CORNER: CORNER, CHARM: CHARM, PEND: PEND, ENAMEL: ENAMEL, PLANET: PLANET, ELS: ELS, WEST: WEST, chart: chart, chartCharms: chartCharms, picture: picture, back: back, edgePath: edgePath, finish: finish, shade: shade,
     sunMark: sunMark, moonMark: moonMark, signPath: signPath, ringPoint: ringPoint, charmAt: charmAt, planetAt: planetAt, spotsOf: spotsOf, charm: charm, disc: disc, glyph: glyph, wire: wire, bead: bead, circle: circle, star4: star4, goldFill: goldFill, halo: halo, spaced: spaced,
     forget: function () { FACE = {}; kept = 0; } };
 })(typeof window !== 'undefined' ? window : this);

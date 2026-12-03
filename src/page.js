@@ -34,8 +34,8 @@
     setTitle: ['Settings', '设置'], language: ['Language', '语言'], me: ['Birthday and dietary needs', '生日和忌口'], editMe: ['Edit', '修改'],
     more: ['Reset', '重置'], reseal: ['Ask my mood again', '重新问一次心情'], wipe: ['Start over', '清空重来'], wipeSure: ['Tap again: this forgets the birthday too', '再点一次：连生日一起清掉'],
     resetNote: ['“Ask my mood again” turns the three cards face down, to draw once more today. “Start over” also forgets the birthday kept on this device, for the next person.', '「重新问一次心情」把三张牌扣回去，今天再抽一次。「清空重来」连这台设备上记的生日一起忘掉，换个人用。'],
-    how: ['How it works. First card: your chart. Inside the wheel are the ten planets where they stood when you were born; the Sun and the Moon on the rim are where they are today. Today’s Moon sets the mood of the day, and the house it falls in for you decides where to go. The four charms under the wheel are fire, earth, air and water: the large bright one is today’s Moon, the ringed one is your Sun. Press and hold the chart and the gold leaf comes away: under it your four pillars are stitched, with your ten-year pillars and the pillars of this year, this month and today. The other three cards lie face down until you say how you feel. Your mood changes what the cards are made of; the element of the day sets the lucky color and the flavor; your age, the hour and anything you do not eat set the limits. A card is fixed once it is turned, and tomorrow’s is not shown until tomorrow. Times are clock time, not true solar time; planets are good to about a quarter of a degree; there is no rising sign, because that needs the place of birth. A tradition, not a science.',
-      '怎么算的。第一张牌是你的星盘：轮盘里面是你出生那一刻的十颗行星，圈边上的太阳和月亮是它们今天真实的位置。今天的月亮给今天的心情，它落在你的第几宫决定去哪。星盘下面挂的四枚是火、土、风、水：大而亮的是今天月亮所在的那一象，带外圈的是你太阳的那一象。长按星盘，金箔会剥落，底下一针一线绣着你的八字、大运，还有今年、这个月和今天的干支。另外三张牌扣着，要你说了心情才翻开：心情决定整副牌用什么材质、什么图案；当天的五行决定幸运色和口味；年龄、时辰和忌口只管能不能。一张牌翻开就不再变，明天的要到明天才给。时辰按钟表时间，没有换真太阳时；行星位置精确到四分之一度左右；没有上升星座，因为那需要出生地。这是传统说法，不是科学。'],
+    how: ['How it works. First card: your chart. Inside the wheel are the ten planets where they stood when you were born; the Sun and the Moon on the rim are where they are today. Today’s Moon sets the mood of the day, and the house it falls in for you decides where to go. The four charms under the wheel are fire, earth, air and water: the large bright one is today’s Moon, the ringed one is your Sun. Press and hold the chart and the gold leaf comes away: under it your four pillars are stitched, with your ten-year pillars and the pillars of this year, this month and today. The other three cards lie face down until you say how you feel. Your mood changes what the cards are made of; the element of the day sets the lucky color and the flavor; your age, the hour and anything you do not eat set the limits. Two things hang under each: the element of the day, and the sky of the day, which is the two planets standing closest to an exact angle, with that angle between them. Tap either to read it. A card is fixed once it is turned, and tomorrow’s is not shown until tomorrow. Times are clock time, not true solar time; planets are good to about a quarter of a degree; there is no rising sign, because that needs the place of birth. A tradition, not a science.',
+      '怎么算的。第一张牌是你的星盘：轮盘里面是你出生那一刻的十颗行星，圈边上的太阳和月亮是它们今天真实的位置。今天的月亮给今天的心情，它落在你的第几宫决定去哪。星盘下面挂的四枚是火、土、风、水：大而亮的是今天月亮所在的那一象，带外圈的是你太阳的那一象。长按星盘，金箔会剥落，底下一针一线绣着你的八字、大运，还有今年、这个月和今天的干支。另外三张牌扣着，要你说了心情才翻开：心情决定整副牌用什么材质、什么图案；当天的五行决定幸运色和口味；年龄、时辰和忌口只管能不能。每张牌下面挂两样：当天的五行，和当天的星象，就是离正相位最近的两颗行星，中间是它们的相位，点一下有说明。一张牌翻开就不再变，明天的要到明天才给。时辰按钟表时间，没有换真太阳时；行星位置精确到四分之一度左右；没有上升星座，因为那需要出生地。这是传统说法，不是科学。'],
     close: ['Close', '关闭'], saveTitle: ['Save the card you are looking at', '保存现在这张牌'], savePng: ['Save image', '保存图片'], saveGif: ['Save GIF', '保存动图'],
     working: ['Working…', '正在生成…'], saved: ['Saved.', '已保存。'], savedAlt: ['Saved. If nothing downloaded, press and hold the image below.', '已保存。没看到的话，长按下面的图片。'],
     hold: ['Press and hold the image below to save it.', '长按下面的图片保存。'], declined: ['Not saved.', '没有保存。'],
@@ -77,6 +77,7 @@
     D.todayEl = E.ELS.indexOf(E.STEMS[c.pillar.stem].el); D.youEl = D.person ? E.ELS.indexOf(D.person.dmEl) : -1;
     D.todayW = c.moonSign % 4; D.youW = D.person ? D.person.sunSign % 4 : -1; D.look = D.open ? S.opened.mood : null;
     var nj = n.getTime() / 86400000 + 2440587.5; D.bz = null; D.timed = false;
+    D.sky = E.aspectOfDay(c.jd); D.skyWords = E.aspectWords(D.sky); // the sky of the card day: the same from its first hour to its last
     if (D.b) { // the moment of birth: the clock time given, in the time zone given; without a time, noon
       var tm = /^(\d{2}):(\d{2})$/.exec(S.btime || ''), hour = tm ? +tm[1] + (+tm[2]) / 60 : null, tz = S.btz === 'here' || S.btz === '' || isNaN(+S.btz) ? -new Date(D.b[0], D.b[1] - 1, D.b[2], 12).getTimezoneOffset() / 60 : +S.btz;
       var bj = E.jdn(D.b[0], D.b[1], D.b[2]) - 0.5 + ((hour === null ? 12 : hour) - tz) / 24, pl = E.pillarsAt(bj, D.b[0], D.b[1], D.b[2], hour), lk = E.luck(pl, S.gender, bj, D.b[0]), cur = -1, np = E.pillarsAt(nj, c.y, c.m, c.d, null);
@@ -164,6 +165,10 @@
     var f = b.flow[z.index]; t = tenOf(f.pillar);
     return { kick: both(f.zh, z.index === 0 ? 'THIS YEAR' : f.en), hz: Z() ? E.pillarZh(f.pillar) + ' · ' + t[1] : '', he: N() ? pillarEn(f.pillar) + ' · ' + t[0] : '', bz: Z() ? '对你的日主来说，是' + t[1] + '。' : '', be: N() ? 'To your day master this is the ' + t[0] + ' star.' : '' };
   }
+  function skyCap() { // the sky of the day, hung beside its element on the three picture cards
+    var w = D.skyWords; if (!w) return null;
+    return { kick: both('今日星象', 'TODAY’S SKY'), hz: Z() ? w.zh : '', he: N() ? w.en : '', bz: Z() ? w.lineZh : '', be: N() ? w.lineEn : '', hint: both(w.orbZh, w.orbEn.toUpperCase()) };
+  }
   function elCap(i) {
     var el = E.ELS[i], at = E.BAZI_ATTR[el], lk = E.BAZI_LUCKY[el], fl = E.FLAVOR[at.flavor], bz = [], be = [];
     if (i === D.todayEl) { bz.push('今天（' + E.pillarZh(D.ctx.pillar) + '日）属' + E.EL_ZH[el] + '。'); be.push('Today is a ' + E.EL_EN[el] + ' day.'); }
@@ -202,7 +207,7 @@
     if (V.hour !== null) { var h = E.mod(V.hour, 24), pt = E.DAYPARTS[E.context(st).part]; tm = { big: two(Math.floor(h)) + ' : ' + two(Math.floor((h - Math.floor(h)) * 60)), small: both(pt.zh, pt.en.toUpperCase()), hour: h, hint: both('左右拖动', 'DRAG SIDEWAYS') }; }
     return {
       t: t, lang: S.lang, geo: geo, sky: st, reduced: reduced, capUnits: Z() && N() ? 178 : 134,
-      ground: ground, look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, planets: D.planets, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
+      ground: ground, look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, planets: D.planets, aspect: D.sky, selSky: !!V.selSky, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
       bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, reveals: V.kinds,
       moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
       travel: easeOut(V.travel), pos: V.pos, open: D.open, picks: D.picks, labels: labels(), date: D.date, ign: V.ign, t0: V.t0, sheen: sheen(t), fonts: fontsReady, person: !!D.person,
@@ -257,7 +262,7 @@
   }
 
   /* ---------- the row of windows ---------- */
-  function clearNote() { V.selSign = V.selEl = V.selPlanet = null; V.selBz = null; V.note = null; hideToast(); }
+  function clearNote() { V.selSign = V.selEl = V.selPlanet = null; V.selBz = null; V.selSky = false; V.note = null; hideToast(); }
   function goTo(i) { V.to = clamp(i, 0, 3); clearNote(); if (V.to > 0 && !S.hintSwipe) { S.hintSwipe = true; save(); } sync(); }
   // The three picture windows stay dark until the mood is given: once a day, and once more after dark.
   function askMood() {
@@ -302,7 +307,7 @@
 
   /* ---------- gestures ---------- */
   function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-  function hitAt(p) { return Sc.hit(L, { pos: V.pos, peek: V.peekTo, mood: V.mood, moon: L && L.sk ? L.sk.moonLon : D.ctx.moonLon, planets: D.planets, bzOn: V.bz.on && !!D.bz }, p.x, p.y); }
+  function hitAt(p) { return Sc.hit(L, { pos: V.pos, peek: V.peekTo, mood: V.mood, moon: L && L.sk ? L.sk.moonLon : D.ctx.moonLon, planets: D.planets, bzOn: V.bz.on && !!D.bz, asp: !!D.sky }, p.x, p.y); }
   function leanTo(p) { // the light on the gold, and the lean of the card, follow the pointer
     V.tilt = clamp((p.x - L.cardX) / L.cardW * 0.7 + (p.y - L.cardY) / L.cardH * 0.3, -0.1, 1.1); V.tiltAt = clock;
     V.par = [clamp((p.x - L.cardX - L.cardW / 2) / (L.cardW / 2), -1, 1), clamp((p.y - L.cardY - L.cardH / 2) / (L.cardH / 2), -1, 1)]; V.parAt = clock;
@@ -326,7 +331,7 @@
     if (drag.kind === 'mood') { if (V.mood && L.mood) V.mood.pos = clamp(drag.mpos0 - drag.dx / L.mood.gap, -0.35, MOOD_ORDER.length - 0.65); }
     else if (drag.kind === 'peek') { if (V.hour === null) V.hour = hourNow(); V.homing = false; V.peek = clamp(drag.peek0 - drag.dy / (150 * L.u), 0, 1); }
     else if (drag.kind === 'scrub') { if (Math.abs(drag.dx) >= Math.abs(drag.dy) * 0.7) V.hour = drag.hour0 + drag.dx / L.winW * 12; }
-    else if (Math.abs(drag.dx) > Math.abs(drag.dy) * 0.8) { V.pos = clamp(drag.pos0 - drag.dx / L.step, -0.3, 3.3); V.note = null; V.selSign = V.selEl = null; }
+    else if (Math.abs(drag.dx) > Math.abs(drag.dy) * 0.8) { V.pos = clamp(drag.pos0 - drag.dx / L.step, -0.3, 3.3); V.note = null; V.selSign = V.selEl = null; V.selSky = false; }
   });
   function endDrag(e) {
     if (!drag) return;
@@ -367,6 +372,8 @@
       var bk = BZ.bake(bzData()); if (clock - V.bz.t < bk.total + 0.9) { V.bz.t = clock - 99; return; } // let the needle finish at once
       var zn = BZ.zoneAt(bk, z.px, z.py); V.selSign = V.selEl = V.selPlanet = null; V.selBz = zn; V.note = zn ? bzZoneCap(zn) : null; return;
     }
+    V.selSky = false;
+    if (z.zone === 'asp') { V.kick = { t: clock, a: 0.2 }; V.selSign = V.selEl = V.selPlanet = null; V.selSky = true; V.note = skyCap(); return; }
     if (z.zone === 'planet') { V.selPlanet = z.index; V.selSign = V.selEl = null; V.note = planetCap(z.index); return; }
     if (z.zone === 'sign') { V.selSign = z.index; V.selEl = V.selPlanet = null; V.note = signCap(z.index); return; }
     if (z.zone === 'el') { V.kick = { t: clock, a: 0.2 }; V.selSign = V.selPlanet = null; if (z.win === 0) { V.selEl = z.index; V.note = westCap(z.index); } else { V.selEl = D.todayEl; V.note = elCap(D.todayEl); } return; }
@@ -466,7 +473,7 @@
   function still(wPx, hPx, t, alive) { // the card being looked at, face up; alive: with the light still crossing it, for a moving picture
     var c = document.createElement('canvas'); c.width = wPx; c.height = hPx;
     var x = c.getContext('2d', { willReadFrequently: true }), k = wPx / 390, st = state(t);
-    st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
+    st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
     var note = V.note; V.note = null; st.cap = caption(); V.note = note; if (st.cap.hint && !/21\+/.test(st.cap.hint)) st.cap.hint = '';
     x.setTransform(k, 0, 0, k, 0, 0); Sc.render(x, 390, hPx / k, st);
     return { canvas: c, ctx: x };
