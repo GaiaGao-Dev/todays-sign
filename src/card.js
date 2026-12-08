@@ -273,7 +273,8 @@
     g.drawImage(pic, 0, 0);
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(250,226,180,0.1)'; g.fillRect(0, 0, px, px);
     g.globalCompositeOperation = 'overlay'; g.globalAlpha = grain; g.drawImage(t, 0, 0);
-    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop'; var lg = g.createLinearGradient(px * 0.15, px * 0.1, px * 0.85, px * 0.9); lg.addColorStop(0, 'rgba(255,250,236,0.1)'); lg.addColorStop(0.5, 'rgba(255,250,236,0)'); lg.addColorStop(1, 'rgba(36,16,6,0.2)'); g.fillStyle = lg; g.fillRect(0, 0, px, px); // one light over the whole of it, from the upper left like the light inside it
+    g.globalCompositeOperation = 'source-over';
     return c;
   }
   function wired(pic, px) { // the picture with one gold wire run round its outline, as an enameller would set it
@@ -311,13 +312,15 @@
     var px = Math.round(R * (o.kind === 'drink' ? 1.96 : 1.86)), pic = root.TSFood && root.TSFood.has(o.id) ? root.TSFood.draw(o.id, px, o.gilt !== false) : null;
     if (pic) {
       var gl = g.createRadialGradient(0, -R * 0.06, R * 0.05, 0, 0, R * 0.8); gl.addColorStop(0, rgba(PALE, 0.5)); gl.addColorStop(0.55, rgba(PALE, 0.24)); gl.addColorStop(1, rgba(PALE, 0)); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, R * 0.8, 0, TAU); g.fill(); // the halo is lightest behind the thing itself, so a dark glass still stands clear of it
-      var wp = wired(o.plain ? pic : inlaid(pic, px, o.kind === 'drink' ? 0.2 : 0.46), px), m = Math.round(4 * U), sub = canvasOf(wp.width + 2 * m, wp.height + 2 * m), sg = sub.getContext('2d');
+      var wp = wired(o.plain ? pic : inlaid(pic, px, o.kind === 'drink' ? 0.2 : 0.46), px), m = Math.round(4 * U); if (pic.over) wp.getContext('2d').drawImage(pic.over, 4, 4); // steam is laid on after the wire: none is run round it
+      var sub = canvasOf(wp.width + 2 * m, wp.height + 2 * m), sg = sub.getContext('2d');
       sg.shadowColor = 'rgba(0,0,0,0.6)'; sg.shadowBlur = 2.4 * U; sg.shadowOffsetX = 0.5 * U; sg.shadowOffsetY = 1.1 * U; sg.drawImage(wp, m, m);
       c.subject = { img: sub, x: CX - sub.width / 2, y: CY - sub.height / 2, w: sub.width, h: sub.height }; // the thing itself stands a little off the card: the scene sets it there
     }
     g.restore();
     var el = ELS[o.today] || 'none', sk = o.sky && PLANET[o.sky.a] && PLANET[o.sky.b] && GLYPH[o.sky.type] ? o.sky : null, at = sk ? PEND.el : PEND.one;
-    if (sk) { spray(g, PEND.el.x, PEND.el.y, el, -1); spray(g, PEND.sky.x + 5 * U, PEND.el.y, el, 1); } else { spray(g, at.x, at.y, el, -1); spray(g, at.x, at.y, el, 1); } // the leaves stand outside whatever hangs there
+    if (P.lookOf(o.mood) === 'dusk') { /* on a tired day poppies stand at the foot of the card: no sprays over them */ }
+    else if (sk) { spray(g, PEND.el.x, PEND.el.y, el, -1); spray(g, PEND.sky.x + 5 * U, PEND.el.y, el, 1); } else { spray(g, at.x, at.y, el, -1); spray(g, at.x, at.y, el, 1); } // the leaves stand outside whatever hangs there
     if (o.today >= 0) c.charm = hang('p|' + el + (sk ? '|l' : ''), at.x, at.y, at.r, ENAMEL[el] || ENAMEL.none, { text: EL_ZH[ELS.indexOf(el)] });
     if (sk) c.sky = yoke(['y', sk.a, sk.b, sk.type].join('|'), sk.a, sk.b, sk.type);
     c.pend = sk ? 2 : 1;

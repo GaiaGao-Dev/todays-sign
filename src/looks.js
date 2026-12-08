@@ -4,9 +4,9 @@
      pearl: long calm ribbons of the pearl mosaic across head and foot, a scroll and a roundel in each corner.
      torn:  sheets of crumpled leaf and dark paper torn across on the slant, one over another.
      fete:  fireworks in fine gold wire, confetti of gold and pearl, streamers, the painted Sun with its rays.
-     dusk:  the Sun half gone behind low hills, long flat clouds, a thin Moon; most of the card left dark.
      blaze: tongues of gold leaf standing out from the wheel all round and leaning one way, sparks, fire along the foot.
-   Each is made once for a ground colour and kept. */
+   Each is made once for a ground colour and kept. The card of a tired day (dusk) is drawn with a finer hand and has
+   a file to itself, dusk.js; it takes the materials it shares with these from P.mat. */
 (function (root) {
   'use strict';
   var P = root.TSPaint, K = root.TSCard, PI = Math.PI, TAU = PI * 2, W = P.W, H = P.H, U = W / 100;
@@ -222,42 +222,6 @@
     return c;
   }
 
-  /* ---------- dusk: for a day one is tired on ---------- */
-  function range(g, f, fill, veil, x0, x1) { // a long low range of hills: everything under the line f, in one material, with a wire along its crest
-    var p = new Path2D(), top = new Path2D(), x; p.moveTo(x0, H + 4); for (x = x0; x <= x1 + 1; x += 8) { p.lineTo(x, f(x)); if (x === x0) top.moveTo(x, f(x)); else top.lineTo(x, f(x)); } p.lineTo(x1, H + 4); p.closePath();
-    g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 2 * U; g.shadowOffsetY = -0.6 * U; g.fillStyle = '#1a120c'; g.fill(p); g.restore();
-    g.save(); g.clip(p); g.fillStyle = fill; g.fillRect(0, 0, W, H); if (veil) { g.fillStyle = veil; g.fillRect(0, 0, W, H); }
-    g.lineWidth = 1.8 * U; g.strokeStyle = 'rgba(255,200,130,0.22)'; g.stroke(top); g.restore(); // the crest catches what light is left
-    K.wire(g, top, 1.6, 0.95);
-  }
-  function lens(g, x, y, w, h, fill) { // a long flat cloud: a lens of pearl with a wire round it and a hair-line under it
-    var p = new Path2D(); p.moveTo(x - w / 2, y); p.bezierCurveTo(x - w * 0.22, y - h, x + w * 0.22, y - h, x + w / 2, y); p.bezierCurveTo(x + w * 0.2, y + h * 0.5, x - w * 0.2, y + h * 0.5, x - w / 2, y); p.closePath();
-    g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 1.6 * U; g.shadowOffsetY = 0.7 * U; g.fillStyle = '#CFC6AE'; g.fill(p); g.restore();
-    g.save(); g.clip(p); g.fillStyle = fill; g.fillRect(x - w / 2, y - h, w, 2 * h); g.fillStyle = 'rgba(16,14,20,0.34)'; g.fillRect(x - w / 2, y - h, w, 2 * h); g.restore(); K.wire(g, p, 1.1, 0.9);
-    var q = new Path2D(); q.moveTo(x - w * 0.36, y + h * 0.9); q.lineTo(x + w * 0.44, y + h * 0.9); K.wire(g, q, 0.6, 0.5);
-  }
-  function dusk(src) {
-    var c = canvasOf(W, H), g = c.getContext('2d'), R = rng(52), cw = Math.cos, sx = 17.5 * U, sy = 131 * U, sr = 0.1165 * W, i;
-    g.drawImage(ground(src), 0, 0);
-    var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, 'rgba(3,5,12,0.62)'); sky.addColorStop(0.55, 'rgba(3,5,12,0.34)'); sky.addColorStop(0.86, 'rgba(3,5,12,0.08)'); sky.addColorStop(1, 'rgba(3,5,12,0)'); g.fillStyle = sky; g.fillRect(0, 0, W, H); // the light is going: dark above
-    var warm = g.createRadialGradient(sx, sy, 0, sx, sy, 0.95 * W); warm.addColorStop(0, 'rgba(255,170,90,0.36)'); warm.addColorStop(0.3, 'rgba(255,150,80,0.14)'); warm.addColorStop(1, 'rgba(255,150,80,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = warm; g.fillRect(0, 0, W, H); g.restore(); // and a last warmth low on the left
-    for (i = 0; i < 11; i++) { var a = -PI + 0.16 + i * (PI - 0.3) / 10 + (R() - 0.5) * 0.04, r0 = sr * 1.2, r1 = sr * (2.4 + 5.2 * R()), p = new Path2D(); p.moveTo(sx + r0 * cw(a), sy + r0 * Math.sin(a)); p.lineTo(sx + r1 * cw(a), sy + r1 * Math.sin(a)); K.wire(g, p, i % 2 ? 0.6 : 0.9, i % 2 ? 0.34 : 0.5, true); } // its last rays, long and faint
-    g.drawImage(P.sunDisc(), sx - sr, sy - sr, 2 * sr, 2 * sr); g.fillStyle = 'rgba(120,40,10,0.22)'; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill(); K.wire(g, K.circle(sx, sy, sr - 0.5), 1.4, 0.9, true); // the Sun, reddened, about to be half gone
-    var prl = g.createPattern(pearlTile(), 'repeat'), bare = g.createPattern(ground(src), 'repeat');
-    try { prl.setTransform(new DOMMatrix().rotate(24).scale(1.2)); } catch (e) { /* an older browser lays the mosaic square: no harm */ } // turned, so that where the tile repeats does not show as a row of arches
-    var f1 = function (x) { return 131.4 * U - 2.3 * U * cw((x / W - 0.3) * TAU) - 0.8 * U * cw((x / W) * 3 * TAU + 1); }, f2 = function (x) { return 137.6 * U + 1.9 * U * cw((x / W - 0.62) * TAU) + 0.5 * U * cw((x / W) * 4 * TAU); }, f3 = function (x) { return 144.2 * U - 1.5 * U * cw((x / W - 0.45) * 1.5 * TAU); };
-    range(g, f1, bare, 'rgba(3,4,8,0.5)', -8, W + 8); hair(g, f1, -8, W + 8, -1.3 * U, 0.4);
-    range(g, f2, g.createPattern(leafSheet(LEAF, 23), 'no-repeat'), 'rgba(30,10,6,0.3)', -8, W + 8); // the nearer hills still hold the light: a sheet of leaf, going dark
-    range(g, f3, prl, 'rgba(18,14,20,0.4)', -8, W + 8); hair(g, f3, -8, W + 8, 1.6 * U, 0.5);
-    lens(g, 30 * U, 9.4 * U, 46 * U, 2.6 * U, prl); lens(g, 66 * U, 15.2 * U, 38 * U, 2.1 * U, prl); lens(g, 20 * U, 20.4 * U, 26 * U, 1.6 * U, prl);
-    var mx = 82.5 * U, my = 9.2 * U, mr = 4.3 * U, moon = new Path2D(); moon.arc(mx, my, mr, PI * 0.25, PI * 1.75); moon.arc(mx + mr * 0.46, my, mr * 0.84, PI * 1.6, PI * 0.4, true); moon.closePath(); // a thin Moon already up
-    g.save(); g.shadowColor = 'rgba(220,230,255,0.5)'; g.shadowBlur = 2.4 * U; g.fillStyle = '#EDE8D6'; g.fill(moon); g.restore(); g.save(); g.clip(moon); g.globalAlpha = 0.55; g.fillStyle = prl; g.fillRect(mx - mr, my - mr, 2 * mr, 2 * mr); g.restore(); K.wire(g, moon, 0.9, 0.9);
-    [[73, 5.4, 0.7], [91.5, 15.6, 0.9], [88, 4.2, 0.5], [76.5, 19.5, 0.55], [95, 8.6, 0.45], [58, 4.4, 0.5], [8, 6.5, 0.6], [46, 22, 0.4]].forEach(function (m) { g.fillStyle = 'rgba(255,246,220,0.9)'; g.fill(K.star4(m[0] * U, m[1] * U, m[2] * U * 1.5, 0.2)); }); // the first stars
-    chains(g, [14, 24.5, 38, 57.5, 72, 83].map(function (v) { return v * U; }), 10.5 * U, R); // a few chains hang from the clouds, long and still
-    wheel(g, src);
-    return c;
-  }
-
   /* ---------- blaze: for a day one cannot sit still on ---------- */
   function tongue(g, x, y, ang, len, half, lean, fill, tipDark, core) { // one tongue of flame: rooted at (x, y), standing out along ang, bending to one side as it goes, its tip flicking back
     var p = new Path2D(), L = len, b = half, s = lean;
@@ -301,6 +265,7 @@
 
   var BARE = {};
   P.bare = function (gr, mood) { var id = gr + '|' + (mood || ''); if (BARE[id]) return BARE[id]; if (Object.keys(BARE).length > 2) BARE = {}; return (BARE[id] = ground(P.plate(gr, mood))); };
-  P.looks = { pearl: pearl, torn: torn, fete: fete, dusk: dusk, blaze: blaze };
+  P.looks = { pearl: pearl, torn: torn, fete: fete, blaze: blaze };
+  P.mat = { ground: ground, wheel: wheel, pearlTile: pearlTile, goldTile: goldTile }; // for a composition kept in a file of its own
   P.DISC = DISC;
 })(typeof window !== 'undefined' ? window : this);

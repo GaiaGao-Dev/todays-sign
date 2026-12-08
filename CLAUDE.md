@@ -23,7 +23,7 @@ holds the contents of `docs/` and nothing else. With every change to `src/`: reb
 ## Shape of the code
 
 Plain scripts, concatenated in this order (see `build.py`):
-`engine, artdata, hanzi, paint, food, places, card, looks, bazi, glass, scene, page`. Each attaches one object to
+`engine, artdata, hanzi, paint, food, places, card, looks, dusk, bazi, glass, scene, page`. Each attaches one object to
 `window` (`TSEngine`, `TSArtData`, `TSHanzi`, `TSPaint`, `TSFood`, `TSCard`, `TSBazi`, `TSGlass`, `TSScene`). No modules, no build step
 beyond concatenation, no dependencies at run time except web fonts.
 
@@ -87,6 +87,21 @@ beyond concatenation, no dependencies at run time except web fonts.
   is shown and explained; it does not change what is picked.
 - A new dish, drink or place needs an entry in the engine's lists and a drawing with the same id in `food.js` or
   `places.js`.
+- The card of a tired day (`dusk`) is drawn with a finer hand and has a file to itself, `dusk.js`: every form closed
+  by a gold wire and filled a little below it, shade hatched with lines that follow the form, texture set piece by
+  piece, light from the right. It takes what it shares with the other compositions from `P.mat` (`ground`, `wheel`,
+  `pearlTile`, `goldTile`, exported by `looks.js`) and keeps its own run of random numbers, so its picture does not
+  move when another composition is touched. Its poppies stand at the foot of the card, so `picture()` in `card.js`
+  draws no sprays beside the pendants in this mood, and the main flower is kept clear of the first of the chart's
+  four charms. A mood drawn again in this hand gets a file of its own in the same way; the clouds there are liked as
+  they are.
+- The pen that draws food is the `Kit` in `food.js`. `K.d()` lays a piece's shadow on what is under it (`K.shade`,
+  never outside the drawing), fills it, sets it in relief (`K.relief`: light from the upper left; `-1` for a hollow,
+  `0` for flat) and draws round it. What comes in a bowl or a pot is seen from the side (the `TILT` table; `K.tilt`,
+  `K.up()` for what stands upright, `bowlBody()`, `wall()`); what lies on a plate is seen from above: tilted, it
+  turns into a picture stuck on the plate. Ornament on rims, cups and bowls is chosen by `K.deco`, a run of numbers
+  of its own, so that what is strewn on a dish stays where it was. Steam goes on a second sheet (`cv.over`) which
+  the card lays on after the gold wire is run round the rest.
 
 ## Known limits
 
