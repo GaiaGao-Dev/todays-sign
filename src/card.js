@@ -374,6 +374,6 @@
   function charmAt(x, y) { for (var i = 0; i < CHARM.length; i++) { var m = CHARM[i]; if (Math.hypot(x - m.x, y - m.y) < m.r * 1.5) return i; } return -1; }
 
   root.TSCard = { W: W, H: H, U: U, CX: CX, CY: CY, RIN: RIN, ROUT: ROUT, RCORE: RCORE, MED: MED, CORNER: CORNER, CHARM: CHARM, PEND: PEND, ENAMEL: ENAMEL, PLANET: PLANET, ELS: ELS, WEST: WEST, chart: chart, chartCharms: chartCharms, picture: picture, back: back, edgePath: edgePath, finish: finish, shade: shade,
-    sunMark: sunMark, moonMark: moonMark, signPath: signPath, ringPoint: ringPoint, charmAt: charmAt, planetAt: planetAt, spotsOf: spotsOf, charm: charm, disc: disc, glyph: glyph, wire: wire, bead: bead, circle: circle, star4: star4, goldFill: goldFill, halo: halo, spaced: spaced,
+    sunMark: sunMark, moonMark: moonMark, signPath: signPath, ringPoint: ringPoint, charmAt: charmAt, planetAt: planetAt, spotsOf: spotsOf, charm: charm, disc: disc, glyph: glyph, wire: wire, bead: bead, circle: circle, star4: star4, goldFill: goldFill, halo: halo, spaced: spaced, inlaid: inlaid, wired: wired,
     forget: function () { FACE = {}; kept = 0; } };
 })(typeof window !== 'undefined' ? window : this);

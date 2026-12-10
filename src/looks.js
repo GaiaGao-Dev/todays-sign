@@ -266,6 +266,6 @@
   var BARE = {};
   P.bare = function (gr, mood) { var id = gr + '|' + (mood || ''); if (BARE[id]) return BARE[id]; if (Object.keys(BARE).length > 2) BARE = {}; return (BARE[id] = ground(P.plate(gr, mood))); };
   P.looks = { pearl: pearl, torn: torn, fete: fete, blaze: blaze };
-  P.mat = { ground: ground, wheel: wheel, pearlTile: pearlTile, goldTile: goldTile, foil: foil, leaf: LEAF, ramp: ramp }; // for a composition kept in a file of its own
+  P.mat = { ground: ground, wheel: wheel, pearlTile: pearlTile, goldTile: goldTile, foil: foil, leaf: LEAF, ramp: ramp, leafSheet: leafSheet, chains: chains, swag: swag, roundel: roundel, sunSet: sunSet, spiralTo: spiralTo, pearlBead: pearlBead, rng: rng }; // for a composition kept in a file of its own
   P.DISC = DISC;
 })(typeof window !== 'undefined' ? window : this);

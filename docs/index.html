@@ -3065,7 +3065,7 @@ select option { color: #111; }
   function charmAt(x, y) { for (var i = 0; i < CHARM.length; i++) { var m = CHARM[i]; if (Math.hypot(x - m.x, y - m.y) < m.r * 1.5) return i; } return -1; }
 
   root.TSCard = { W: W, H: H, U: U, CX: CX, CY: CY, RIN: RIN, ROUT: ROUT, RCORE: RCORE, MED: MED, CORNER: CORNER, CHARM: CHARM, PEND: PEND, ENAMEL: ENAMEL, PLANET: PLANET, ELS: ELS, WEST: WEST, chart: chart, chartCharms: chartCharms, picture: picture, back: back, edgePath: edgePath, finish: finish, shade: shade,
-    sunMark: sunMark, moonMark: moonMark, signPath: signPath, ringPoint: ringPoint, charmAt: charmAt, planetAt: planetAt, spotsOf: spotsOf, charm: charm, disc: disc, glyph: glyph, wire: wire, bead: bead, circle: circle, star4: star4, goldFill: goldFill, halo: halo, spaced: spaced,
+    sunMark: sunMark, moonMark: moonMark, signPath: signPath, ringPoint: ringPoint, charmAt: charmAt, planetAt: planetAt, spotsOf: spotsOf, charm: charm, disc: disc, glyph: glyph, wire: wire, bead: bead, circle: circle, star4: star4, goldFill: goldFill, halo: halo, spaced: spaced, inlaid: inlaid, wired: wired,
     forget: function () { FACE = {}; kept = 0; } };
 })(typeof window !== 'undefined' ? window : this);
 
@@ -3339,7 +3339,7 @@ select option { color: #111; }
   var BARE = {};
   P.bare = function (gr, mood) { var id = gr + '|' + (mood || ''); if (BARE[id]) return BARE[id]; if (Object.keys(BARE).length > 2) BARE = {}; return (BARE[id] = ground(P.plate(gr, mood))); };
   P.looks = { pearl: pearl, torn: torn, fete: fete, blaze: blaze };
-  P.mat = { ground: ground, wheel: wheel, pearlTile: pearlTile, goldTile: goldTile, foil: foil, leaf: LEAF, ramp: ramp }; // for a composition kept in a file of its own
+  P.mat = { ground: ground, wheel: wheel, pearlTile: pearlTile, goldTile: goldTile, foil: foil, leaf: LEAF, ramp: ramp, leafSheet: leafSheet, chains: chains, swag: swag, roundel: roundel, sunSet: sunSet, spiralTo: spiralTo, pearlBead: pearlBead, rng: rng }; // for a composition kept in a file of its own
   P.DISC = DISC;
 })(typeof window !== 'undefined' ? window : this);
 
