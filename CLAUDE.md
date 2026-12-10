@@ -4,6 +4,13 @@ A daily card. The first card is a person's astrological chart; a long press burn
 pillars (BaZi) embroidered on silk; three more cards, turned over once a mood is given, say where to go, what to eat
 and what to drink. It is meant to become a phone app, so the rules are kept apart from the drawing.
 
+## Read first
+
+- `DIRECTION.md` holds the product direction and the decisions made with Gaia (main track, 60/40 scoring, transit-based
+  daily reading, entry screen, guardians, what was rejected, what is still open). Read it before starting new work.
+- Do not push to `main` or `gh-pages` without Gaia's review: work on a branch and open a pull request.
+- Never commit an API key (fal or any other). Read keys from the environment (`FAL_KEY`), keep them in `.env`.
+
 ## Commands
 
 ```
