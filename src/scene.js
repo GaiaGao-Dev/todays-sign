@@ -1301,47 +1301,48 @@
   // beside her; then, by what today is to that house: it leaps and sparkles (kind); it trembles and goes dull, a red light in it (hard); it sinks away and
   // fades (no one is looking); it comes to her and stays, warm (her mind is here). sec: seconds since it set out; ARR: how long the way takes.
   var ARR = 0.6;
-  function propLive(ctx, props, pc, house, tone, sec, g, toward, rim, A, still) {
+  function propLive(ctx, props, pc, house, tone, sec, g, toward, rim, A, still, dock) { // dock: { x, y, h, w }: where it comes to rest when she has a film (the film has it in that very place, and takes over there)
     if (!props || !pc || sec < 0 || A <= 0.01) return; var R = g.R, u = g.u, k = still ? 1 : 1 - Math.pow(1 - c01(sec / ARR), 3), r = still ? 9 : sec - ARR, x = rim[0] + (0.74 - rim[0]) * k, y = rim[1] + (0.12 - rim[1]) * k - 0.2 * Math.sin(Math.PI * k) * (1 - k * 0.3), rot = 0, sc = 1, a = eS(sec / 0.22), red = 0, warm = 0, spk = 0, i;
     if (!still) { y += 0.028 * Math.sin(TAU * 0.42 * sec); rot = 0.07 * Math.sin(TAU * 0.3 * sec + 1); }
-    if (r > 0) { if (tone === 'g') { y -= 0.14 * eW(r / 0.7, 0, 1); spk = still ? 0.6 : eW(r / 1.8, 0, 1) + 0.25 * eS(r / 0.5); }
+    if (r > 0 && !dock) { if (tone === 'g') { y -= 0.14 * eW(r / 0.7, 0, 1); spk = still ? 0.6 : eW(r / 1.8, 0, 1) + 0.25 * eS(r / 0.5); }
       else if (tone === 't') { x += still ? 0 : 0.014 * Math.sin(TAU * 13 * r) * (1 - eS(r / 1.1)); rot += 0.16 * eS(r / 0.6); a *= 1 - 0.3 * eS(r / 0.5); red = still ? 0.4 : eW(r / 1.0, 0, 1) + 0.3 * eS(r / 0.6); }
       else if (tone === 'm') { y += 0.1 * eS(r / 1.4); x += 0.05 * eS(r / 1.4); rot += 0.2 * eS(r / 1.6); a *= 1 - 0.5 * eS(r / 1.2); }
       else { var k2 = eS(r / 0.9); x += (0.06 - x) * k2; y += (0.3 - y) * k2; sc = 1 - 0.2 * k2; warm = k2; } }
     var X = g.cx + toward * x * R, Yp = g.cy + y * R, ph = g.dh * 0.52 * sc, top = c01(pc[6] - pc[7] / 2 - 0.02), bot = c01(pc[6] + pc[7] / 2 + 0.012), pw = ph * pc[2] / pc[3], o = ctx.globalCompositeOperation;
+    if (dock) { var sx = g.cx + toward * rim[0] * R, sy = g.cy + rim[1] * R; X = sx + (dock.x - sx) * k; Yp = sy + (dock.y - sy) * k - 0.2 * R * Math.sin(Math.PI * k) * (1 - k * 0.3); rot *= 1 - k; ph = Math.min(dock.h / pc[7], dock.w * pc[3] / pc[2]); pw = ph * pc[2] / pc[3]; a *= 1 - eS((sec - ARR + 0.05) / 0.1); if (a <= 0.01) return; }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    if (!still && k < 1) for (i = 1; i <= 3; i++) { var kb = 1 - Math.pow(1 - c01((sec - i * 0.07) / ARR), 3); glow(ctx, g.cx + toward * (rim[0] + (0.74 - rim[0]) * kb) * R, g.cy + (rim[1] + (0.12 - rim[1]) * kb - 0.2 * Math.sin(Math.PI * kb) * (1 - kb * 0.3)) * R, R * 0.14, [255, 236, 190], 0.3 * A * a * (1 - k) / i); } // the way it came, still alight
+    if (!still && k < 1 && !dock) for (i = 1; i <= 3; i++) { var kb = 1 - Math.pow(1 - c01((sec - i * 0.07) / ARR), 3); glow(ctx, g.cx + toward * (rim[0] + (0.74 - rim[0]) * kb) * R, g.cy + (rim[1] + (0.12 - rim[1]) * kb - 0.2 * Math.sin(Math.PI * kb) * (1 - kb * 0.3)) * R, R * 0.14, [255, 236, 190], 0.3 * A * a * (1 - k) / i); } // the way it came, still alight
     glow(ctx, X, Yp, R * (0.34 + 0.05 * warm), red > 0.01 ? [255, 110, 80] : [255, 232, 180], (0.34 + 0.3 * warm + 0.4 * red) * A * a); if (warm > 0.01) glow(ctx, X, Yp, R * 0.6, g.col, 0.3 * warm * A);
-    ctx.globalCompositeOperation = 'source-over'; ctx.translate(X, Yp); ctx.scale(toward < 0 ? -1 : 1, 1); ctx.rotate(rot); ctx.globalAlpha = A * a;
+    ctx.globalCompositeOperation = 'source-over'; ctx.translate(X, Yp); ctx.scale(toward < 0 && !dock ? -1 : 1, 1); ctx.rotate(rot); ctx.globalAlpha = A * a;
     ctx.drawImage(props, pc[0], pc[1] + top * pc[3], pc[2], (bot - top) * pc[3], -pc[5] * pw, (top - pc[6]) * ph, pw, (bot - top) * ph); ctx.restore(); // the thing itself, without its rod
     if (spk > 0.01) { ctx.globalCompositeOperation = 'lighter'; for (i = 0; i < 7; i++) { var an = i * TAU / 7 + 0.4, tw2 = still ? 0.7 : Math.max(0, Math.sin(TAU * (r * 0.9 + i * 0.29))), rr = R * (0.2 + 0.1 * h01(i * 5.3)); spark(ctx, X + rr * Math.cos(an), Yp + rr * Math.sin(an) * 0.9 - R * 0.05, R * 0.14 * tw2, [255, 250, 226], tw2 * spk * A, 0); } }
     ctx.globalCompositeOperation = o; ctx.globalAlpha = 1;
   }
-  // One who has bones (rig.js) coming out of the door. As everything here: a gathering (she is seen inside the doorway, small and in shadow, coming on: two
-  // steps), a peak of light as she crosses the sill, and when it clears she is already out, a little too large and too bright, and lands and settles: larger
-  // than the door now, her hair still swinging from the step. Then she stands and acts each house out on her own bones, 24 drawings to a house.
-  function rigged(ctx, Rg, n, g, rx, fb, fw, fh, A, t) {
-    var e0 = n.t0 + 0.3, e = t - e0, OUT = Rg.SILL / Rg.DPS, out = e - OUT, fr = Rg.frame(n.who, t, { house: rx.house, tone: rx.tone, t1: rx.t1, toward: rx.toward, p0: rx.p0, e0: e0 }), s = fr.s, i;
-    var grow = 1.16, set = easeOut(clamp(out / 0.75, 0, 1)), sc = out < 0 ? 0.5 + 0.3 * smooth(0, OUT, e) : grow * (1 + 0.07 * (1 - set)), k = fw * sc / fr.box[2], kp = fw * sc / fr.W, X = g.cx, yf = out < 0 ? fb - fh * 0.05 * (1 - smooth(0, OUT, e)) : fb + fh * 0.05, peak = Math.max(0, 1 - Math.abs(out) / 0.07);
-    var x0 = X - fw * sc / 2 - fr.box[0] * k, y0 = yf - fh * sc - fr.box[1] * k, w = fr.cv.width * k, h = fr.cv.height * k, o = ctx.globalCompositeOperation, px0 = X - fw * sc / 2, py0 = yf - fh * sc;
+  // One who has films of herself (clips.js) in the door. As everything here: a gathering (she is seen inside the doorway, small and in shadow, coming on),
+  // a peak of light as she crosses the sill, and when it clears she is already out, a little too large and too bright, and settles, larger than the door.
+  // Then the film of each house in turn: its thing comes to her side, and in the film she takes it up. A change of film is under one flash of light.
+  function clipped(ctx, Cl, n, g, rx, fb, fw, fh, A, t) {
+    var e0 = n.t0 + 0.3, e = t - e0, OUT = 0.58, out = e - OUT, fr = Cl.frame(n.who, t, { house: rx.house, t1: rx.t1, p0: rx.p0 }); if (!fr) return false;
+    var grow = 1.16, set = easeOut(clamp(out / 0.75, 0, 1)), sc = out < 0 ? 0.5 + 0.3 * smooth(0, OUT, e) : grow * (1 + 0.07 * (1 - set)), X = g.cx, yf = out < 0 ? fb - fh * 0.05 * (1 - smooth(0, OUT, e)) : fb + fh * 0.05;
+    var peak = Math.max(0, 1 - Math.abs(out) / 0.07), cut = fr.since < 0.16 && out > 0.3 ? 1 - fr.since / 0.16 : 0, o = ctx.globalCompositeOperation; if (fr.held !== undefined) sc *= 1 + 0.004 * Math.sin(TAU * 0.3 * t); /* her last picture, kept: it still breathes */
+    var w = fw * sc, h = fh * sc, x0 = X - w / 2, y0 = yf - h;
     ctx.save();
     if (out < 0) { doorPath(ctx, g.cx - g.dw / 2, g.dy, g.dw, g.dh); ctx.clip(); ctx.globalAlpha = A * smooth(0, 0.2, e); ctx.drawImage(fr.cv, x0, y0, w, h); ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 1; ctx.fillStyle = rgb(INK, 0.55 * (1 - smooth(0, OUT, e)) * A); ctx.fillRect(g.cx - g.dw / 2, g.dy, g.dw, g.dh); } // still inside: seen through the doorway, in its shadow
-    else { var hot = 1 - set; haloBack(ctx, n.who, px0, py0, fw * sc, fh * sc, t, Math.min(1.7, A * Math.max(0.25, 1 + s.flare + 0.6 * hot)), g.col, false, s.bodyX * kp, s.bodyY * 0.7 * kp);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp((0.2 + 0.6 * hot + 0.45 * s.flare) * A, 0, 1); ctx.drawImage(fr.cv, x0 - w * 0.03, y0 - h * 0.03, w * 1.06, h * 1.06); // her light, a little larger than she is
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A; ctx.drawImage(fr.cv, x0, y0, w, h);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
-      for (i = 0; i < fr.n; i++) { var ph = (t * 0.55 + ((i * 0.618) % 1) * 3.1) % 3.1; if (ph < 0.5) { var tw = Math.sin(ph / 0.5 * Math.PI), q = fr.pt(i); spark(ctx, px0 + q[0] * kp, py0 + q[1] * kp, fw * 0.07 * tw, [255, 252, 236], tw * A, 0); } } // her pearls catch the light, one after another
-      if (s.flash > 0.01) { var fl = clamp(s.flash, 0, 1); glow(ctx, px0 + fr.mirror[0] * kp, py0 + fr.mirror[1] * kp, fw * 0.3, [255, 250, 236], 0.8 * fl * A); spark(ctx, px0 + fr.mirror[0] * kp, py0 + fr.mirror[1] * kp, fw * 0.22 * fl, [255, 252, 240], fl * A, 0.3); } } // the glass of her mirror, when she turns it
+    else { var hot = 1 - set; haloBack(ctx, n.who, x0, y0, w, h, t, Math.min(1.7, A * (1 + 0.6 * hot + 0.5 * cut)), g.col, false, 0, 0);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp((0.1 + 0.6 * hot + 0.5 * cut) * A, 0, 1); ctx.drawImage(fr.cv, x0 - w * 0.03, y0 - h * 0.03, w * 1.06, h * 1.06); // her light, a little larger than she is
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A; ctx.drawImage(fr.cv, x0, y0, w, h); }
     ctx.restore(); ctx.globalCompositeOperation = o; ctx.globalAlpha = 1;
-    if (peak > 0.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, g.cx, g.cy, g.R * 1.5, [255, 252, 236], 0.85 * peak * A); glow(ctx, g.cx, g.cy, g.R * 0.8, g.col, 0.5 * peak * A); ctx.globalCompositeOperation = o; } // the sill: one flash, and she is out
+    if (peak > 0.01 || cut > 0.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, g.cx, g.cy, g.R * 1.5, [255, 252, 236], (0.85 * peak + 0.4 * cut) * A); glow(ctx, g.cx, g.cy, g.R * 0.8, g.col, (0.5 * peak + 0.2 * cut) * A); ctx.globalCompositeOperation = o; } // the sill, or a change of film: one flash, and it is done
+    return true;
   }
   // One of them in the doorway, and the thing of the house beside her.
   function soloLive(ctx, st, n, g) {
     var T = root.TSGuardian, sh = T.plain ? T.plain(n.who) : T.sheet(n.who), m = T.meta ? T.meta(n.who) : null, show = g.open * (1 - smooth(0, 0.5, g.shut)); if (show <= 0.01 || !sh) return;
     var t = g.t, still = g.still, fh = g.dh * 0.78, fw = fh * sh.width / sh.height, fb = g.dy + g.dh * 0.965, co = Math.cos(g.a), si = Math.sin(g.a), toward = Math.max(-1, Math.min(1, co * 3)) || 1, A = show * g.al, hot = 1 - g.set;
     var t1 = Math.max(n.t1 === undefined ? n.t0 : n.t1, n.t0 + 0.72), rx = { house: n.house, tone: n.tone || 'm', t1: t1 + ARR, toward: toward, p0: n.p0 ? { house: n.p0.house, tone: n.p0.tone, t1: Math.max(n.p0.t1, n.t0 + 0.72) + ARR, toward: n.p0.sg || 1 } : null }; // the thing comes first; she answers once it has come
-    var Rg = root.TSRig; if (!still && Rg && Rg.ready && Rg.ready(n.who)) rigged(ctx, Rg, n, g, rx, fb, fw, fh, A, t); else liveFigure(ctx, 0, n.who, sh, m, g.cx, fb, fw, fh, rx, t, A, g.col, still, hot, g.u); // one who has been given bones moves on them; the others as one soft sheet
-    var props = T.sheet('fx-props'), pc = props && n.house ? FXC.props[n.house - 1] : null; propLive(ctx, props, pc, n.house, n.tone || 'm', still ? 9 : t - t1, g, toward < 0 ? -1 : 1, [Math.abs(co) * 0.86, si * 0.86 + 0.08], A, still);
+    var Cl = root.TSClips, film = !still && Cl && Cl.ready && Cl.ready(n.who) && clipped(ctx, Cl, n, g, rx, fb, fw, fh, A, t), fs = 1.16, dock = film ? { x: g.cx + (0.8965 - 0.5) * fw * fs, y: fb + fh * 0.05 - (1 - 0.3841) * fh * fs, h: 0.153 * fh * fs, w: 0.1855 * fw * fs } : null; /* where her films have the thing: (918, 590) of 1024 by 1536, 235 high at most and 190 wide (lab8/video/frames.py) */
+    if (!film) liveFigure(ctx, 0, n.who, sh, m, g.cx, fb, fw, fh, rx, t, A, g.col, still, hot, g.u); // one who has films of herself is shown in them; the others as one soft sheet
+    var props = T.sheet('fx-props'), pc = props && n.house && !(film && n.house === 1) ? FXC.props[n.house - 1] : null; propLive(ctx, props, pc, n.house, n.tone || 'm', still ? 9 : t - t1, g, toward < 0 ? -1 : 1, [Math.abs(co) * 0.86, si * 0.86 + 0.08], A, still, dock); /* the first house's thing is a mirror, and she has her own */
   }
   // Two of them: yours comes out of the door and goes to the left, the other's to the right, and each answers the other as itself: of one mind, each as
   // when its mind is on a thing, and they draw together, light between them; getting on, each as when the day is kind; at odds, each as when it is hard

@@ -21,7 +21,7 @@
 
   /* ---------- words ---------- */
   // The page can speak Chinese, English or both at once. Menus use one language: the chosen one, or the browser's when both are on.
-  var TRY_GUARD = 'venus'; // TEMPORARY, for the sample only: Venus is on duty every day, because she is the one who has been given bones (rig.js). Set to null to have the day decide again.
+  var TRY_GUARD = 'venus'; // TEMPORARY, for the sample only: Venus is on duty every day, because she is the one whose clips are made (clips.js). Set to null to have the day decide again.
   function Z() { return S.lang !== 'en'; }
   function N() { return S.lang !== 'zh'; }
   function ui() { return S.lang === 'en' ? 0 : S.lang === 'zh' ? 1 : (/^zh/i.test(navigator.language || '') ? 1 : 0); }
@@ -77,7 +77,7 @@
     D.open = !!(D.person && S.opened && S.opened.key === c.key && S.opened.half === D.half && E.MOODS[S.opened.mood]);
     D.card = D.open ? E.drawCard({ y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: S.opened.mood, system: 'mix', where: 'anywhere', part: S.opened.part, restrictions: S.R }, n) : null;
     D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
-    D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: E.planets(birthJd()), guard: TRY_GUARD }) : null; if (D.bead && D.bead.guard && window.TSRig && window.TSRig.has(D.bead.guard.who)) window.TSRig.want(D.bead.guard.who);
+    D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: E.planets(birthJd()), guard: TRY_GUARD }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who)) window.TSClips.want(D.bead.guard.who);
     D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, E.planets(birthJd())), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
     if (window.TSGuardian) { if (D.bead) { D.bead.list.forEach(function (x) { if (x && x.who && window.TSGuardian.has(x.who)) window.TSGuardian.want(x.who); }); if (D.bead.guard && window.TSGuardian.has(D.bead.guard.who)) window.TSGuardian.want(D.bead.guard.who); } /* only the guardians who keep a house today, and the one on duty, are fetched */ MOOD_ORDER.forEach(function (k) { window.TSGuardian.want('win-' + k); }); ['flames', 'rays', 'clouds', 'poppies', 'water', 'feast', 'door-frame', 'door-leaves', 'props'].forEach(function (k) { window.TSGuardian.want('fx-' + k); }); } // what the firefly on the rim has to say in each house today
     if (D.bead) { // it rests in the sign of today's Moon, on the side of it the Moon itself is not
