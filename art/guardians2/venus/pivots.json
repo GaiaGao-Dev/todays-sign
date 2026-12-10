@@ -1,0 +1,945 @@
+{
+  "canvas_px": [
+    1086,
+    1448
+  ],
+  "origin": "top-left",
+  "axes": "+x right, +y down",
+  "layers": [
+    {
+      "order_top_to_bottom": 1,
+      "id": "crest_star",
+      "name": "八芒星吊饰",
+      "file": "layers/01_crest_star.png",
+      "parent": "halo",
+      "anchor_px": [
+        543,
+        148
+      ],
+      "bounds_px": [
+        499,
+        47,
+        92,
+        106
+      ]
+    },
+    {
+      "order_top_to_bottom": 2,
+      "id": "crest_fitting",
+      "name": "星饰金扣",
+      "file": "layers/02_crest_fitting.png",
+      "parent": "halo",
+      "anchor_px": [
+        544,
+        158
+      ],
+      "bounds_px": [
+        536,
+        149,
+        17,
+        18
+      ]
+    },
+    {
+      "order_top_to_bottom": 3,
+      "id": "mask",
+      "name": "面具",
+      "file": "layers/03_mask.png",
+      "parent": "mask_palm",
+      "anchor_px": [
+        980,
+        432
+      ],
+      "bounds_px": [
+        800,
+        316,
+        253,
+        133
+      ]
+    },
+    {
+      "order_top_to_bottom": 4,
+      "id": "mask_digit_high_tip",
+      "name": "持面具手 · 上方指尖",
+      "file": "layers/04_mask_digit_high_tip.png",
+      "parent": "mask_digit_high_base",
+      "anchor_px": [
+        990,
+        466
+      ],
+      "bounds_px": [
+        971,
+        429,
+        33,
+        48
+      ]
+    },
+    {
+      "order_top_to_bottom": 5,
+      "id": "mask_digit_cross_tip",
+      "name": "持面具手 · 横伸指尖",
+      "file": "layers/05_mask_digit_cross_tip.png",
+      "parent": "mask_digit_cross_base",
+      "anchor_px": [
+        972,
+        473
+      ],
+      "bounds_px": [
+        955,
+        458,
+        36,
+        31
+      ]
+    },
+    {
+      "order_top_to_bottom": 6,
+      "id": "mask_digit_high_base",
+      "name": "持面具手 · 上方手指",
+      "file": "layers/06_mask_digit_high_base.png",
+      "parent": "mask_palm",
+      "anchor_px": [
+        1003,
+        519
+      ],
+      "bounds_px": [
+        983,
+        459,
+        36,
+        69
+      ]
+    },
+    {
+      "order_top_to_bottom": 7,
+      "id": "mask_digit_cross_base",
+      "name": "持面具手 · 横伸手指",
+      "file": "layers/07_mask_digit_cross_base.png",
+      "parent": "mask_palm",
+      "anchor_px": [
+        992,
+        530
+      ],
+      "bounds_px": [
+        978,
+        473,
+        27,
+        74
+      ]
+    },
+    {
+      "order_top_to_bottom": 8,
+      "id": "mask_thumb_tip",
+      "name": "持面具手 · 内侧指尖",
+      "file": "layers/08_mask_thumb_tip.png",
+      "parent": "mask_thumb_base",
+      "anchor_px": [
+        969,
+        509
+      ],
+      "bounds_px": [
+        947,
+        475,
+        38,
+        44
+      ]
+    },
+    {
+      "order_top_to_bottom": 9,
+      "id": "mask_thumb_base",
+      "name": "持面具手 · 内侧手指",
+      "file": "layers/09_mask_thumb_base.png",
+      "parent": "mask_palm",
+      "anchor_px": [
+        941,
+        551
+      ],
+      "bounds_px": [
+        921,
+        508,
+        53,
+        61
+      ]
+    },
+    {
+      "order_top_to_bottom": 10,
+      "id": "mask_palm",
+      "name": "持面具手 · 手掌",
+      "file": "layers/10_mask_palm.png",
+      "parent": "mask_forearm",
+      "anchor_px": [
+        907,
+        700
+      ],
+      "bounds_px": [
+        879,
+        503,
+        140,
+        211
+      ]
+    },
+    {
+      "order_top_to_bottom": 11,
+      "id": "grip_index_tip",
+      "name": "持镜手 · 食指尖节",
+      "file": "layers/11_grip_index_tip.png",
+      "parent": "grip_index_base",
+      "anchor_px": [
+        127,
+        593
+      ],
+      "bounds_px": [
+        117,
+        580,
+        42,
+        36
+      ]
+    },
+    {
+      "order_top_to_bottom": 12,
+      "id": "grip_index_base",
+      "name": "持镜手 · 食指根节",
+      "file": "layers/12_grip_index_base.png",
+      "parent": "mirror_palm",
+      "anchor_px": [
+        78,
+        609
+      ],
+      "bounds_px": [
+        67,
+        579,
+        71,
+        47
+      ]
+    },
+    {
+      "order_top_to_bottom": 13,
+      "id": "grip_middle_tip",
+      "name": "持镜手 · 中指尖节",
+      "file": "layers/13_grip_middle_tip.png",
+      "parent": "grip_middle_base",
+      "anchor_px": [
+        133,
+        621
+      ],
+      "bounds_px": [
+        124,
+        606,
+        39,
+        41
+      ]
+    },
+    {
+      "order_top_to_bottom": 14,
+      "id": "grip_middle_base",
+      "name": "持镜手 · 中指根节",
+      "file": "layers/14_grip_middle_base.png",
+      "parent": "mirror_palm",
+      "anchor_px": [
+        74,
+        637
+      ],
+      "bounds_px": [
+        61,
+        602,
+        78,
+        49
+      ]
+    },
+    {
+      "order_top_to_bottom": 15,
+      "id": "grip_ring_tip",
+      "name": "持镜手 · 无名指尖节",
+      "file": "layers/15_grip_ring_tip.png",
+      "parent": "grip_ring_base",
+      "anchor_px": [
+        133,
+        649
+      ],
+      "bounds_px": [
+        124,
+        635,
+        39,
+        35
+      ]
+    },
+    {
+      "order_top_to_bottom": 16,
+      "id": "grip_ring_base",
+      "name": "持镜手 · 无名指根节",
+      "file": "layers/16_grip_ring_base.png",
+      "parent": "mirror_palm",
+      "anchor_px": [
+        75,
+        658
+      ],
+      "bounds_px": [
+        63,
+        627,
+        75,
+        49
+      ]
+    },
+    {
+      "order_top_to_bottom": 17,
+      "id": "grip_little_tip",
+      "name": "持镜手 · 小指尖节",
+      "file": "layers/17_grip_little_tip.png",
+      "parent": "grip_little_base",
+      "anchor_px": [
+        137,
+        681
+      ],
+      "bounds_px": [
+        123,
+        662,
+        39,
+        42
+      ]
+    },
+    {
+      "order_top_to_bottom": 18,
+      "id": "grip_little_base",
+      "name": "持镜手 · 小指根节",
+      "file": "layers/18_grip_little_base.png",
+      "parent": "mirror_palm",
+      "anchor_px": [
+        83,
+        682
+      ],
+      "bounds_px": [
+        68,
+        652,
+        71,
+        49
+      ]
+    },
+    {
+      "order_top_to_bottom": 19,
+      "id": "mirror_glass",
+      "name": "手镜 · 星图镜面",
+      "file": "layers/19_mirror_glass.png",
+      "parent": "mirror_rim",
+      "anchor_px": [
+        107,
+        422
+      ],
+      "bounds_px": [
+        24,
+        325,
+        168,
+        184
+      ]
+    },
+    {
+      "order_top_to_bottom": 20,
+      "id": "mirror_rim",
+      "name": "手镜 · 镜框",
+      "file": "layers/20_mirror_rim.png",
+      "parent": "mirror_handle",
+      "anchor_px": [
+        108,
+        518
+      ],
+      "bounds_px": [
+        0,
+        290,
+        214,
+        252
+      ]
+    },
+    {
+      "order_top_to_bottom": 21,
+      "id": "mirror_handle",
+      "name": "手镜 · 镜柄",
+      "file": "layers/21_mirror_handle.png",
+      "parent": "mirror_palm",
+      "anchor_px": [
+        126,
+        670
+      ],
+      "bounds_px": [
+        63,
+        508,
+        98,
+        261
+      ]
+    },
+    {
+      "order_top_to_bottom": 22,
+      "id": "mirror_palm",
+      "name": "持镜手 · 手掌",
+      "file": "layers/22_mirror_palm.png",
+      "parent": "mirror_forearm",
+      "anchor_px": [
+        136,
+        779
+      ],
+      "bounds_px": [
+        65,
+        589,
+        111,
+        198
+      ]
+    },
+    {
+      "order_top_to_bottom": 23,
+      "id": "pearl_crown",
+      "name": "发际珍珠冠",
+      "file": "layers/23_pearl_crown.png",
+      "parent": "head",
+      "anchor_px": [
+        544,
+        194
+      ],
+      "bounds_px": [
+        450,
+        175,
+        193,
+        58
+      ]
+    },
+    {
+      "order_top_to_bottom": 24,
+      "id": "earring_l",
+      "name": "画面左 · 珍珠耳坠",
+      "file": "layers/24_earring_l.png",
+      "parent": "earstud_l",
+      "anchor_px": [
+        435,
+        414
+      ],
+      "bounds_px": [
+        424,
+        404,
+        26,
+        55
+      ]
+    },
+    {
+      "order_top_to_bottom": 25,
+      "id": "earring_r",
+      "name": "画面右 · 珍珠耳坠",
+      "file": "layers/25_earring_r.png",
+      "parent": "earstud_r",
+      "anchor_px": [
+        643,
+        413
+      ],
+      "bounds_px": [
+        630,
+        403,
+        26,
+        55
+      ]
+    },
+    {
+      "order_top_to_bottom": 26,
+      "id": "earstud_l",
+      "name": "画面左 · 耳钉",
+      "file": "layers/26_earstud_l.png",
+      "parent": "head",
+      "anchor_px": [
+        435,
+        407
+      ],
+      "bounds_px": [
+        430,
+        401,
+        12,
+        11
+      ]
+    },
+    {
+      "order_top_to_bottom": 27,
+      "id": "earstud_r",
+      "name": "画面右 · 耳钉",
+      "file": "layers/27_earstud_r.png",
+      "parent": "head",
+      "anchor_px": [
+        642,
+        406
+      ],
+      "bounds_px": [
+        638,
+        399,
+        11,
+        13
+      ]
+    },
+    {
+      "order_top_to_bottom": 28,
+      "id": "pendant_venus",
+      "name": "金星坠子",
+      "file": "layers/28_pendant_venus.png",
+      "parent": "pendant_chain",
+      "anchor_px": [
+        541,
+        595
+      ],
+      "bounds_px": [
+        519,
+        592,
+        41,
+        69
+      ]
+    },
+    {
+      "order_top_to_bottom": 29,
+      "id": "pendant_chain",
+      "name": "坠链",
+      "file": "layers/29_pendant_chain.png",
+      "parent": "pearl_necklace",
+      "anchor_px": [
+        541,
+        555
+      ],
+      "bounds_px": [
+        537,
+        552,
+        9,
+        47
+      ]
+    },
+    {
+      "order_top_to_bottom": 30,
+      "id": "pearl_necklace",
+      "name": "颈部珍珠串",
+      "file": "layers/30_pearl_necklace.png",
+      "parent": "neck",
+      "anchor_px": [
+        541,
+        547
+      ],
+      "bounds_px": [
+        484,
+        536,
+        111,
+        24
+      ]
+    },
+    {
+      "order_top_to_bottom": 31,
+      "id": "hair_l_curl",
+      "name": "画面左 · 发梢卷",
+      "file": "layers/31_hair_l_curl.png",
+      "parent": "hair_l_fall",
+      "anchor_px": [
+        342,
+        609
+      ],
+      "bounds_px": [
+        242,
+        591,
+        171,
+        139
+      ]
+    },
+    {
+      "order_top_to_bottom": 32,
+      "id": "hair_r_curl",
+      "name": "画面右 · 发梢卷",
+      "file": "layers/32_hair_r_curl.png",
+      "parent": "hair_r_fall",
+      "anchor_px": [
+        746,
+        607
+      ],
+      "bounds_px": [
+        678,
+        597,
+        148,
+        139
+      ]
+    },
+    {
+      "order_top_to_bottom": 33,
+      "id": "hair_l_fall",
+      "name": "画面左 · 中段卷发",
+      "file": "layers/33_hair_l_fall.png",
+      "parent": "hair_l_root",
+      "anchor_px": [
+        393,
+        382
+      ],
+      "bounds_px": [
+        251,
+        353,
+        188,
+        325
+      ]
+    },
+    {
+      "order_top_to_bottom": 34,
+      "id": "hair_r_fall",
+      "name": "画面右 · 中段卷发",
+      "file": "layers/34_hair_r_fall.png",
+      "parent": "hair_r_root",
+      "anchor_px": [
+        704,
+        383
+      ],
+      "bounds_px": [
+        643,
+        347,
+        178,
+        323
+      ]
+    },
+    {
+      "order_top_to_bottom": 35,
+      "id": "hair_l_root",
+      "name": "画面左 · 发顶与鬓发",
+      "file": "layers/35_hair_l_root.png",
+      "parent": "head",
+      "anchor_px": [
+        536,
+        192
+      ],
+      "bounds_px": [
+        312,
+        154,
+        235,
+        302
+      ]
+    },
+    {
+      "order_top_to_bottom": 36,
+      "id": "hair_r_root",
+      "name": "画面右 · 发顶与鬓发",
+      "file": "layers/36_hair_r_root.png",
+      "parent": "head",
+      "anchor_px": [
+        549,
+        193
+      ],
+      "bounds_px": [
+        541,
+        154,
+        231,
+        328
+      ]
+    },
+    {
+      "order_top_to_bottom": 37,
+      "id": "head",
+      "name": "无面头部",
+      "file": "layers/37_head.png",
+      "parent": "neck",
+      "anchor_px": [
+        541,
+        452
+      ],
+      "bounds_px": [
+        432,
+        194,
+        224,
+        290
+      ]
+    },
+    {
+      "order_top_to_bottom": 38,
+      "id": "neck",
+      "name": "颈部",
+      "file": "layers/38_neck.png",
+      "parent": "shoulders",
+      "anchor_px": [
+        541,
+        546
+      ],
+      "bounds_px": [
+        452,
+        419,
+        181,
+        195
+      ]
+    },
+    {
+      "order_top_to_bottom": 39,
+      "id": "neckline",
+      "name": "镶金领口",
+      "file": "layers/39_neckline.png",
+      "parent": "corset",
+      "anchor_px": [
+        541,
+        739
+      ],
+      "bounds_px": [
+        346,
+        688,
+        393,
+        66
+      ]
+    },
+    {
+      "order_top_to_bottom": 40,
+      "id": "shoulders",
+      "name": "胸口与肩线",
+      "file": "layers/40_shoulders.png",
+      "parent": "corset",
+      "anchor_px": [
+        541,
+        716
+      ],
+      "bounds_px": [
+        365,
+        529,
+        355,
+        218
+      ]
+    },
+    {
+      "order_top_to_bottom": 41,
+      "id": "mirror_cuff",
+      "name": "持镜手 · 金袖口",
+      "file": "layers/41_mirror_cuff.png",
+      "parent": "mirror_forearm",
+      "anchor_px": [
+        137,
+        781
+      ],
+      "bounds_px": [
+        106,
+        766,
+        82,
+        70
+      ]
+    },
+    {
+      "order_top_to_bottom": 42,
+      "id": "mask_cuff",
+      "name": "持面具手 · 金袖口",
+      "file": "layers/42_mask_cuff.png",
+      "parent": "mask_forearm",
+      "anchor_px": [
+        909,
+        713
+      ],
+      "bounds_px": [
+        861,
+        700,
+        83,
+        75
+      ]
+    },
+    {
+      "order_top_to_bottom": 43,
+      "id": "belt",
+      "name": "金腰带",
+      "file": "layers/43_belt.png",
+      "parent": "corset",
+      "anchor_px": [
+        539,
+        1068
+      ],
+      "bounds_px": [
+        423,
+        1041,
+        228,
+        47
+      ]
+    },
+    {
+      "order_top_to_bottom": 44,
+      "id": "skirt_l",
+      "name": "画面左 · 金箔裙片",
+      "file": "layers/44_skirt_l.png",
+      "parent": "skirt_center",
+      "anchor_px": [
+        443,
+        1094
+      ],
+      "bounds_px": [
+        79,
+        1064,
+        467,
+        384
+      ]
+    },
+    {
+      "order_top_to_bottom": 45,
+      "id": "skirt_r",
+      "name": "画面右 · 金箔裙片",
+      "file": "layers/45_skirt_r.png",
+      "parent": "skirt_center",
+      "anchor_px": [
+        615,
+        1092
+      ],
+      "bounds_px": [
+        535,
+        1060,
+        440,
+        388
+      ]
+    },
+    {
+      "order_top_to_bottom": 46,
+      "id": "skirt_center",
+      "name": "中间 · 青金鳞纹底裙",
+      "file": "layers/46_skirt_center.png",
+      "parent": "corset",
+      "anchor_px": [
+        536,
+        1096
+      ],
+      "bounds_px": [
+        287,
+        1066,
+        489,
+        382
+      ]
+    },
+    {
+      "order_top_to_bottom": 47,
+      "id": "corset",
+      "name": "束腰上衣",
+      "file": "layers/47_corset.png",
+      "parent": null,
+      "anchor_px": [
+        539,
+        1059
+      ],
+      "bounds_px": [
+        336,
+        686,
+        403,
+        400
+      ]
+    },
+    {
+      "order_top_to_bottom": 48,
+      "id": "mirror_forearm",
+      "name": "持镜臂 · 前臂与肘部",
+      "file": "layers/48_mirror_forearm.png",
+      "parent": "mirror_upperarm",
+      "anchor_px": [
+        187,
+        993
+      ],
+      "bounds_px": [
+        111,
+        780,
+        137,
+        277
+      ]
+    },
+    {
+      "order_top_to_bottom": 49,
+      "id": "mask_forearm",
+      "name": "持面具臂 · 前臂与肘部",
+      "file": "layers/49_mask_forearm.png",
+      "parent": "mask_upperarm",
+      "anchor_px": [
+        860,
+        992
+      ],
+      "bounds_px": [
+        815,
+        738,
+        126,
+        324
+      ]
+    },
+    {
+      "order_top_to_bottom": 50,
+      "id": "mirror_upperarm",
+      "name": "持镜臂 · 上臂与肩",
+      "file": "layers/50_mirror_upperarm.png",
+      "parent": "corset",
+      "anchor_px": [
+        301,
+        741
+      ],
+      "bounds_px": [
+        168,
+        665,
+        221,
+        390
+      ]
+    },
+    {
+      "order_top_to_bottom": 51,
+      "id": "mask_upperarm",
+      "name": "持面具臂 · 上臂与肩",
+      "file": "layers/51_mask_upperarm.png",
+      "parent": "corset",
+      "anchor_px": [
+        769,
+        747
+      ],
+      "bounds_px": [
+        684,
+        665,
+        209,
+        379
+      ]
+    },
+    {
+      "order_top_to_bottom": 52,
+      "id": "mirror_sleeve_tail",
+      "name": "持镜臂 · 垂袖",
+      "file": "layers/52_mirror_sleeve_tail.png",
+      "parent": "mirror_forearm",
+      "anchor_px": [
+        192,
+        1027
+      ],
+      "bounds_px": [
+        137,
+        986,
+        105,
+        358
+      ]
+    },
+    {
+      "order_top_to_bottom": 53,
+      "id": "mask_sleeve_tail",
+      "name": "持面具臂 · 垂袖",
+      "file": "layers/53_mask_sleeve_tail.png",
+      "parent": "mask_forearm",
+      "anchor_px": [
+        864,
+        1034
+      ],
+      "bounds_px": [
+        811,
+        980,
+        116,
+        331
+      ]
+    },
+    {
+      "order_top_to_bottom": 54,
+      "id": "halo",
+      "name": "红金星盘光环",
+      "file": "layers/54_halo.png",
+      "parent": null,
+      "anchor_px": [
+        542,
+        382
+      ],
+      "bounds_px": [
+        191,
+        31,
+        703,
+        703
+      ]
+    },
+    {
+      "order_top_to_bottom": 55,
+      "id": "atlas_background",
+      "name": "星图底景",
+      "file": "layers/55_atlas_background.png",
+      "parent": null,
+      "anchor_px": [
+        543,
+        724
+      ],
+      "bounds_px": [
+        0,
+        0,
+        1086,
+        1448
+      ]
+    }
+  ]
+}
