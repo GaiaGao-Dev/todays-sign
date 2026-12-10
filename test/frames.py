@@ -3,14 +3,13 @@
 
 The scene draws any frame from the state and a time, so the clock can be stopped and a moment asked for by name:
     python3 test/frames.py reveal kinds ceremony peel stitch arc lean
-Sheets are written to test/shots (frames are cropped to the row of cards).
-Needs Playwright and Pillow, and Chrome (set CHROME to its path if it is not /usr/bin/google-chrome).
+Sheets are written to shots/ (frames are cropped to the row of cards).
 """
-import asyncio, json, os, pathlib, sys
+import asyncio, json, pathlib, sys
 from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / 'test' / 'shots'; OUT.mkdir(exist_ok=True)
+OUT = ROOT / 'shots'; OUT.mkdir(exist_ok=True)
 URL = (ROOT / 'docs' / 'index.html').as_uri()
 T = 5000.0  # a time base far from the real clock, so nothing the page does by itself gets in the way
 def store(key=None, mood='calm', gender='f', lang='both'):
@@ -18,7 +17,7 @@ def store(key=None, mood='calm', gender='f', lang='both'):
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
-        browser = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+        browser = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         errors = []
         async def page_for(st=None, w=390, h=844, dsf=1):
             ctx = await browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dsf, timezone_id='America/New_York', locale='zh-CN')

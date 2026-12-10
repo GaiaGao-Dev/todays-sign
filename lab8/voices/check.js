@@ -1,0 +1,9 @@
+// node check.js <who> : is /home/claude/voices/<who>.json whole, and does every line fit?
+const fs = require('fs'), who = process.argv[2], V = JSON.parse(fs.readFileSync('/home/claude/voices/' + who + '.json', 'utf8')), bad = [], len = (s) => Array.from(s).length;
+const pair = (p, name, zhMax, enMax) => { if (!Array.isArray(p) || p.length !== 2 || !p[0] || !p[1]) return bad.push(name + ': not [English, Chinese]'); if (len(p[1]) > zhMax) bad.push(name + ': Chinese is ' + len(p[1]) + ' characters, at most ' + zhMax + ': ' + p[1]); if (p[0].length > enMax) bad.push(name + ': English is ' + p[0].length + ' characters, at most ' + enMax + ': ' + p[0]); if (/['"]/.test(p[0] + p[1])) bad.push(name + ': has a straight quote; use the curly apostrophe ’ and no quotation marks'); if (/月亮|Moon/.test(p[0] + p[1]) && who !== 'moon') bad.push(name + ': names the Moon; do not'); };
+['with', 'kind', 'hard'].forEach((k) => pair((V.hello || {})[k], 'hello.' + k, 22, 56));
+pair(V.wear, 'wear', 22, 56); if (V.wear && (V.wear[0].indexOf('{C}') < 0 || V.wear[1].indexOf('{C}') < 0)) bad.push('wear: needs {C} in both');
+pair(V.wear2, 'wear2', 26, 62); if (V.wear2 && ['{C}', '{A}'].some((t) => V.wear2[0].indexOf(t) < 0 || V.wear2[1].indexOf(t) < 0)) bad.push('wear2: needs {C} and {A} in both');
+if (!Array.isArray(V.soft) || V.soft.length !== 3) bad.push('soft: three lines'); else V.soft.forEach((p, i) => pair(p, 'soft.' + i, 26, 62));
+const seen = {}; for (let h = 1; h <= 12; h++) ['t', 'g', 'm', 'h'].forEach((k) => { const p = ((V.house || {})[h] || {})[k]; pair(p, 'house ' + h + '.' + k, 26, 62); if (p && p[1]) { if (seen[p[1]]) bad.push('house ' + h + '.' + k + ': the same line as ' + seen[p[1]]); seen[p[1]] = h + '.' + k; } });
+console.log(bad.length ? bad.join('\n') + '\n' + bad.length + ' problems' : who + ': all 48 house lines, 3 greetings, 2 colour lines and 3 soft lines are whole and fit');

@@ -1,0 +1,256 @@
+{
+ "hello": {
+  "with": [
+   "I’m at your side today. Who upset you? Give me a name.",
+   "今天我跟定你了。谁惹你了？名字给我。"
+  ],
+  "kind": [
+   "I’m on duty today. Good mood. Say the word and I’m in.",
+   "今天我当班。心情好。有事说话，我替你上。"
+  ],
+  "hard": [
+   "I’m on duty today. Short fuse. Count to ten with me.",
+   "今天我当班。憋着火呢。等我数到十，你也数。"
+  ]
+ },
+ "wear": [
+  "Wear {C} today. So I can find you.",
+  "今天穿{C}。人堆里我一眼就找着你。"
+ ],
+ "wear2": [
+  "Wear {C} today, a touch of {A}. So I can find you.",
+  "今天穿{C}，配一点{A}。人堆里我一眼就找着你。"
+ ],
+ "soft": [
+  [
+   "Leave this one to me today. Go and rest.",
+   "这块今天交给我。你歇着去。"
+  ],
+  [
+   "No fight today. Anyone who pushes can talk to me.",
+   "今天不打这仗。谁来催，让他找我。"
+  ],
+  [
+   "Fall back today. That’s not giving up. We go again tomorrow.",
+   "今天撤。撤不叫怂。明天我陪你再上。"
+  ]
+ ],
+ "house": {
+  "1": {
+   "t": [
+    "Who says you’re no good? You? Doesn’t count. Chin up. Go.",
+    "谁说你不好了？你自己？那不算。抬头，走。"
+   ],
+   "g": [
+    "You look sharp today. Take the photo. Post it. Go on.",
+    "今天你真精神。拍一张，发出去。怕什么。"
+   ],
+   "m": [
+    "Nobody’s looking today. Skip the hair. Go as you are.",
+    "今天没人瞅你。头发不弄也行，就这么出门。"
+   ],
+   "h": [
+    "Good. You first. Everyone else’s messages can queue.",
+    "应该的。先办你自己的，别人的消息排队。"
+   ]
+  },
+  "2": {
+   "t": [
+    "Check the total first. Wrong? Say so. I’m right behind you.",
+    "付钱前看一眼数。不对当场说，我在后头。"
+   ],
+   "g": [
+    "That place you want to try: book it now. Not tomorrow again.",
+    "想吃的那家今天去。现在订位，别又明天。"
+   ],
+   "m": [
+    "Money’s quiet. Don’t study the menu. Order the first thing.",
+    "钱今天消停。菜单别研究了，头一样就点。"
+   ],
+   "h": [
+    "Then set a number. Under it, buy. Over it, walk away.",
+    "那就定个数。数以内就买，超了走人。"
+   ]
+  },
+  "3": {
+   "t": [
+    "Want to snap back? So do I. We count to ten, then send.",
+    "想怼回去？我也想。咱俩先数到十再发。"
+   ],
+   "g": [
+    "That draft: send it now. One more edit and you never will.",
+    "草稿箱里那条，发。现在。再改就怂了。"
+   ],
+   "m": [
+    "Nobody’s picking a fight today, or a chat. Phone face down.",
+    "今天没人找你吵，也没人找你聊。手机扣过去。"
+   ],
+   "h": [
+    "Stop typing. Call. Three minutes and it’s said.",
+    "别打字了。直接打电话，三分钟说完。"
+   ]
+  },
+  "4": {
+   "t": [
+    "Family had a go at you? I can’t fight family. Let one slide.",
+    "家里说你了？自家人，我没法上。你忍一句。"
+   ],
+   "g": [
+    "That thing broken at home for weeks: fix it today. Go.",
+    "家里坏了好久的那样东西，今天修了它。上。"
+   ],
+   "m": [
+    "All quiet at home. Take your keys. I’ll watch the door.",
+    "家里今天太平。钥匙带上，门我看着。"
+   ],
+   "h": [
+    "Thinking about them does nothing. Ring home. Now.",
+    "光惦记没用。电话拨过去，现在。"
+   ]
+  },
+  "5": {
+   "t": [
+    "Left on read? I’m angrier than you. We don’t text twice.",
+    "人家已读不回？我比你还气。别连发，咱不追。"
+   ],
+   "g": [
+    "Ask them out. Don’t flinch. One line: are you free Saturday?",
+    "想约的那个人，今天约。别怂，就一句：周六有空吗？"
+   ],
+   "m": [
+    "Nobody’s asked today? Fine. Go play a round. I’ll keep score.",
+    "今天没人约？正好。自己去打一局，我给你记分。"
+   ],
+   "h": [
+    "Then why are you still sitting? Shoes on. Out.",
+    "那还坐着干嘛。鞋穿上，出门玩去。"
+   ]
+  },
+  "6": {
+   "t": [
+    "Chores piled up? Pick the smallest. Knock it out first.",
+    "事儿堆成山？挑最小的那件，先干掉。"
+   ],
+   "g": [
+    "Quick hands today. That laundry pile: into the machine, now.",
+    "今天手快。攒的那堆衣服，这就扔进洗衣机。"
+   ],
+   "m": [
+    "No chores after you today. I’m bored. Sort out your bag.",
+    "今天琐事不找你。我闲得慌。把包理一遍吧。"
+   ],
+   "h": [
+    "Then skip the list. The nearest job: do first, talk later.",
+    "那就别列清单了。手边那件，先干了再说。"
+   ]
+  },
+  "7": {
+   "t": [
+    "They’re snappy today? Noted. Don’t bite back. Walk it off.",
+    "那位今天吃枪药了？我记着。你别顶，出去走十分钟。"
+   ],
+   "g": [
+    "Go and fetch them today. Text from the street: come down.",
+    "今天去接人。到楼下再发消息：下来。"
+   ],
+   "m": [
+    "They’re busy today. No checking up. Get busy yourself.",
+    "身边人今天都忙。别查岗，你也忙你的去。"
+   ],
+   "h": [
+    "Stop guessing what they think. Ask them. Now.",
+    "别猜人家怎么想。直接问，现在。"
+   ]
+  },
+  "8": {
+   "t": [
+    "Someone fishing? Give them nothing. Just say: no idea.",
+    "有人套你话？一个字不给。就回：不清楚。"
+   ],
+   "g": [
+    "That bit of money you owe: send it today. Feels good after.",
+    "欠人的那点钱，今天转过去。转完痛快。"
+   ],
+   "m": [
+    "All quiet on the debt front. Go and change an old password.",
+    "账上今天没人来犯。趁空把旧密码换了。"
+   ],
+   "h": [
+    "Then head on. The number you dread: look at it. I’m here.",
+    "那就正面上。最怕看的那个数，这就看。我在。"
+   ]
+  },
+  "9": {
+   "t": [
+    "Stuck? Don’t throw the pen. Skip it. We’ll get it later.",
+    "题卡住了？别摔笔。先跳过，回头再收拾它。"
+   ],
+   "g": [
+    "That trip: book first, think later. The refundable ticket.",
+    "想去的那趟，票先订了再说。订能退的。"
+   ],
+   "m": [
+    "No rush today. Wait for the green. I can bear two seconds.",
+    "今天没什么要赶的。红灯就等，那两秒我也忍。"
+   ],
+   "h": [
+    "Then move. A place or a book: name one. Look it up now.",
+    "那就动。地名或者书名，说一个，马上查。"
+   ]
+  },
+  "10": {
+   "t": [
+    "Bad day at work? I won’t ask who. Yet. Take lunch outside.",
+    "上班受气了？我先不问是谁。午饭出去吃，离开那栋楼。"
+   ],
+   "g": [
+    "Speak up in the meeting today. First hand up. Go.",
+    "今天有话就在会上说。第一个举手，上。"
+   ],
+   "m": [
+    "No battles at work today. Leave on the dot. No lingering.",
+    "今天上班没仗打。到点就走，别磨蹭。"
+   ],
+   "h": [
+    "Now you’re talking. The hardest bit: first bite today.",
+    "这就对了。最硬的那块，今天先啃一口。"
+   ]
+  },
+  "11": {
+   "t": [
+    "Friend stood you up? Don’t block them yet. Ask what happened.",
+    "朋友放你鸽子？先别拉黑。问一句：出啥事了？"
+   ],
+   "g": [
+    "Rally them today. One line in the group: who’s in tonight?",
+    "今天你带头。群里就发一句：晚上谁来？"
+   ],
+   "m": [
+    "Nothing in the group chats. Don’t scroll back. Mark all read.",
+    "群里今天没事。未读别一条条翻，全标已读。"
+   ],
+   "h": [
+    "No stickers. Type it: where are you? I’m coming over.",
+    "别发表情包。打字：在哪，我过去。"
+   ]
+  },
+  "12": {
+   "t": [
+    "Can’t sleep? Don’t fight the pillow. Up, water, back to bed.",
+    "睡不着别跟枕头较劲。起来喝口水，再躺下。"
+   ],
+   "g": [
+    "Sleep comes easy tonight. Alarm set, phone down, out.",
+    "今晚好睡。闹钟定好，手机一扔，倒头就睡。"
+   ],
+   "m": [
+    "No one will bother you today. Not even me. Nap for twenty.",
+    "今天没人打扰你。我也不吵。去眯二十分钟。"
+   ],
+   "h": [
+    "Done. Do Not Disturb on. Leave the rest to me.",
+    "行。手机开勿扰，剩下的交给我。"
+   ]
+  }
+ }
+}

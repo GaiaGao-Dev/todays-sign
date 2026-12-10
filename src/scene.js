@@ -526,6 +526,7 @@
       if (wait && near > 0.02 && o.deal >= 1) { g.globalCompositeOperation = 'lighter'; var gw = g.createRadialGradient(K.W / 2, K.H / 2, 0, K.W / 2, K.H / 2, K.RIN * 1.1); gw.addColorStop(0, rgb(GILT, (0.2 + 0.2 * pu) * near)); gw.addColorStop(1, rgb(GILT, 0)); g.fillStyle = gw; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; }
       if (tau !== null && tau > 0) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,232,180,' + 0.45 * Math.min(1, tau / R_FLIP) + ')'; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; } // its gold lights up as it starts to turn
     }
+    if (up && b >= o.openT && st.bead && near > 0.3 && !(i === 0 && (bz || pre))) beadOn(g, st, made * o.lightUp * smooth(0.3, 0.9, near), i); // it is on every card that has been turned
     if (i === 0 && up && b >= o.openT) { if (bz || pre) bazi(g, st, px, pre); holdMark(g, st); }
     if (up) ripple(g, st, i);
     if (up && b < 0.6) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,242,212,' + 0.88 * o.glare * (1 - easeOut(b / 0.55)) + ')'; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; } // too bright at first, as the eye is after a flash
@@ -761,6 +762,264 @@
 
   /* ---------- asking the mood: six small windows, the one place the glass is kept ---------- */
   var MOOD_FX = { great: ['rays', 'gold'], calm: ['ripples', 'teal'], tired: ['dusk'], low: ['rain'], restless: ['flames'], celebrating: ['confetti'] };
+  // What moves in each painted window: light laid on the picture where the thing is, kept inside the arch. b: the window's box on the screen; places are fractions of it.
+  function h01(n) { var s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
+  function archClip(ctx, b) { var x0 = b.x + 0.07 * b.w, x1 = b.x + 0.93 * b.w, yb = b.y + 0.975 * b.h, ys = b.y + 0.3 * b.h, cx = b.x + b.w / 2; ctx.beginPath(); ctx.moveTo(x0, yb); ctx.lineTo(x0, ys); ctx.bezierCurveTo(x0, b.y + 0.17 * b.h, b.x + 0.3 * b.w, b.y + 0.07 * b.h, cx, b.y + 0.025 * b.h); ctx.bezierCurveTo(b.x + 0.7 * b.w, b.y + 0.07 * b.h, x1, b.y + 0.17 * b.h, x1, ys); ctx.lineTo(x1, yb); ctx.closePath(); ctx.clip(); }
+  function glow(ctx, x, y, r, col, al) { if (al <= 0.004) return; var o = ctx.globalCompositeOperation, g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgb(col, al)); g.addColorStop(1, rgb(col, 0)); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = o; }
+  function hair(ctx, x0, y0, x1, y1, col, a0, a1, w) { var g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, rgb(col, a0)); g.addColorStop(1, rgb(col, a1)); ctx.strokeStyle = g; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } // a hair of light, fading along its length
+  function spark(ctx, x, y, r, col, al, rot) { // a point of light as a jeweller cuts it: two hairs crossed, the upright one longer, each dying toward its tip, and a grain at the heart
+    if (al <= 0.01 || r <= 0.2) return; var i, an, w = Math.max(0.7, r * 0.08), ln;
+    for (i = 0; i < 4; i++) { an = (rot || 0) + i * Math.PI / 2; ln = r * (i % 2 ? 1 : 0.58); hair(ctx, x, y, x + ln * Math.cos(an), y + ln * Math.sin(an), col, al, 0, w); }
+    ctx.fillStyle = rgb([255, 255, 255], al); ctx.beginPath(); ctx.arc(x, y, Math.max(0.6, r * 0.1), 0, TAU); ctx.fill();
+  }
+  function tear(ctx, x, y, r, col, al) { // a drop: pointed above, round below, a light in it
+    ctx.fillStyle = rgb(col, al); ctx.beginPath(); ctx.moveTo(x, y - 2.3 * r); ctx.bezierCurveTo(x + 0.3 * r, y - 1.1 * r, x + r, y - 0.5 * r, x + r, y); ctx.arc(x, y, r, 0, Math.PI); ctx.bezierCurveTo(x - r, y - 0.5 * r, x - 0.3 * r, y - 1.1 * r, x, y - 2.3 * r); ctx.fill();
+    ctx.fillStyle = rgb([255, 255, 255], al); ctx.beginPath(); ctx.arc(x - 0.3 * r, y - 0.15 * r, 0.3 * r, 0, TAU); ctx.fill();
+  }
+  function sheen(ctx, b, t, a) { // light crossing the glass, as when a cloud leaves the sun: one narrow band, seldom
+    var k = (t % 7.5) / 2.4; if (k >= 1) return; var e = k * k * (3 - 2 * k), x = b.x - b.w * 1.1 + e * b.w * 2.6, g = ctx.createLinearGradient(x, b.y, x + b.w * 0.8, b.y + b.w * 0.5);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.44, rgb([255, 250, 232], 0.1 * a)); g.addColorStop(0.5, rgb([255, 255, 255], 0.26 * a)); g.addColorStop(0.56, rgb([255, 250, 232], 0.1 * a)); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h);
+  }
+  function onFrame(s) { // a place on the window's frame: s from 0, the foot of its left side, up over the point, to 1, the foot of its right
+    if (s < 0.33) return [0.045, 0.96 - s / 0.33 * 0.66]; if (s > 0.67) return [0.955, 0.3 + (s - 0.67) / 0.33 * 0.66];
+    var k = (s - 0.33) / 0.34, right = k > 0.5, v, x, y; k = right ? (1 - k) * 2 : k * 2; v = 1 - k; x = v * v * v * 0.045 + 3 * v * v * k * 0.045 + 3 * v * k * k * 0.3 + k * k * k * 0.5; y = v * v * v * 0.3 + 3 * v * v * k * 0.17 + 3 * v * k * k * 0.06 + k * k * k * 0.012; return [right ? 1 - x : x, y];
+  }
+  /* What moves in a window is DRAWN, as the window is: flat colours one inside another, a line of gold round each piece, and it moves as drawings move,
+     a frame at a time (twelve to the second), its shape a little different in every frame. Light (glow) is only ever laid under a drawn thing, never used instead of one. */
+  function st12(t) { return Math.floor(t * 12) / 12; }
+  function inkFill(ctx, pts, fill, al, line, lw) { poly(ctx, pts); ctx.fillStyle = rgb(fill, al); ctx.fill(); if (lw) { ctx.strokeStyle = rgb(line || GILT, al); ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); } } // a drawn piece: its colour, and the line round it
+  function flameDrawn(ctx, x, base, h, w, lean, al, lw) { // a tongue of fire: dark red, orange in it, yellow in that, gold round the outside
+    inkFill(ctx, G.tear(x, base - h, w, base, lean), [186, 44, 30], al, [255, 208, 130], lw); inkFill(ctx, G.tear(x + lean * 0.25, base - h * 0.68, w * 0.62, base, lean * 0.7), [246, 136, 42], al); inkFill(ctx, G.tear(x + lean * 0.1, base - h * 0.38, w * 0.3, base, lean * 0.4), [255, 232, 140], al);
+  }
+  function starDrawn(ctx, x, y, r, rot, fill, al, lw) { if (r < 0.3 || al <= 0.01) return; var p = [], i, an, q; for (i = 0; i < 8; i++) { an = rot - Math.PI / 2 + i * TAU / 8; q = i % 2 ? r * 0.24 : (i % 4 ? r * 0.6 : r); p.push(x + q * Math.cos(an), y + q * Math.sin(an)); } inkFill(ctx, p, fill, al, GILT, lw); } // a star cut from leaf: four points, the upright two longer
+  function popDrawn(ctx, x, y, r, k, col, al, lw) { // a burst as an animator draws one: strokes flying out from a point, thinning, gone
+    if (k <= 0 || k >= 1 || al <= 0.01) return; var i, an, q, r0 = r * (0.22 + 0.62 * k), r1 = r * Math.min(1, 0.5 + 0.8 * k);
+    ctx.strokeStyle = rgb(col, al * (1 - k * k)); ctx.lineWidth = Math.max(0.6, lw * 2.4 * (1 - k)); ctx.lineCap = 'round'; ctx.beginPath(); for (i = 0; i < 8; i++) { an = i * TAU / 8 + 0.2; q = i % 2 ? 0.7 : 1; ctx.moveTo(x + r0 * q * Math.cos(an), y + r0 * q * Math.sin(an)); ctx.lineTo(x + r1 * q * Math.cos(an), y + r1 * q * Math.sin(an)); } ctx.stroke();
+  }
+  function ringDrawn(ctx, cx, cy, rx, ry, turn, col, al, lw) { // a ripple as the brush leaves it: three strokes of a round with gaps between, the middle one heavier
+    if (al <= 0.01) return; ctx.strokeStyle = rgb(col, al); ctx.lineCap = 'round'; for (var i = 0; i < 3; i++) { var a0 = turn + i * TAU / 3 + 0.25; ctx.lineWidth = lw * (i === 1 ? 1.7 : 1.1); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a0 + TAU / 3 - 0.5); ctx.stroke(); }
+  }
+  function petalDrawn(ctx, x, y, sz, rot, flip, fill, al, lw) { // a petal coming down: it turns, and turning shows its edge
+    if (al <= 0.01) return; var f = Math.max(0.2, Math.abs(flip)); ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(f, 1); ctx.beginPath(); ctx.moveTo(0, -sz); ctx.bezierCurveTo(sz * 0.9, -sz * 0.5, sz * 0.8, sz * 0.6, 0, sz); ctx.bezierCurveTo(-sz * 0.8, sz * 0.6, -sz * 0.9, -sz * 0.5, 0, -sz);
+    ctx.fillStyle = rgb(fill, al); ctx.fill(); ctx.strokeStyle = rgb(GILT, al); ctx.lineWidth = lw; ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -sz * 0.6); ctx.lineTo(0, sz * 0.75); ctx.stroke(); ctx.restore();
+  }
+  function curlDrawn(ctx, x, y, r, turns, dir, col, al, lw) { if (al <= 0.01) return; ctx.strokeStyle = rgb(col, al); ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); var n = Math.ceil(turns * 14), i, an, rr; for (i = 0; i <= n; i++) { an = dir * i / 14 * TAU - Math.PI / 2; rr = r * (1 - 0.86 * i / n); if (i) ctx.lineTo(x + rr * Math.cos(an), y + rr * Math.sin(an)); else ctx.moveTo(x + rr * Math.cos(an), y + rr * Math.sin(an)); } ctx.stroke(); } // a curl: of smoke, of breath
+  var WINFX = {
+    low: function (ctx, b, t, a, still) {
+      var i, pass, lw = Math.max(0.7, b.w * 0.008), ts = still ? 0 : st12(t), fx0 = b.x + 0.52 * b.w, fy0 = b.y + 0.567 * b.h, n1 = Math.sin(ts * 9.1) * Math.sin(ts * 3.3), n2 = Math.sin(ts * 5.2) * Math.sin(ts * 1.9);
+      glow(ctx, fx0, fy0 - b.h * 0.03, b.w * 0.24, [255, 196, 120], (0.2 + 0.08 * n1) * a);
+      var fim = root.TSGuardian && root.TSGuardian.sheet('fx-flames');
+      if (fim) fireTongue(ctx, fim, 3, fx0, fy0 + b.h * 0.004, b.h * 0.085 * (1 + 0.16 * n1), 0.1 * n2, ts, a, false, still ? 0 : b.w * 0.016); else flameDrawn(ctx, fx0, fy0, b.h * 0.064 * (1 + 0.2 * n1), b.w * 0.05, b.w * 0.032 * n2, a, lw); // the candle's flame: the painted one when it has come; it leans and lengthens a frame at a time
+      if (still) return;
+      var k = (t % 2.6) / 0.9; if (k < 1) flameDrawn(ctx, fx0 + b.w * 0.02 * Math.sin(ts * 7), fy0 - b.h * (0.062 + 0.05 * k), b.h * 0.024 * (1 - k), b.w * 0.022 * (1 - k), 0, a * (1 - k), lw * 0.8); // now and then a lick of it comes away and goes up
+      var road = [[0.53, 0.5], [0.5, 0.42], [0.47, 0.34], [0.55, 0.27], [0.52, 0.2], [0.5, 0.14]], ph = (ts * 0.11) % 1, fade = 1 - ph * ph, N = 14; // smoke: a ribbon with a curl at its head, climbing the painted smoke
+      var pos = function (s2) { var at = clamp(s2, 0, 1) * (road.length - 1), j = Math.min(road.length - 2, Math.floor(at)), f = at - j; return [b.x + (road[j][0] + (road[j + 1][0] - road[j][0]) * f) * b.w, b.y + (road[j][1] + (road[j + 1][1] - road[j][1]) * f) * b.h]; };
+      ctx.lineCap = 'round';
+      for (pass = 0; pass < 2; pass++) for (i = 0; i < N; i++) { var s0 = ph - 0.32 + 0.32 * i / N, s1 = ph - 0.32 + 0.32 * (i + 1) / N; if (s1 <= 0) continue; var p0 = pos(s0), p1 = pos(s1), wd = b.w * 0.036 * Math.sin((i + 0.5) / N * Math.PI * 0.8 + 0.3); ctx.strokeStyle = pass ? rgb([210, 210, 240], 0.9 * a * fade) : rgb([64, 62, 104], 0.85 * a * fade); ctx.lineWidth = wd + (pass ? 0 : lw * 2); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); }
+      var hp = pos(ph); curlDrawn(ctx, hp[0] + b.w * 0.04, hp[1], b.w * 0.05, 1.3, -1, [210, 210, 240], 0.9 * a * fade, lw * 1.6);
+      for (i = 0; i < 7; i++) { // pearls: each a drawn drop with a light in it; where it meets the water a small crown, and one ring
+        var per = 3.6 + 2.2 * h01(i * 3.7), p = ((t + h01(i * 7.3) * 9) % per) / per, x2 = b.x + (0.13 + 0.74 * h01(i * 1.9)) * b.w, y0 = b.y + (0.17 + 0.1 * h01(i * 4.1)) * b.h, y1 = b.y + (0.6 + 0.05 * h01(i * 2.7)) * b.h, r = b.w * 0.014;
+        if (p < 0.8) { var e = p / 0.8, y2 = y0 + (y1 - y0) * e * e, al = Math.min(1, e * 6) * a; inkFill(ctx, G.tear(x2, y2 - r * 2.6, r, y2 + r, 0), [240, 240, 255], al, [214, 190, 130], lw * 0.8); ctx.fillStyle = rgb([255, 255, 255], al); ctx.beginPath(); ctx.arc(x2 - r * 0.3, y2 - r * 0.2, r * 0.3, 0, TAU); ctx.fill(); }
+        else { var e2 = (p - 0.8) / 0.2; popDrawn(ctx, x2, y1, b.w * 0.06, e2, [236, 238, 255], a, lw * 0.8); ringDrawn(ctx, x2, y1, b.w * 0.08 * e2, b.w * 0.02 * e2, i, [226, 230, 255], 0.8 * (1 - e2) * a, lw); }
+      }
+    },
+    tired: function (ctx, b, t, a, still) {
+      var i, lw = Math.max(0.7, b.w * 0.008), ts = still ? 0 : st12(t), br = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 1.25); glow(ctx, b.x + 0.44 * b.w, b.y + 0.335 * b.h, b.w * (0.36 + 0.06 * br), [236, 226, 255], (0.1 + 0.14 * br) * a); // the moon breathes in its sleep
+      [[0.5, 0.175, 0.07], [0.63, 0.275, 0.055], [0.78, 0.33, 0.045], [0.3, 0.2, 0.04]].forEach(function (s, j) { var tw = still ? 0.6 : Math.pow(Math.max(0, Math.sin(ts * 0.9 + j * 1.9)), 2); starDrawn(ctx, b.x + s[0] * b.w, b.y + s[1] * b.h, b.w * s[2] * (0.6 + 0.9 * tw), (j % 2 ? 1 : -1) * 0.14 * Math.sin(ts * 2 + j), [255, 244, 206], (0.3 + 0.7 * tw) * a, lw * 0.8); }); // its stars, cut from pale leaf, swell and settle in turn
+      if (still) return;
+      var k = (t % 3.8) / 2.6; if (k < 1) curlDrawn(ctx, b.x + (0.57 + 0.17 * k) * b.w, b.y + (0.33 - 0.075 * k) * b.h, b.w * (0.028 + 0.034 * k), 1.4, 1, [238, 228, 250], 0.9 * Math.sin(k * Math.PI) * a, lw * 1.5); // its breath: a small curl let out, drifting up and away
+      for (i = 0; i < 5; i++) { var per = 7 + 4 * h01(i * 2.3), p = ((t + h01(i * 5.1) * 11) % per) / per; petalDrawn(ctx, b.x + (0.2 + 0.6 * h01(i * 8.7) + 0.05 * Math.sin(ts * 0.9 + i * 1.3)) * b.w, b.y + (0.45 + 0.47 * p) * b.h, b.w * 0.036, ts * 0.8 + i * 2, Math.cos(ts * 1.7 + i), [150, 34, 44], Math.sin(p * Math.PI) * a, lw * 0.8); } // petals of the poppies coming down, turning over
+    },
+    calm: function (ctx, b, t, a, still) {
+      var i, lw = Math.max(0.7, b.w * 0.008), t8 = still ? 0 : Math.floor(t * 8) / 8, cx = b.x + 0.5 * b.w, cy = b.y + 0.566 * b.h, px = b.x + 0.455 * b.w, py = b.y + 0.517 * b.h;
+      for (i = 0; i < 4; i++) { var p = still ? (i + 0.5) / 4 : (t8 * 0.12 + i / 4) % 1, e = 1 - (1 - p) * (1 - p); ringDrawn(ctx, cx, cy, b.w * (0.13 + 0.33 * e), b.w * (0.034 + 0.1 * e), i * 1.3 + p * 1.5, [232, 255, 244], 0.9 * (1 - p) * a, lw * (1.5 - 0.6 * p)); } // rings from the pearl, each three strokes of the brush, widening
+      ctx.lineCap = 'round'; for (i = 0; i < 8; i++) { var wd = b.w * (0.05 + 0.06 * Math.sin(i * 0.45 + 0.3)), al = still ? 0.4 : Math.max(0, Math.sin(t8 * 1.6 - i * 0.7)), y = b.y + (0.632 + i * 0.0205) * b.h; if (al < 0.02) continue; ctx.strokeStyle = rgb([255, 252, 236], 0.9 * al * a); ctx.lineWidth = lw * 1.8; ctx.beginPath(); ctx.moveTo(cx - wd, y); ctx.lineTo(cx + wd, y); ctx.stroke(); } // the moon's road on the water: short strokes, a tremor going down them
+      if (still) return;
+      var k = (t % 5.2) / 0.8; if (k < 1) { popDrawn(ctx, px, py, b.w * 0.22, k, [255, 255, 244], a, lw); starDrawn(ctx, px, py, b.w * 0.1 * Math.sin(k * Math.PI), 0, [255, 255, 255], a, lw * 0.7); } // now and then the pearl catches the light
+      var k2 = ((t + 2.6) % 5.2) / 1.6; if (k2 < 1) ringDrawn(ctx, cx, b.y + 0.22 * b.h, b.w * (0.17 + 0.11 * k2), b.w * (0.17 + 0.11 * k2), k2 * 2, [240, 255, 244], 0.75 * (1 - k2) * a, lw); // and the moon lets go a ring of its own
+    },
+    great: function (ctx, b, t, a, still) {
+      var i, lw = Math.max(0.7, b.w * 0.008), ts = still ? 0 : st12(t), cx = b.x + 0.5 * b.w, cy = b.y + 0.425 * b.h;
+      for (i = 0; i < 12; i++) { var an = i * TAU / 12 + TAU / 24 + ts * 0.05, wv = still ? 0.5 : 0.5 + 0.5 * Math.sin(ts * 1.6 - i * 1.05), r0 = b.w * 0.225, r1 = r0 + b.w * (0.09 + 0.2 * wv), hw = 0.085; inkFill(ctx, [cx + r0 * Math.cos(an - hw), cy + r0 * Math.sin(an - hw), cx + r1 * Math.cos(an), cy + r1 * Math.sin(an), cx + r0 * Math.cos(an + hw), cy + r0 * Math.sin(an + hw)], i % 2 ? [255, 238, 176] : [255, 206, 96], (0.5 + 0.45 * wv) * a, [255, 250, 220], lw * 0.8); } // shards of gold leaf standing out from the disc and drawing back, one after another round it
+      for (i = 0; i < 8; i++) { var sa = i * TAU / 8 + TAU / 16, tw = still ? 0.3 : Math.pow(Math.max(0, Math.sin(ts * 1.4 - i * TAU / 8)), 4); starDrawn(ctx, cx + b.w * 0.335 * Math.cos(sa), cy + b.w * 0.335 * Math.sin(sa), b.w * (0.03 + 0.07 * tw), 0, [226, 255, 160], tw * a, lw * 0.7); } // the green stones flash in turn, round the clock
+      if (still) return;
+      popDrawn(ctx, cx, cy, b.w * 0.44, (t % 3.4) / 0.9, [255, 246, 206], a, lw * 1.2); // the disc strikes, like a gong
+      for (i = 0; i < 7; i++) { var per = 5 + 3 * h01(i * 2.9), p = ((t + h01(i * 6.3) * 8) % per) / per, x = b.x + (0.16 + 0.68 * h01(i * 1.3) + 0.02 * Math.sin(ts * 1.2 + i)) * b.w, y = b.y + (0.9 - 0.62 * p) * b.h, sz = b.w * 0.016; inkFill(ctx, [x, y - sz * 1.6, x + sz, y, x, y + sz * 1.6, x - sz, y], [255, 236, 170], Math.sin(p * Math.PI) * a, [255, 252, 230], lw * 0.6); } // grains of gold going up
+    },
+    celebrating: function (ctx, b, t, a, still) {
+      var i, j, pass, lw = Math.max(0.7, b.w * 0.008), ts = still ? 0 : st12(t);
+      for (i = 0; i < 5; i++) { var tw = still ? 0.4 : Math.pow(Math.max(0, Math.sin(ts * 1.8 - i * 0.9)), 3); starDrawn(ctx, b.x + (0.3 + i * 0.1) * b.w, b.y + 0.552 * b.h, b.w * (0.025 + 0.06 * tw), 0, [255, 250, 232], tw * a, lw * 0.7); } // light running along the rim of the glass
+      if (still) return;
+      [[0.3, 0.26, [255, 226, 150]], [0.7, 0.31, [255, 150, 156]], [0.5, 0.18, [255, 246, 220]]].forEach(function (s, n) { // three places above the glass where a burst opens, each in its turn: strokes flying out, a ring of grains after them, falling a little
+        var k = ((t + n * 0.9) % 2.7) / 0.85, x = b.x + s[0] * b.w, y = b.y + s[1] * b.h; if (k >= 1) return; popDrawn(ctx, x, y, b.w * 0.2, k, s[2], a, lw * 1.3);
+        for (var q = 0; q < 8; q++) { var an = q * TAU / 8 + 0.6, r = b.w * 0.25 * (1 - (1 - k) * (1 - k)); ctx.fillStyle = rgb(s[2], (1 - k) * a); ctx.beginPath(); ctx.arc(x + r * Math.cos(an), y + r * Math.sin(an) + b.w * 0.07 * k * k, b.w * 0.013 * (1 - k * 0.5), 0, TAU); ctx.fill(); }
+      });
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (i = 0; i < 3; i++) { var x0 = b.x + (0.24 + 0.26 * i) * b.w, p = (ts * 0.15 + i * 0.37) % 1, y0 = b.y + (0.14 + 0.5 * p) * b.h, al = Math.sin(p * Math.PI) * a; // streamers: a ribbon each, coming down in bends
+        for (pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? rgb(i === 1 ? [240, 122, 132] : [255, 222, 140], al) : rgb([58, 18, 14], 0.85 * al); ctx.lineWidth = b.w * 0.022 + (pass ? 0 : lw * 1.6); ctx.beginPath(); for (j = 0; j <= 12; j++) { var s2 = j / 12, x = x0 + b.w * 0.05 * Math.sin(s2 * 7 + ts * 3 + i), y = y0 + b.h * 0.11 * s2; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); } }
+      for (i = 0; i < 6; i++) { var per = 2.6 + 1.5 * h01(i * 3.1), p2 = ((t + h01(i * 4.9) * 4) % per) / per, bx = b.x + (0.36 + 0.28 * h01(i * 7.1) + 0.012 * Math.sin(ts * 4 + i)) * b.w, by = b.y + (0.545 - 0.11 * p2) * b.h, br = b.w * (0.012 + 0.012 * h01(i * 1.3)); ctx.strokeStyle = rgb([255, 244, 214], Math.sin(p2 * Math.PI) * a); ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(bx, by, br * 0.55, -2.4, -1.2); ctx.stroke(); } // the wine sends up its beads, each with a light on its shoulder
+      for (i = 0; i < 6; i++) { var pr = 4.5 + 2 * h01(i * 6.6), p3 = ((t + h01(i * 3.9) * 7) % pr) / pr, fx2 = b.x + (0.16 + 0.68 * h01(i * 1.7) + 0.04 * Math.sin(ts * 1.1 + i)) * b.w, fy2 = b.y + (0.2 + 0.62 * p3) * b.h, fw = Math.cos(ts * 3.1 + i * 2), sz = b.w * 0.022; inkFill(ctx, [fx2, fy2 - sz * 1.5, fx2 + sz * fw, fy2, fx2, fy2 + sz * 1.5, fx2 - sz * fw, fy2], [255, 226, 150], Math.sin(p3 * Math.PI) * a, [255, 250, 226], lw * 0.6); } // flakes of gold leaf turning over as they come down
+    },
+    restless: function (ctx, b, t, a, still) {
+      var i, lw = Math.max(0.7, b.w * 0.008), ts = still ? 0 : st12(t), hx = b.x + 0.78 * b.w, hy = b.y + 0.565 * b.h, tx = b.x + 0.14 * b.w, ty = b.y + 0.2 * b.h, dx = hx - tx, dy = hy - ty, dl = Math.hypot(dx, dy), nx = -dy / dl, ny = dx / dl, back = Math.atan2(-dy, -dx);
+      glow(ctx, hx, hy, b.w * 0.3, [255, 190, 110], 0.3 * a);
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(back + Math.PI / 2); // the comet burns: tongues of drawn fire streaming back from its head along its road
+      var fim = root.TSGuardian && root.TSGuardian.sheet('fx-flames');
+      [[-0.55, 0.26], [0.55, 0.26], [-0.27, 0.4], [0.27, 0.4], [0, 0.56]].forEach(function (f, j) { var fh = b.w * f[1] * (1 + (still ? 0 : 0.24 * Math.sin(ts * 8.3 + j * 1.7))), fr = f[0] + (still ? 0 : 0.1 * Math.sin(ts * 6 + j * 2)); if (fim) fireTongue(ctx, fim, j + 1, 0, b.w * 0.03, fh, fr, ts, a, j % 2 === 1, still ? 0 : b.w * 0.03); else { ctx.save(); ctx.rotate(fr); flameDrawn(ctx, 0, b.w * 0.02, fh * 0.8, b.w * 0.062, still ? 0 : b.w * 0.03 * Math.sin(ts * 5.1 + j), a, lw); ctx.restore(); } });
+      ctx.restore();
+      starDrawn(ctx, hx, hy, b.w * 0.13, still ? 0 : ts * 1.5, [255, 246, 214], a, lw); if (still) return;
+      ctx.lineCap = 'round';
+      for (i = 0; i < 6; i++) { var off = (h01(i * 4.7) - 0.5) * b.w * 0.2, sp = 0.5 + 0.5 * h01(i * 2.9), p = (ts * sp + h01(i * 8.3)) % 1, k = p * p, x1 = tx + dx * k + nx * off * (1 - k * 0.6), y1 = ty + dy * k + ny * off * (1 - k * 0.6), ln = 0.07 + 0.1 * p; ctx.strokeStyle = rgb([255, 228, 160], 0.9 * Math.sin(p * Math.PI) * a); ctx.lineWidth = b.w * 0.012 * (0.6 + p); ctx.beginPath(); ctx.moveTo(x1 - dx * ln, y1 - dy * ln); ctx.lineTo(x1, y1); ctx.stroke(); } // strokes of speed down its tail, quickening as they near the head
+      for (i = 0; i < 9; i++) { var life = 0.8 + 0.5 * h01(i * 3.3), p2 = ((t + h01(i * 6.1) * 3) % life) / life, an = back + (h01(i * 2.9) - 0.5) * 1.6, d = b.w * (0.14 + 0.5 * h01(i * 7.7)) * p2, sx = hx + Math.cos(an) * d, sy = hy + Math.sin(an) * d, sz = b.w * 0.016 * (1 - p2 * 0.5); inkFill(ctx, [sx, sy - sz * 1.6, sx + sz, sy, sx, sy + sz * 1.6, sx - sz, sy], i % 2 ? [255, 190, 110] : [255, 240, 190], (1 - p2) * a, [255, 250, 226], lw * 0.5); } // sparks struck off it: small lozenges of leaf
+    }
+  };
+  var FIRE_CUTS = [[0, 0, 98, 512], [150, 44, 109, 468], [321, 131, 132, 381], [494, 232, 144, 280], [684, 100, 127, 412], [844, 284, 92, 228]]; // where each painted tongue of fire stands on its sheet (docs/fx/flames.webp, 936 by 512): x, y, w, h
+  function fireTongue(ctx, im, k, x, y, hh, rot, ts, a, flip, sway) { // one painted tongue, standing on (x, y), hh high, leaning by rot; moved as fire moves: laid down in bands, each carried sideways the more the higher it stands
+    var c = FIRE_CUTS[k % FIRE_CUTS.length], n = 7, sh = c[3] / n, dh = hh / n, ww = hh * c[2] / c[3], i; if (a <= 0.01 || hh < 1) return;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (flip) ctx.scale(-1, 1); ctx.globalAlpha = a;
+    for (i = 0; i < n; i++) { var v = 1 - (i + 0.5) / n, off = sway * v * v * Math.sin(ts * 5.1 + k * 1.3 - v * 3.5) + sway * 0.4 * v * Math.sin(ts * 8.7 + k * 2.9 + v * 6.1); ctx.drawImage(im, c[0], c[1] + i * sh, c[2], sh + 0.5, -ww / 2 + off, -hh + i * dh, ww, dh + 0.7); }
+    ctx.restore();
+  }
+  function paintedFire(ctx, im, b, t, a, still) { // the fire about the restless window. It FOLLOWS THE ARCH, as fire climbing a frame does: tall and upright at the point, shorter and leaning outward down the shoulders and the sides; a second rank behind, larger and dimmer. Drawn before the window, so every tongue comes out from behind the frame
+    var ts = still ? 0 : st12(t), row, i;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    for (row = 0; row < 2; row++) {
+      var n = row ? 15 : 10, list = []; for (i = 0; i < n; i++) list.push(i); list.sort(function (p, q) { return Math.abs(q / (n - 1) - 0.5) - Math.abs(p / (n - 1) - 0.5); }); // the outermost first, the middle ones over them
+      list.forEach(function (k) {
+        var u2 = k / (n - 1), P = onFrame(0.2 + 0.6 * u2), x = b.x + P[0] * b.w + (0.5 - P[0]) * b.w * 0.1, y = b.y + P[1] * b.h + b.w * 0.05, id = k * 5 + row * 3, c = FIRE_CUTS[id % FIRE_CUTS.length], prof = Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * u2)), 1.3);
+        var hh = b.w * (0.2 + 0.4 * prof) * (0.6 + 0.4 * c[3] / 512) * (row ? 1 : 1.18) * (1 + (still ? 0 : 0.13 * Math.sin(ts * 7.3 + id * 1.9)));
+        fireTongue(ctx, im, id, x, y, hh, (u2 - 0.5) * 1.5 + (still ? 0 : 0.07 * Math.sin(ts * 4.3 + id)), ts + row * 0.7, a * (row ? 1 : 0.55), k % 2 === 1, still ? 0 : b.w * 0.035);
+      });
+    }
+    if (!still) for (i = 0; i < 10; i++) { var p = (t * (0.28 + 0.2 * h01(i * 2.7)) + h01(i * 5.9)) % 1, P2 = onFrame(0.26 + 0.48 * h01(i * 1.4)), sx = b.x + P2[0] * b.w + b.w * 0.05 * Math.sin(ts * 2 + i), sy = b.y + P2[1] * b.h - p * b.w * 0.9, sz = b.w * 0.016 * (1 - p * 0.6); inkFill(ctx, [sx, sy - sz * 1.7, sx + sz, sy, sx, sy + sz * 1.7, sx - sz, sy], i % 2 ? [255, 214, 130] : [255, 246, 214], (1 - p) * a, [255, 250, 226], Math.max(0.5, b.w * 0.005)); } // lozenges of leaf going up off it
+    ctx.restore();
+  }
+  /* ---------- what stands about each painted window ----------
+     Painted once (docs/fx/*.webp: rays, clouds, poppies, the water garden, the feast), in the windows' own hand, and set ROUND the window the way a border
+     is set round a panel: a glory of rays behind the arch, clouds resting on its shoulders, flowers standing at the corners of its foot, ribbons hung from
+     its shoulders. Never laid flat across it. The painting is the painter's; only the motion is code, and it moves as drawings move: twelve steps to the second. */
+  var FXC = { // where each piece stands on its sheet: x, y, w, h; then where its foot is and where its top, as parts of its width
+    props: [[0, 0, 130, 420, 0.496, 0.492, 0.26, 0.448], [138, 0, 150, 420, 0.49, 0.497, 0.215, 0.398], [296, 0, 125, 420, 0.492, 0.496, 0.218, 0.417], [429, 0, 117, 420, 0.487, 0.496, 0.25, 0.471], [554, 0, 189, 420, 0.397, 0.495, 0.192, 0.35], [751, 0, 161, 420, 0.41, 0.503, 0.346, 0.436], [920, 0, 170, 420, 0.479, 0.497, 0.145, 0.281], [1098, 0, 109, 420, 0.491, 0.495, 0.264, 0.519], [1215, 0, 157, 420, 0.538, 0.497, 0.277, 0.493], [1380, 0, 187, 420, 0.489, 0.497, 0.267, 0.329], [1575, 0, 203, 420, 0.49, 0.498, 0.199, 0.393], [1786, 0, 140, 420, 0.489, 0.496, 0.36, 0.59]], // the thing each of the twelve houses keeps, on a rod (docs/fx/props.webp): mirror, purse, letter, lantern, mask and rose, thread, rings, lock and key, ship, crown, cups, bed. x, y, w, h; where the rod's foot is; the middle of the thing itself (x, y); its height: as parts of the piece
+    rays: [[0, 0, 61, 511, 0.492, 0.525], [69, 3, 60, 508, 0.492, 0.467], [137, 2, 69, 509, 0.486, 0.5], [214, 100, 71, 411, 0.486, 0.5], [293, 13, 61, 498, 0.492, 0.508], [362, 36, 76, 475, 0.48, 0.487]], // 0 2 4 straight and jewelled, 1 waved like a flame, 3 a dagger, 5 three together
+    clouds: [[0, 183, 231, 81, 0.413, 0.374], [239, 0, 122, 264, 0.52, 0.627], [369, 141, 65, 123, 0.438, 0.7], [442, 94, 296, 170, 0.988, 0.275], [746, 4, 152, 260, 0.503, 0.503]], // 0 lying flat, 1 a column, 2 a wisp, 3 wide with a tail to its right, 4 one that rains pearls
+    poppies: [[0, 0, 182, 510, 0.569, 0.673], [190, 42, 143, 468, 0.332, 0.381], [341, 2, 80, 508, 0.45, 0.5], [429, 127, 121, 383, 0.26, 0.754], [558, 380, 166, 130, 0.368, 0.56], [732, 397, 115, 113, 0.122, 0.379]], // 0 in flower, head to the left; 1 nodding, head to the right; 2 3 seed-heads; 4 5 petals
+    water: [[0, 0, 169, 512, 0.278, 0.778], [177, 40, 91, 472, 0.099, 0.824], [276, 142, 55, 370, 0.355, 0.564], [339, 385, 194, 127, 0.631, 0.433], [541, 378, 225, 134, 0.431, 0.518], [774, 277, 87, 235, 0.498, 0.448]], // 0 a reed, plume to the right; 1 a cattail; 2 a lotus in bud; 3 a lotus open; 4 a leaf with a pearl on it; 5 a tuft
+    feast: [[0, 119, 216, 293, 0.5, 0.5], [224, 148, 177, 264, 0.503, 0.506], [409, 268, 115, 144, 0.5, 0.5], [532, 0, 83, 412, 0.494, 0.639], [623, 24, 86, 388, 0.471, 0.628], [717, 156, 120, 256, 0.408, 0.508]] // 0 1 2 bursts: gold, red, a small pale one; 3 4 ribbons, gold and red; 5 a sprig of pomegranates
+  };
+  // One painted piece, moved by hand: laid down in bands across its height, each band carried sideways the more the farther it is from where the piece is held.
+  // o: x, y where it is held; h its height on the screen; rot; a; flip; sway: how far its free end is carried; ts: the stepped clock; seed; rate; curl: how the
+  // bend lags along its length; hang: held by its top (a ribbon) and not by its foot; mid: held by its middle (a cloud, a burst): then it only boils a little.
+  function piece(ctx, im, c, o) {
+    var hh = o.h, a = o.a; if (!(a > 0.01) || hh < 1) return;
+    var sw = o.sway || 0, n = sw ? Math.max(6, Math.min(44, Math.round(hh / 5))) : 1, sh = c[3] / n, dh = hh / n, ww = hh * c[2] / c[3], ax = (o.mid ? 0.5 : o.hang ? c[5] : c[4]) * ww, y0 = o.mid ? -hh / 2 : o.hang ? 0 : -hh,
+      rate = o.rate || 1, lag = o.curl === undefined ? 2.2 : o.curl, sd = o.seed || 0, i, v, off;
+    ctx.save(); ctx.translate(o.x, o.y); if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1); ctx.globalAlpha = Math.min(1, a);
+    for (i = 0; i < n; i++) {
+      v = o.mid ? 1 : o.hang ? (i + 0.5) / n : 1 - (i + 0.5) / n;
+      off = !sw ? 0 : o.mid ? sw * Math.sin(o.ts * rate + sd + i / n * lag) : sw * v * v * Math.sin(o.ts * rate + sd - v * lag) + sw * 0.22 * v * Math.sin(o.ts * rate * 2.3 + sd * 1.7 + v * 4.1);
+      ctx.drawImage(im, c[0], c[1] + i * sh, c[2], sh + (n > 1 ? 0.5 : 0), -ax + off, y0 + i * dh, ww, dh + (n > 1 ? 0.6 : 0));
+    }
+    ctx.restore();
+  }
+  function framePt(b, s) { // a place on the window's frame, and which way is out from it there
+    var P = onFrame(s), Q = onFrame(Math.min(1, s + 0.012)), R = onFrame(Math.max(0, s - 0.012)), tx = (Q[0] - R[0]) * b.w, ty = (Q[1] - R[1]) * b.h, l = Math.hypot(tx, ty) || 1; return { x: b.x + P[0] * b.w, y: b.y + P[1] * b.h, nx: ty / l, ny: -tx / l };
+  }
+  function lozenge(ctx, x, y, sz, turn, fill, al, lw) { inkFill(ctx, [x, y - sz * 1.6, x + sz * turn, y, x, y + sz * 1.6, x - sz * turn, y], fill, al, [255, 250, 226], lw); } // a flake of leaf, seen more or less edge-on as it turns
+  var AROUND = {
+    // A good day: a glory. Rays stand out from behind the whole frame, long ones and between them short ones, the longest over the point; a swell runs round them, and a light runs round their tips.
+    great: { sheets: ['fx-rays'], back: function (ctx, S, b, t, a, still) {
+      var im = S['fx-rays'], C = FXC.rays, ts = still ? 0 : st12(t), n = 27, mid = (n - 1) / 2, k, pass, lw = Math.max(0.5, b.w * 0.006);
+      glow(ctx, b.x + b.w / 2, b.y + b.h * 0.34, b.w * 1.35, [255, 206, 120], (0.2 + (still ? 0 : 0.06 * Math.sin(ts * 1.3))) * a);
+      for (pass = 0; pass < 2; pass++) for (k = 0; k < n; k++) {
+        var long = (k - mid) % 2 === 0; if (long !== (pass === 1)) continue; // the short ones first, the long ones over them
+        var u2 = k / (n - 1), F = framePt(b, 0.13 + 0.74 * u2), prof = 0.34 + 0.66 * Math.pow(Math.sin(Math.PI * u2), 1.15), wave = still ? 0.5 : 0.5 + 0.5 * Math.sin(ts * 2.4 - k * 0.55),
+          wavy = !long && (k - mid + 1) % 4 === 0, c = long ? C[[0, 2, 4][Math.abs(k - mid) / 2 % 3]] : C[wavy ? 1 : Math.abs(k - mid) % 8 === 3 ? 5 : 3],
+          len = b.w * (long ? 0.78 : wavy ? 0.54 : 0.42) * prof * (0.84 + 0.16 * wave), fx0 = F.x - F.nx * b.w * 0.07, fy0 = F.y - F.ny * b.w * 0.07;
+        piece(ctx, im, c, { x: fx0, y: fy0, h: len, rot: Math.atan2(F.nx, -F.ny), a: a, sway: wavy && !still ? b.w * 0.016 : 0, ts: ts, seed: k, rate: 7, curl: 5 });
+        if (long && !still && wave > 0.84) starDrawn(ctx, fx0 + F.nx * len, fy0 + F.ny * len, b.w * 0.075 * (wave - 0.84) / 0.16, 0, [255, 250, 226], a, lw);
+      }
+    } },
+    // A low day: weather. A column of cloud stands behind each side; clouds rest on the shoulders of the arch, one of them raining pearls; pearls come down outside the glass; mist lies across the foot.
+    low: { sheets: ['fx-clouds'], back: function (ctx, S, b, t, a, still) {
+      var im = S['fx-clouds'], C = FXC.clouds, ts = still ? 0 : st12(t), dr = function (sd, amp) { return still ? 0 : b.w * amp * Math.sin(ts * 0.33 + sd); };
+      piece(ctx, im, C[1], { x: b.x - b.w * 0.1 + dr(1, 0.03), y: b.y + b.h * 0.47, h: b.h * 0.4, a: a * 0.9, mid: 1, sway: still ? 0 : b.w * 0.012, ts: ts, seed: 1, rate: 1.1, curl: 5 });
+      piece(ctx, im, C[1], { x: b.x + b.w * 1.12 + dr(2.6, 0.03), y: b.y + b.h * 0.6, h: b.h * 0.34, a: a * 0.8, mid: 1, flip: 1, sway: still ? 0 : b.w * 0.012, ts: ts, seed: 4, rate: 0.9, curl: 5 });
+    }, front: function (ctx, S, b, t, a, still) {
+      var im = S['fx-clouds'], C = FXC.clouds, ts = still ? 0 : st12(t), i, lw = Math.max(0.6, b.w * 0.007), dr = function (sd, amp) { return still ? 0 : b.w * amp * Math.sin(ts * 0.42 + sd); }, bob = function (sd) { return still ? 0 : b.h * 0.004 * Math.sin(ts * 0.9 + sd); };
+      if (!still) for (i = 0; i < 12; i++) { // pearls of rain, outside the glass on either hand: each a drawn drop with a light in it; where it lands, a small crown and one ring
+        var left = i % 2 === 0, per = 2.6 + 1.8 * h01(i * 3.7), p = ((t + h01(i * 7.3) * 9) % per) / per, x = left ? b.x - b.w * (0.06 + 0.42 * h01(i * 1.9)) : b.x + b.w * (1.06 + 0.42 * h01(i * 2.3)), y0 = b.y + b.h * (0.2 + 0.1 * h01(i * 4.1)), y1 = b.y + b.h * (0.985 + 0.03 * h01(i * 2.7)), r = b.w * 0.016;
+        if (p < 0.82) { var e = p / 0.82, y = y0 + (y1 - y0) * e * e, al = Math.min(1, e * 7) * a; inkFill(ctx, G.tear(x, y - r * 2.6, r, y + r, 0), [240, 240, 255], al, [214, 190, 130], lw * 0.8); ctx.fillStyle = rgb([255, 255, 255], al); ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.2, r * 0.3, 0, TAU); ctx.fill(); }
+        else { var e2 = (p - 0.82) / 0.18; popDrawn(ctx, x, y1, b.w * 0.07, e2, [236, 238, 255], a, lw * 0.8); ringDrawn(ctx, x, y1, b.w * 0.1 * e2, b.w * 0.024 * e2, i, [226, 230, 255], 0.8 * (1 - e2) * a, lw); }
+      }
+      piece(ctx, im, C[0], { x: b.x + b.w * 0.06 + dr(0.4, 0.035), y: b.y + b.h * 0.972 + bob(1), h: b.w * 0.36, a: a, mid: 1, sway: still ? 0 : b.w * 0.008, ts: ts, seed: 2, rate: 1.3, curl: 4 }); // mist across the foot
+      piece(ctx, im, C[0], { x: b.x + b.w * 0.98 + dr(2.2, 0.035), y: b.y + b.h * 0.982 + bob(2), h: b.w * 0.3, a: a * 0.95, mid: 1, flip: 1, sway: still ? 0 : b.w * 0.008, ts: ts, seed: 5, rate: 1.1, curl: 4 });
+      piece(ctx, im, C[3], { x: b.x + b.w * 0.02 + dr(1.3, 0.03), y: b.y + b.h * 0.17 + bob(3), h: b.w * 0.56, a: a, mid: 1, flip: 1, sway: still ? 0 : b.w * 0.009, ts: ts, seed: 7, rate: 1.2, curl: 5 }); // on the left shoulder, its tail blowing away from the glass
+      piece(ctx, im, C[4], { x: b.x + b.w * 1.0 + dr(3.1, 0.03), y: b.y + b.h * 0.215 + bob(4), h: b.w * 0.98, a: a, mid: 1, sway: still ? 0 : b.w * 0.007, ts: ts, seed: 9, rate: 1.4, curl: 3 }); // on the right shoulder, the one that rains pearls: they hang down the side of the frame
+      if (!still) { var k = (t % 4.6) / 3.2; if (k < 1) piece(ctx, im, C[2], { x: b.x + b.w * (0.5 + 0.1 * Math.sin(ts * 0.7)), y: b.y - b.w * (0.1 + 0.34 * k), h: b.w * (0.3 + 0.12 * k), a: a * Math.sin(k * Math.PI) * 0.9, mid: 1, sway: b.w * 0.012, ts: ts, seed: 3, rate: 2, curl: 5 }); } // a wisp leaves the point of the arch now and then
+    } },
+    // A tired day: poppies. Seed-heads stand behind the foot, a poppy in flower at each corner nodding outward, a cloud lying low; petals come down, turning; small stars about the point, swelling and settling in turn.
+    tired: { sheets: ['fx-poppies', 'fx-clouds'], back: function (ctx, S, b, t, a, still) {
+      var im = S['fx-poppies'], C = FXC.poppies, ts = still ? 0 : st12(t), sw = still ? 0 : b.w * 0.045, lw = Math.max(0.5, b.w * 0.007);
+      [[0.2, 0.06, 0.1], [0.33, 0.045, 1.7], [0.5, 0.075, 3.1], [0.66, 0.05, 4.4], [0.8, 0.06, 5.9]].forEach(function (s, j) { var F = framePt(b, s[0]), tw = still ? 0.6 : Math.pow(Math.max(0, Math.sin(ts * 0.8 + s[2])), 2), d = b.w * (0.16 + 0.05 * (j % 2)); starDrawn(ctx, F.x + F.nx * d, F.y + F.ny * d, b.w * s[1] * (0.6 + 0.9 * tw), 0.12 * Math.sin(ts * 2 + j), [255, 244, 206], (0.3 + 0.7 * tw) * a, lw); });
+      piece(ctx, S['fx-clouds'], FXC.clouds[0], { x: b.x + b.w * 0.5 + (still ? 0 : b.w * 0.05 * Math.sin(ts * 0.3)), y: b.y + b.h * 0.965, h: b.w * 0.62, a: a * 0.85, mid: 1, sway: still ? 0 : b.w * 0.008, ts: ts, seed: 2, rate: 1, curl: 4 });
+      piece(ctx, im, C[2], { x: b.x + b.w * 0.0, y: b.y + b.h * 1.0, h: b.h * 0.5, rot: -0.13, a: a, sway: sw, ts: ts, seed: 1.2, rate: 1.0 });
+      piece(ctx, im, C[3], { x: b.x + b.w * 1.0, y: b.y + b.h * 1.0, h: b.h * 0.4, rot: 0.16, a: a, flip: 0, sway: sw, ts: ts, seed: 3.4, rate: 1.2 });
+    }, front: function (ctx, S, b, t, a, still) {
+      var im = S['fx-poppies'], C = FXC.poppies, ts = still ? 0 : st12(t), sw = still ? 0 : b.w * 0.05, i;
+      piece(ctx, im, C[0], { x: b.x - b.w * 0.06, y: b.y + b.h * 1.03, h: b.h * 0.6, rot: -0.07, a: a, sway: sw, ts: ts, seed: 0.3, rate: 0.9 }); // in flower, at the left corner, its head hanging out and away
+      piece(ctx, im, C[1], { x: b.x + b.w * 1.08, y: b.y + b.h * 1.03, h: b.h * 0.5, rot: 0.06, a: a, sway: sw, ts: ts, seed: 2.2, rate: 1.05 }); // nodding, at the right
+      if (!still) for (i = 0; i < 6; i++) { // petals let go: each comes down past the glass, turning over as it comes
+        var left = i % 2 === 0, per = 6 + 3.5 * h01(i * 2.3), p = ((t + h01(i * 5.1) * 11) % per) / per, x = left ? b.x - b.w * (0.5 - 0.42 * h01(i * 8.7)) : b.x + b.w * (1.08 + 0.42 * h01(i * 6.1)), y = b.y + b.h * (left ? 0.44 : 0.56) + b.h * (left ? 0.56 : 0.44) * p, turn = Math.cos(ts * 1.6 + i * 2.1);
+        ctx.save(); ctx.translate(x + b.w * 0.07 * Math.sin(ts * 0.9 + i * 1.3), y); ctx.rotate(ts * 0.7 + i * 2); ctx.scale(Math.max(0.25, Math.abs(turn)) * (turn < 0 ? -1 : 1), 1); piece(ctx, im, C[4 + i % 2], { x: 0, y: 0, h: b.w * (0.15 + 0.05 * h01(i * 3.3)), a: a * Math.sin(p * Math.PI), mid: 1 }); ctx.restore();
+      }
+    } },
+    // A calm day: still water. Reeds and cattails stand behind either side, leaning out; a lotus open at one corner of the foot, a leaf with its pearl and a bud at the other; rings go out on the water under them; small lights wander among the reeds.
+    calm: { sheets: ['fx-water'], back: function (ctx, S, b, t, a, still) {
+      var im = S['fx-water'], C = FXC.water, ts = still ? 0 : st12(t), sw = still ? 0 : b.w * 0.05;
+      piece(ctx, im, C[0], { x: b.x + b.w * 0.02, y: b.y + b.h * 1.0, h: b.h * 0.66, rot: -0.05, a: a, flip: 1, sway: sw, ts: ts, seed: 0.5, rate: 0.8, curl: 1.8 });
+      piece(ctx, im, C[1], { x: b.x - b.w * 0.02, y: b.y + b.h * 1.0, h: b.h * 0.44, rot: -0.16, a: a, flip: 1, sway: sw * 0.7, ts: ts, seed: 1.9, rate: 0.9, curl: 1.6 });
+      piece(ctx, im, C[0], { x: b.x + b.w * 0.98, y: b.y + b.h * 1.0, h: b.h * 0.56, rot: 0.07, a: a, sway: sw, ts: ts, seed: 3.2, rate: 0.75, curl: 1.8 });
+      piece(ctx, im, C[1], { x: b.x + b.w * 1.03, y: b.y + b.h * 1.0, h: b.h * 0.5, rot: 0.12, a: a, sway: sw * 0.7, ts: ts, seed: 4.4, rate: 0.85, curl: 1.6 });
+    }, front: function (ctx, S, b, t, a, still) {
+      var im = S['fx-water'], C = FXC.water, ts = still ? 0 : st12(t), t8 = still ? 0 : Math.floor(t * 8) / 8, i, lw = Math.max(0.6, b.w * 0.008), yf = b.y + b.h * 1.0, lx = b.x + b.w * 0.02, px = b.x + b.w * 1.0;
+      [[lx, 0.2], [px, 0.62]].forEach(function (q, j) { for (i = 0; i < 3; i++) { var p = still ? (i + 0.5) / 3 : (t8 * 0.11 + i / 3 + q[1]) % 1, e = 1 - (1 - p) * (1 - p); ringDrawn(ctx, q[0], yf + b.w * 0.03, b.w * (0.3 + 0.42 * e), b.w * (0.06 + 0.085 * e), i * 1.3 + j + p * 1.5, [232, 255, 244], 0.8 * (1 - p) * a, lw * (1.4 - 0.6 * p)); } }); // rings on the water, each three strokes of the brush, widening from where the flower and the leaf sit
+      piece(ctx, im, C[5], { x: b.x - b.w * 0.36, y: yf + b.w * 0.07, h: b.h * 0.2, a: a, sway: still ? 0 : b.w * 0.03, ts: ts, seed: 6, rate: 1.1 });
+      piece(ctx, im, C[2], { x: b.x + b.w * 1.3, y: yf + b.w * 0.09, h: b.h * 0.3, rot: 0.08, a: a, sway: still ? 0 : b.w * 0.035, ts: ts, seed: 2.7, rate: 0.9, curl: 1.6 });
+      piece(ctx, im, C[4], { x: px + (still ? 0 : b.w * 0.008 * Math.sin(ts * 0.8)), y: yf + b.w * 0.02 + (still ? 0 : b.w * 0.006 * Math.sin(ts * 1.1)), h: b.w * 0.42, a: a, mid: 1 });
+      piece(ctx, im, C[3], { x: lx + (still ? 0 : b.w * 0.008 * Math.sin(ts * 0.7 + 2)), y: yf + (still ? 0 : b.w * 0.007 * Math.sin(ts * 1.0 + 1)), h: b.w * 0.44, a: a, mid: 1 });
+      if (!still) for (i = 0; i < 6; i++) { // small lights among the reeds: each wanders, shows, and goes out
+        var left = i % 2 === 0, per = 4.2 + 2.4 * h01(i * 3.1), p2 = ((t + h01(i * 4.7) * 7) % per) / per, fx2 = (left ? b.x - b.w * 0.3 : b.x + b.w * 1.3) + b.w * 0.22 * Math.sin(ts * 0.5 + i * 2.1), fy2 = b.y + b.h * (0.46 + 0.36 * h01(i * 2.9)) + b.w * 0.1 * Math.sin(ts * 0.8 + i), al = Math.pow(Math.sin(p2 * Math.PI), 2) * a;
+        glow(ctx, fx2, fy2, b.w * 0.12, [214, 255, 170], 0.5 * al); starDrawn(ctx, fx2, fy2, b.w * 0.032, 0, [240, 255, 214], al, lw * 0.6);
+      }
+    } },
+    // A day to celebrate: a feast. Bursts open behind the arch, one after another round it, each too large and too bright at first; ribbons hang from its shoulders and its sides and will not hang still; a sprig of pomegranates at either corner; leaf comes down.
+    celebrating: { sheets: ['fx-feast'], back: function (ctx, S, b, t, a, still) {
+      var im = S['fx-feast'], C = FXC.feast, ts = still ? 0 : st12(t);
+      [[-0.5, 0.36, 0], [0.0, -0.16, 1], [0.5, -0.34, 2], [1.0, -0.1, 0], [1.5, 0.36, 1], [-0.34, -0.2, 2], [1.36, -0.24, 2]].forEach(function (s, j) { // seven places in the open sky over the arch and above the windows beside it; each bursts in its turn
+        var x = b.x + b.w * s[0], y = b.y + b.w * s[1], big = b.w * (s[2] === 2 ? 0.42 : s[2] ? 0.76 : 0.88), k = still ? 0.4 : ((t + j * 0.47 + h01(j * 3.3) * 0.3) % 3.29) / 1.7; if (k >= 1 || (still && (j < 1 || j > 3))) return; // held still, three of them stand open
+        var grow = k < 0.1 ? 0.3 + 0.9 * k / 0.1 : 1.2 - 0.2 * easeOut((k - 0.1) / 0.3), al = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+        if (!still && k < 0.16) glow(ctx, x, y, big * 0.9, [255, 236, 190], 0.5 * (1 - k / 0.16) * a);
+        piece(ctx, im, C[s[2]], { x: x, y: y + (still ? 0 : b.w * 0.05 * k * k), h: big * grow, rot: (j % 2 ? 1 : -1) * 0.25 * Math.floor(k * 6) / 6, a: a * al, mid: 1 });
+      });
+    }, front: function (ctx, S, b, t, a, still) {
+      var im = S['fx-feast'], C = FXC.feast, ts = still ? 0 : st12(t), i, lw = Math.max(0.5, b.w * 0.006);
+      [[0.31, 3, 0.4, 0.3], [0.69, 4, 0.4, 2.1]].forEach(function (r) { var F = framePt(b, r[0]); piece(ctx, im, C[r[1]], { x: F.x + (r[0] < 0.5 ? -1 : 1) * b.w * 0.2, y: F.y + b.w * 0.02, h: b.h * r[2], a: a, hang: 1, flip: r[0] > 0.5, sway: still ? 0 : b.w * 0.06, ts: ts, seed: r[3], rate: 2.3, curl: 3.2 }); }); // ribbons: hung by the top, the free end let go
+      piece(ctx, im, C[5], { x: b.x - b.w * 0.02, y: b.y + b.h * 1.02, h: b.h * 0.26, rot: -0.5, a: a, flip: 1, sway: still ? 0 : b.w * 0.025, ts: ts, seed: 1, rate: 1.3 });
+      piece(ctx, im, C[5], { x: b.x + b.w * 1.02, y: b.y + b.h * 1.02, h: b.h * 0.26, rot: 0.5, a: a, sway: still ? 0 : b.w * 0.025, ts: ts, seed: 4, rate: 1.2 });
+      if (!still) for (i = 0; i < 10; i++) { var left = i % 2 === 0, per = 3.6 + 2 * h01(i * 6.6), p = ((t + h01(i * 3.9) * 7) % per) / per, x = (left ? b.x - b.w * (0.08 + 0.45 * h01(i * 1.7)) : b.x + b.w * (1.08 + 0.45 * h01(i * 2.9))) + b.w * 0.04 * Math.sin(ts * 1.1 + i), y = b.y + b.h * (0.08 + 0.9 * p); lozenge(ctx, x, y, b.w * 0.024, Math.cos(ts * 3.1 + i * 2), i % 3 ? [255, 226, 150] : [240, 122, 132], Math.sin(p * Math.PI) * a, lw); } // flakes of leaf turning over as they come down on either hand
+    } }
+  };
+  function around(ctx, key, b, t, a, still, front) { // what stands about a window: behind it (front: false) or before it. Says whether this window has its painted pieces yet
+    var A = AROUND[key], T = root.TSGuardian, S = {}, i; if (!A || !T) return false;
+    for (i = 0; i < A.sheets.length; i++) { S[A.sheets[i]] = T.sheet(A.sheets[i]); if (!S[A.sheets[i]]) return false; }
+    var fn = A[front ? 'front' : 'back']; if (fn && a > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.lineCap = 'round'; fn(ctx, S, b, t, a, still); ctx.restore(); }
+    return true;
+  }
+  function winFx(ctx, key, b, t, a, still) {
+    if (a <= 0.02 || !WINFX[key]) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.lineCap = 'round';
+    if (!still) { var n = Math.floor(t / 0.85), k = t / 0.85 - n, p = onFrame(h01(n * 3.17 + 1)), e = Math.sin(k * Math.PI); spark(ctx, b.x + p[0] * b.w, b.y + p[1] * b.h, b.w * 0.09 * e, [255, 244, 214], 0.9 * e * a, 0); } // a pearl on the frame catches the light: one at a time, never the same one twice running
+    archClip(ctx, b); if (!still) sheen(ctx, b, t, a); ctx.globalCompositeOperation = 'source-over'; WINFX[key](ctx, b, t, a, still); ctx.restore(); // what is in the window is drawn on it, as the window is drawn
+  }
   function moodLayout(L, m) {
     var u = L.u, gap = 110 * u, cy = L.h * 0.43, list = [];
     for (var i = 0; i < m.list.length; i++) { var d = i - m.pos, f = lerp(1.62, 0.94, Math.min(1, Math.abs(d))), w = G.CAP.w * u * f, h = G.CAP.h * u * f; list.push({ x: L.cx + d * gap - w / 2, y: cy - h / 2 + (1 - Math.min(1, Math.abs(d))) * -6 * u, w: w, h: h, d: d, on: 1 - Math.min(1, Math.abs(d)) }); }
@@ -772,13 +1031,31 @@
     ctx.save(); ctx.globalAlpha = m.a;
     ctx.fillStyle = rgb(mix(INK, G.ramp(G.MOOD[m.list[near].key].ramp, 0), 0.42)); ctx.fillRect(0, 0, L.w, L.h); // nothing of the page shows through: the words under it would read as ghosts
     var mv = ctx.createRadialGradient(L.cx, M.cy, 40 * u, L.cx, M.cy, Math.max(L.w, L.h) * 0.75); mv.addColorStop(0, rgb(G.ramp(G.MOOD[m.list[near].key].ramp, 0.3), 0.3)); mv.addColorStop(1, 'rgba(0,0,0,0.5)'); ctx.fillStyle = mv; ctx.fillRect(0, 0, L.w, L.h);
-    if (m.titleZ) txt(ctx, m.titleZ, L.cx, M.cy - 196 * u, { font: '600 ' + 21 * u + 'px ' + SERIF, color: rgb(IVORY), sp: 1 * u });
-    if (m.titleE) txt(ctx, m.titleE, L.cx, M.cy - (m.titleZ ? 172 : 190) * u, { font: 'italic 500 ' + (m.titleZ ? 16 : 22) * u + 'px ' + SERIF, color: rgb(IVORY, m.titleZ ? 0.8 : 1) });
+    var lift = root.TSGuardian && root.TSGuardian.sheet('win-' + m.list[near].key) ? 30 * u : 0; // the painted windows hang longer and one of them burns: the question stands higher
+    if (m.titleZ) txt(ctx, m.titleZ, L.cx, M.cy - 196 * u - lift, { font: '600 ' + 21 * u + 'px ' + SERIF, color: rgb(IVORY), sp: 1 * u });
+    if (m.titleE) txt(ctx, m.titleE, L.cx, M.cy - (m.titleZ ? 172 : 190) * u - lift, { font: 'italic 500 ' + (m.titleZ ? 16 : 22) * u + 'px ' + SERIF, color: rgb(IVORY, m.titleZ ? 0.8 : 1) });
     var order = M.list.map(function (c, j) { return j; }).sort(function (a, b) { return M.list[a].on - M.list[b].on; });
+    order.forEach(function (j) { // first, what stands BEHIND each painted window: laid down before any window, so that a glory of rays or a column of cloud goes behind the windows beside it and not across them
+      var c = M.list[j], key = m.list[j].key, pic = root.TSGuardian && root.TSGuardian.sheet('win-' + key); if (!pic || c.x > L.w + 20 || c.x + c.w < -20) return;
+      var ph = c.h * 1.4, pw = ph * pic.width / pic.height; c.painted = around(ctx, key, { x: c.x + c.w / 2 - pw / 2, y: c.y + c.h / 2 - ph / 2, w: pw, h: ph }, st.t, c.on * c.on * m.a, !!st.reduced, false);
+    });
+    ctx.globalAlpha = m.a;
     order.forEach(function (j) {
       var c = M.list[j], key = m.list[j].key, win = G.capsule(key), e = { ground: win.ramp, accent: win.ramp, counter: win.counter, light: lerp(0.34, 1, c.on) };
       if (c.x > L.w + 20 || c.x + c.w < -20) return;
-      var ef = MOOD_FX[key];
+      var ef = MOOD_FX[key], pic = root.TSGuardian && root.TSGuardian.sheet('win-' + key);
+      if (pic) { // the window as it is painted: set by its height, hung on the same thread, brighter as it comes to the middle, and alive with what is in it
+        var ph = c.h * 1.4, pw = ph * pic.width / pic.height, shv = key === 'restless' && !st.reduced && c.on > 0.6 ? (function (q) { return q < 0.32 ? Math.sin(st.t * 74) * 1.3 * u * Math.sin(q / 0.32 * Math.PI) : 0; })(st.t % 2.9) : 0, bx = { x: c.x + c.w / 2 - pw / 2 + shv, y: c.y + c.h / 2 - ph / 2, w: pw, h: ph }; // the comet's window cannot hang still
+        var fire = ef[0] === 'flames' ? root.TSGuardian.sheet('fx-flames') : null;
+        if (fire) paintedFire(ctx, fire, bx, st.t, c.on * c.on * m.a, !!st.reduced); else if (!c.painted) fx(ctx, ef[0], bx, st.t, c.on * c.on * m.a * (ef[0] === 'flames' ? 1 : 0.6), ef[1]); // what goes on about the window, a little quieter now that the window has a life of its own; the fire over the restless one is painted, and until its painting has come, drawn
+        ctx.globalAlpha = m.a * 0.5; ctx.drawImage(shadowSprite(), bx.x - bx.w * 0.3, bx.y - bx.h * 0.1 + 8 * u, bx.w * 1.6, bx.h * 1.25); ctx.globalAlpha = m.a;
+        ctx.strokeStyle = rgb(GILT, 0.7); ctx.lineWidth = 0.8 * u; ctx.beginPath(); ctx.moveTo(bx.x + bx.w / 2, 0); ctx.lineTo(bx.x + bx.w / 2, bx.y + 4 * u); ctx.stroke();
+        for (var b2 = bx.y - 12 * u; b2 > 0; b2 -= 22 * u) { ctx.fillStyle = rgb(GILT, 0.85); ctx.beginPath(); ctx.arc(bx.x + bx.w / 2, b2, 1.5 * u, 0, TAU); ctx.fill(); }
+        ctx.globalAlpha = m.a * lerp(0.4, 1, c.on); ctx.drawImage(pic, bx.x, bx.y, bx.w, bx.h); ctx.globalAlpha = m.a;
+        winFx(ctx, key, bx, st.t, c.on * c.on * m.a, !!st.reduced);
+        around(ctx, key, bx, st.t, c.on * c.on * m.a, !!st.reduced, true); ctx.globalAlpha = m.a; // and what stands before it: flowers at its foot, clouds on its shoulders, ribbons
+        return;
+      }
       fx(ctx, ef[0], c, st.t, c.on * c.on * m.a, ef[1]);
       var bm = G.bake(win, e, k, 'mood|' + key + '|' + k + '|' + Math.round(e.light * 12));
       ctx.globalAlpha = m.a * 0.5; ctx.drawImage(shadowSprite(), c.x - c.w * 0.3, c.y - c.h * 0.1875 + 8 * u, c.w * 1.6, c.h * 1.375); ctx.globalAlpha = m.a;
@@ -786,7 +1063,8 @@
       for (var by = c.y - 14 * u; by > 0; by -= 22 * u) { ctx.fillStyle = rgb(GILT, 0.85); ctx.beginPath(); ctx.arc(c.x + c.w / 2, by, 1.5 * u, 0, TAU); ctx.fill(); }
       ctx.drawImage(bm, c.x, c.y, c.w, c.h);
     });
-    var cur = m.list[near], on = 1 - Math.min(1, Math.abs(near - m.pos) * 2), ly = M.cy + 158 * u;
+    if (st.moodBead) { var cw = M.list[near]; beadFloat(ctx, L, st, L.cx + (root.TSGuardian && root.TSGuardian.sheet('win-' + m.list[near].key) ? 46 * u : cw.w * 0.5 - 3 * u), cw.y + 5 * u, m.a, M.cy - (m.titleZ && m.titleE ? 149 : 160) * u); ctx.globalAlpha = m.a; }
+    var cur = m.list[near], on = 1 - Math.min(1, Math.abs(near - m.pos) * 2), ly = M.cy + (root.TSGuardian && root.TSGuardian.sheet('win-' + cur.key) ? 174 : 158) * u; // the painted windows hang longer
     ctx.globalAlpha = m.a * on;
     if (cur.zh) txt(ctx, cur.zh, L.cx, ly, { font: '600 ' + 24 * u + 'px ' + SERIF, color: rgb(IVORY), sp: 2 * u });
     if (cur.en) txt(ctx, cur.en, L.cx, ly + (cur.zh ? 23 : 4) * u, { font: 'italic 500 ' + (cur.zh ? 17 : 24) * u + 'px ' + SERIF, color: rgb(IVORY, cur.zh ? 0.8 : 1) });
@@ -842,6 +1120,7 @@
   function prepare(st, i) { var f = faceOf(st, i, true), kind = i === 0 ? 'chart' : 'pic'; if (f) { sheenOf(kind, 0.5, st); sparksOf(kind, st); } return !!f; } // cut one face, and find its gold, ahead of the moment it is turned
   function render(ctx, w, h, st) {
     var L = layout(w, h, st.capUnits), sk = sky(st.sky, st.geo), i, peek = st.peek || 0;
+    LIGHT = STEMLIGHT[st.dm >= 0 && st.dm < 10 ? st.dm : 1]; FLY = LIGHT.col; // the bead's light is the day master's own
     L.sk = sk; st.sunLon = sk.sunLon; st.moonLon = sk.moonLon; st.moonShow = sk.moonLon - 300 * (1 - (st.travel === undefined ? 1 : st.travel)); // the Moon comes round the ring to its place
     room(ctx, L, st);
     if (!P.isReady() || (st.boot !== undefined && st.boot < 3)) { // the first frames: the room and its name at once; a face is cut on each before anything moves
@@ -862,8 +1141,9 @@
       }
       if (i === 0) leafFall(ctx, L, sl, st);
     });
+    if (st.bead && !st.share) { if (!niche(ctx, L, st, lightUp)) ghostOut(ctx, L, st, lightUp); beadWords(ctx, L, st, lightUp); } // the one who speaks stands in the door in the middle of the wheel; until the door has come, she is thrown from the bead as before
     motes(ctx, L, st, 1 - 0.5 * peek);
-    header(ctx, L, st);
+    var hush = st.bead ? beadReading(st) : 0; if (hush > 0.01) { ctx.save(); ctx.globalAlpha = 1 - 0.94 * hush; header(ctx, L, st); ctx.restore(); } else header(ctx, L, st); // the bead's reading is set where the name and the date are: they give way to it
     pager(ctx, L, st, st.share ? 0 : 1 - peek); // a saved picture carries no controls
     caption(ctx, L, st, (1 - peek) * (1 - clamp(Math.abs(st.pos - Math.round(st.pos)) * 2.6, 0, 1)) * (st.reduced ? 1 : smooth(0.9, 1.6, intro)) * (st.capA === undefined ? 1 : st.capA));
     luminary(ctx, L, st, sk, peek);
@@ -871,8 +1151,460 @@
     grabber(ctx, L, st, sk, st.share || (st.mood && st.mood.a > 0.5) ? 0 : 1);
     L.mood = moodScreen(ctx, L, st);
     ceremony(ctx, L, st);
+    duty(ctx, L, st);
     return L;
   }
+  /* ---------- the door in the middle of the wheel ----------
+     When the bead is taken hold of, a door stands in the middle of the wheel (painted once: docs/fx/door-*.webp), its seam fills with light, a peak, the
+     leaves are open and the one on duty is standing in the doorway. She is not a picture hung there: she turns toward wherever the bead is, and at each
+     house she answers it with her body, by what today is to that house: she nods (kind), shakes her head (hard), turns away (nobody is looking), or
+     comes forward (the mind is here); a small sign in gold stands by her head for a moment. All of it moves as drawings move, twelve steps to the second.
+     Let go of, the bead keeps its reading a few seconds; then she steps back and the leaves close. */
+  // What makes a painted figure catch the light. Behind her head her halo GIVES light: a glow in her own colour, and hair-fine rays standing out from its rim,
+  // turning slowly, a swell going round them (ox, oy: how far her head has moved, so the light stays behind it). Across her, every few seconds, goes a bar of
+  // light that only her gold and her pearl take: it is laid into the picture itself (shineBase) before she is moved, so it moves with her. And on her halo
+  // the stones and pearls glint, one after another (glintsAt). x, y, w, h: the box her picture is drawn in.
+  var SHINE = null, SBASE = null;
+  function haloBack(ctx, name, x, y, w, h, t, a, col, still, ox, oy) {
+    var T = root.TSGuardian, m = T && T.meta ? T.meta(name) : null; if (!m || a <= 0.01) return; var hx = x + m.halo[0] * w + (ox || 0), hy = y + m.halo[1] * h + (oy || 0), hr = m.halo[2] * w, ts = still ? 0 : t, i, o = ctx.globalCompositeOperation, ga = ctx.globalAlpha;
+    ctx.globalAlpha = 1; glow(ctx, hx, hy, hr * 1.6, col, (0.34 + (still ? 0 : 0.1 * Math.sin(ts * 1.4))) * a); glow(ctx, hx, hy, hr * 1.05, [255, 250, 232], 0.14 * a); ctx.globalCompositeOperation = 'lighter';
+    for (i = 0; i < 32; i++) { var an = i * TAU / 32 + ts * 0.07, lg = i % 2 ? 0.16 : 0.4, wv = still ? 0.5 : 0.5 + 0.5 * Math.sin(ts * 1.5 - i * 0.8), r0 = hr * 0.98, r1 = hr * (1.03 + lg * (0.65 + 0.35 * wv)); hair(ctx, hx + r0 * Math.cos(an), hy + r0 * Math.sin(an), hx + r1 * Math.cos(an), hy + r1 * Math.sin(an), mix(col, [255, 250, 230], 0.65), 0.7 * a, 0, Math.max(0.5, w * 0.007)); }
+    ctx.globalCompositeOperation = o; ctx.globalAlpha = ga;
+  }
+  function shineBase(sh, m, t, still) { // the picture with the bar of light on it, while the bar is crossing; otherwise the picture itself
+    if (still || !m || !m.mask) return sh; var k = (t % 4.4) / 1.3; if (k >= 1) return sh; var mk = m.mask, w = sh.width, h = sh.height;
+    if (!SHINE) { SHINE = document.createElement('canvas'); SBASE = document.createElement('canvas'); } if (SHINE.width !== w || SHINE.height !== h) { SHINE.width = SBASE.width = w; SHINE.height = SBASE.height = h; }
+    var g = SHINE.getContext('2d'), e = k * k * (3 - 2 * k), bx = -w * 0.75 + e * w * 2.2, gr = g.createLinearGradient(bx, 0, bx + w * 0.6, h * 0.4);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.4, 'rgba(255,250,232,0.3)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(0.6, 'rgba(255,250,232,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.drawImage(mk, 0, 0);
+    var b2 = SBASE.getContext('2d'); b2.globalCompositeOperation = 'source-over'; b2.globalAlpha = 1; b2.clearRect(0, 0, w, h); b2.drawImage(sh, 0, 0); b2.globalCompositeOperation = 'lighter'; b2.drawImage(SHINE, 0, 0); b2.globalCompositeOperation = 'source-over'; return SBASE;
+  }
+  var DOOR = { w: 293, h: 640, xl: 0.185, xr: 0.815, ys: 0.37, ya: 0.15, yb: 0.957, seam: 0.4954 }; // the opening as the door was cut: a lancet arch, as parts of the sprite's box
+  function doorPath(ctx, x, y, w, h) {
+    var xl = x + DOOR.xl * w, xr = x + DOOR.xr * w, ys = y + DOOR.ys * h, ya = y + DOOR.ya * h, yb = y + DOOR.yb * h, a = (xr - xl) / 2, hh = ys - ya, dd = (hh * hh - a * a) / (2 * a), R = a + dd, cx = (xl + xr) / 2, th = Math.atan2(hh, dd);
+    ctx.beginPath(); ctx.moveTo(xl, yb); ctx.lineTo(xl, ys); ctx.arc(cx + dd, ys, R, Math.PI, Math.PI + th); ctx.arc(cx - dd, ys, R, -th, 0); ctx.lineTo(xr, yb); ctx.closePath();
+  }
+  // ---- the living figure ----
+  // There is one painting of each of them, so none can lift an arm; but the whole of her can move as one soft thing, without a break: she breathes (her
+  // shoulders rise, her chest widens), she floats a little, her head leans and nods (the rows above her neck are sheared and pressed, nothing is cut), and
+  // what hangs at her sides (hair, veil, sleeves) swings after her, the later the lower it hangs. She is drawn in thin rows, each row below the neck in three
+  // parts (side, middle, side), on a sheet of her own, every frame. Every one of the ten moves in her own way: TEMPER is how she is when nothing is asked of
+  // her, REACT is how she answers a house, each as herself (Saturn hardly moves; Mars is quick and hard; Neptune sinks into sleep).
+  var RIG = [], RPAD = 96, RSTRIP = 6;
+  var TEMPER = { // br: breaths a second; ba: how deep; fl: how far she floats (u); sw, sr: how much and how fast what hangs on her sways; hd, hr: how far and how fast her head drifts
+    sun: { br: 0.2, ba: 1.0, fl: 1.0, sw: 0.5, sr: 0.34, hd: 0.01, hr: 0.14 }, moon: { br: 0.19, ba: 1.1, fl: 1.8, sw: 1.0, sr: 0.3, hd: 0.026, hr: 0.17 }, mercury: { br: 0.32, ba: 0.8, fl: 2.0, sw: 0.9, sr: 0.62, hd: 0.02, hr: 0.5 },
+    venus: { br: 0.17, ba: 1.2, fl: 1.4, sw: 1.3, sr: 0.26, hd: 0.03, hr: 0.12 }, mars: { br: 0.27, ba: 1.25, fl: 0.4, sw: 0.4, sr: 0.42, hd: 0.006, hr: 0.2 }, jupiter: { br: 0.22, ba: 1.5, fl: 1.2, sw: 0.7, sr: 0.34, hd: 0.022, hr: 0.2 },
+    saturn: { br: 0.14, ba: 0.6, fl: 0.3, sw: 0.25, sr: 0.2, hd: 0.004, hr: 0.09 }, uranus: { br: 0.28, ba: 0.9, fl: 2.6, sw: 1.1, sr: 0.55, hd: 0.02, hr: 0.3 }, neptune: { br: 0.12, ba: 1.4, fl: 2.8, sw: 1.5, sr: 0.2, hd: 0.036, hr: 0.1 },
+    pluto: { br: 0.11, ba: 0.5, fl: 0.2, sw: 0.2, sr: 0.16, hd: 0.003, hr: 0.07 } };
+  function c01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function eS(x) { x = c01(x); return x * x * (3 - 2 * x); } // in and out, soft at both ends
+  function eB(x, k) { x = c01(x); var y = x - 1; return 1 + (k + 1) * y * y * y + k * y * y; } // out, a little past, and back
+  function eW(x, a, b) { if (x <= a || x >= b) return 0; var q = Math.sin(Math.PI * (x - a) / (b - a)); return q * q; } // there and back between a and b
+  function eQ(x) { var f = x - Math.floor(x); return -1 + 2 * eS(f / 0.14) - 2 * eS((f - 0.5) / 0.14); } // one side, then the other, a quick turn between
+  function idleOf(who, tm, o) { // how she is when nothing is asked of her
+    var T = TEMPER[who] || TEMPER.moon, b = 0.5 + 0.5 * Math.sin(TAU * T.br * tm);
+    o.lift += T.ba * 11 * b; o.chest += T.ba * 0.024 * b; o.dy -= T.fl * Math.sin(TAU * T.br * 0.5 * tm + 1); o.tilt += T.hd * (Math.sin(TAU * T.hr * tm) + 0.5 * Math.sin(TAU * T.hr * 1.7 * tm + 2)); o.nod += 0.05 * Math.sin(TAU * T.hr * 0.8 * tm + 0.7) * (T.hd > 0.01 ? 1 : 0.3); o.swA = T.sw; o.swR = T.sr;
+    if (who === 'mercury') o.tilt += 0.045 * eQ(tm / 1.5); // he is always glancing one way and the other
+    else if (who === 'uranus') { var i = Math.floor(tm / 2.3), f = tm / 2.3 - i; o.tilt += 0.07 * ((h01(i * 7.31) * 2 - 1) * (1 - eS(f / 0.09)) + (h01((i + 1) * 7.31) * 2 - 1) * eS(f / 0.09)); } // she holds her head some odd way, then of a sudden another
+    else if (who === 'neptune') { var f2 = tm / 5.2 - Math.floor(tm / 5.2); o.nod += 0.5 * eS(f2 / 0.8) * (1 - eS((f2 - 0.86) / 0.08)); } // her head sinks and sinks, and she starts awake
+    else if (who === 'jupiter') { var f3 = tm - 5.6 * Math.floor(tm / 5.6); o.dy -= 1.4 * Math.abs(Math.sin(TAU * 4.2 * f3)) * eW(f3, 0, 0.8); } // now and then a chuckle shakes him
+    else if (who === 'mars') o.tilt += 0.03 * eQ(tm / 4.2); // he looks to one flank, then the other
+    else if (who === 'venus') o.tilt += 0.04 * Math.sin(TAU * 0.08 * tm); // her head rolls slowly from side to side
+    else if (who === 'sun') o.flare += 0.22 * b; // she is brighter with every breath
+    else if (who === 'moon') o.lean += 0.012 * Math.sin(TAU * 0.15 * tm); // she rocks
+  }
+  // How each answers. Every entry: [seconds it takes, what she does at x (0 to 1 through it; what is left at 1 she keeps)]. tilt, lean, step: toward the thing is +.
+  // g today is kind to this house; t it is hard; m no one is looking; h her mind is here.
+  var REACT = {
+    saturn: { g: [1.5, function (x, o) { o.nod += 0.5 * eW(x, 0.08, 0.92); }], // one slow nod, and that is praise
+      t: [2.0, function (x, o) { var v = (x - 0.3) / 0.7; o.nod -= 0.25 * eS(x * 2.5); o.tilt += 0.05 * Math.sin(TAU * v) * Math.sqrt(eW(v, 0, 1)); o.shade += 0.08 * eS(x); }], // her chin comes up; one slow shake of the head
+      m: [1.8, function (x, o) { o.tilt -= 0.06 * eS(x); o.nod -= 0.08 * eS(x); }], // she looks away, and stays so
+      h: [1.8, function (x, o) { o.lean += 0.03 * eS(x); o.nod += 0.12 * eS(x); o.flare += 0.55 * eS(x); }] }, // she bends to it a very little
+    moon: { g: [1.7, function (x, o) { o.nod += 0.45 * (eW(x, 0.04, 0.5) + eW(x, 0.5, 0.96)); o.lean += 0.03 * Math.sin(Math.PI * x); o.flare += 0.3 * eW(x, 0, 1); }], // two soft nods, swaying
+      t: [2.2, function (x, o) { o.tilt += 0.07 * eS(x * 2) + 0.03 * Math.sin(TAU * 2 * x) * (1 - x); o.nod += 0.35 * eS(x * 2); }], // her head goes to one side and down: she is worried for you
+      m: [2.0, function (x, o) { o.tilt -= 0.05 * eS(x); o.lean -= 0.02 * eS(x); }],
+      h: [1.6, function (x, o) { o.lean += 0.06 * eS(x); o.step += 4 * eS(x); o.nod += 0.2 * eS(x); o.flare += 0.8 * eS(x) * (1 - 0.4 * eS((x - 0.6) / 0.4)); }] }, // she leans close
+    venus: { g: [1.5, function (x, o) { o.tilt += -0.09 * eW(x, 0, 0.5) + 0.07 * eS((x - 0.4) / 0.5); o.nod -= 0.25 * eW(x, 0.05, 0.6); o.dy -= 3 * eW(x, 0.1, 0.5); o.swA += 1.2 * eW(x, 0, 1); }], // she tosses her head; her hair goes after it
+      t: [1.3, function (x, o) { o.tilt -= 0.11 * eB(x * 1.6, 1.6); o.nod -= 0.3 * eS(x * 2); o.dy -= 2 * eW(x, 0, 0.35); }], // she turns her face away, chin up
+      m: [2.4, function (x, o) { o.dy += -4 * eW(x, 0, 0.45) + 4 * eS((x - 0.4) / 0.6); o.tilt += 0.1 * eS((x - 0.3) / 0.7); o.nod += 0.2 * eS((x - 0.4) / 0.6); }], // a stretch, and she sinks back, head on one side
+      h: [1.4, function (x, o) { o.lean += 0.07 * eB(x, 1.3); o.step += 5 * eS(x); o.tilt += 0.05 * eS(x); o.flare += 0.7 * eS(x); }] },
+    sun: { g: [1.6, function (x, o) { o.dy -= 4 * eS(x); o.nod -= 0.3 * eS(x); o.sc += 0.03 * eS(x); o.flare += 1.0 * eS(x) * (1 - 0.5 * eS((x - 0.6) / 0.4)); }], // she draws herself up, and blazes
+      t: [1.8, function (x, o) { var v = (x - 0.35) / 0.65; o.dy -= 2 * eS(x * 2); o.nod -= 0.2 * eS(x * 2); o.tilt += 0.04 * Math.sin(TAU * v) * Math.sqrt(eW(v, 0, 1)); o.shade += 0.1 * eS(x); }], // taller still, looking down at it
+      m: [1.6, function (x, o) { o.flare += 0.3 * eW(x, 0, 1); }], // nothing: she shines, as she does
+      h: [1.5, function (x, o) { o.sc += 0.05 * eS(x); o.lean += 0.03 * eS(x); o.flare += 1.0 * eS(x); }] },
+    mercury: { g: [0.75, function (x, o) { o.nod += 0.5 * (eW(x, 0, 0.5) + eW(x, 0.5, 1)); o.dy -= 3 * (eW(x, 0.05, 0.45) + eW(x, 0.55, 0.95)); }], // two quick nods, up on his toes
+      t: [0.8, function (x, o) { o.tilt += 0.07 * Math.sin(TAU * 3 * x) * (1 - x); o.lean -= 0.05 * eS(x * 3) * (1 - eS((x - 0.6) / 0.4)); }], // no no no
+      m: [1.1, function (x, o) { o.tilt += 0.08 * (-eW(x, 0, 0.33) + eW(x, 0.33, 0.66) - eW(x, 0.66, 1)); o.dy -= 2 * eW(x, 0.7, 1); }], // he looks left, right, left, and shrugs
+      h: [0.6, function (x, o) { o.step += 8 * eB(x, 2); o.lean += 0.1 * eB(x, 2); o.tilt += 0.08 * eS(x); o.flare += 0.4 * eS(x); }] }, // he is at your ear at once
+    mars: { g: [0.7, function (x, o) { o.nod += 0.6 * (eS(x / 0.18) - eS((x - 0.55) / 0.3)); }], // one hard nod
+      t: [0.9, function (x, o) { var k = eS(x / 0.12) - 0.75 * eS((x - 0.5) / 0.4); o.step += 9 * k; o.lean += 0.1 * k; o.nod += 0.15 * eS(x / 0.15); o.flare += 0.8 * eS(x / 0.15) * (1 - 0.5 * eS((x - 0.5) / 0.5)); }], // he is forward in an instant, between you and it
+      m: [2.2, function (x, o) { o.tilt += 0.06 * (-eW(x, 0, 0.5) + eW(x, 0.5, 1)); }], // he keeps watch: one flank, the other
+      h: [0.7, function (x, o) { o.step += 6 * eB(x, 1.4); o.sc += 0.05 * eS(x); o.nod += 0.2 * eS(x); o.flare += 0.5 * eS(x); }] },
+    jupiter: { g: [1.5, function (x, o) { o.nod -= 0.4 * Math.sqrt(eW(x, 0, 1)); o.dy -= 2.4 * Math.abs(Math.sin(TAU * 5 * x)) * eW(x, 0.05, 0.95); o.sc += 0.02 * eW(x, 0, 1); }], // his head goes back and he laughs: his shoulders shake
+      t: [2.1, function (x, o) { o.dy += -3 * eW(x, 0, 0.45) + 3.5 * eW(x, 0.4, 1); o.tilt += 0.05 * Math.sin(TAU * 1.5 * x) * eW(x, 0.3, 1); }], // a great sigh, and a slow shake of the head
+      m: [2.4, function (x, o) { o.lean += 0.04 * Math.sin(TAU * x) * Math.sqrt(eW(x, 0, 1)); }], // he sways, humming
+      h: [1.2, function (x, o) { o.sc += 0.07 * eB(x, 1.6); o.dy -= 1.5 * Math.abs(Math.sin(TAU * 4 * x)) * eW(x, 0.2, 0.9); o.flare += 0.8 * eS(x); }] },
+    uranus: { g: [0.85, function (x, o) { o.tilt += 0.12 * (eW(x, 0, 0.4) - eW(x, 0.35, 0.8)); o.dy -= 4 * eW(x, 0.5, 0.95); }], // head one way, then the other, then a hop, off the beat
+      t: [1.0, function (x, o) { o.tilt += 0.15 * (eS(x / 0.08) - eS((x - 0.7) / 0.1)); }], // her head snaps over and stays there; then snaps back
+      m: [1.7, function (x, o) { o.dy -= 6 * eS(x); o.tilt -= 0.08 * eS(x); o.lean -= 0.04 * eS(x); }], // she drifts up and off, askew
+      h: [0.9, function (x, o) { o.step += 7 * eW(x, 0, 0.45) + 6 * eS((x - 0.5) / 0.35); o.flare += 0.7 * eS(x); }] }, // in, out, in again
+    neptune: { g: [2.6, function (x, o) { o.nod += 0.3 * eW(x, 0, 0.35) + 0.7 * eS((x - 0.3) / 0.45) - 0.55 * eS((x - 0.85) / 0.1); }], // a nod that goes on down into a doze; she starts awake
+      t: [2.6, function (x, o) { o.tilt += 0.1 * eS(x); o.nod += 0.4 * eS(x); o.lean += 0.03 * Math.sin(TAU * x); }], // her head sinks to one side
+      m: [2.4, function (x, o) { o.nod += 0.8 * eS(x); }], // she is asleep
+      h: [2.2, function (x, o) { o.dy -= 5 * eS(x); o.tilt += 0.06 * eS(x); o.flare += 0.7 * eS(x); }] }, // she rises, as in a dream
+    pluto: { g: [1.9, function (x, o) { o.nod += 0.3 * eW(x, 0.1, 0.9); }], // the least nod, once
+      t: [2.1, function (x, o) { o.shade += 0.28 * eS(x); o.flare += 0.6 * eS(x); }], // she does not move at all: she darkens, and her halo burns
+      m: [2.5, function (x, o) { o.tilt -= 0.05 * eS(x); }],
+      h: [2.1, function (x, o) { o.lean += 0.04 * eS(x); o.nod += 0.1 * eS(x); o.flare += 0.8 * eS(x); }] } };
+  function reactOf(who, tone, sec, o) { var r = (REACT[who] || REACT.moon)[tone] || REACT.moon.m; if (sec < 0) return; r[1](c01(sec / r[0]), o); }
+  // The whole of her at a moment. rx: what she is answering: { tone, t1 (when she begins), toward (the side the thing is on: -1 .. 1), p0: the answer before
+  // this one, the same three, so that she passes from one to the other without a start }. A pure function of the time: the hair asks where she was a moment ago.
+  function poseOf(who, tm, rx) {
+    var o = { tilt: 0, nod: 0, lift: 0, chest: 0, lean: 0, step: 0, dy: 0, sc: 1, flare: 0, shade: 0, swA: 1, swR: 0.3 }, keys = ['tilt', 'nod', 'lean', 'step', 'dy', 'sc', 'flare', 'shade', 'swA'], i, q;
+    idleOf(who, tm, o); if (!rx) return o;
+    var a = { tilt: 0, nod: 0, lean: 0, step: 0, dy: 0, sc: 0, flare: 0, shade: 0, swA: 0 }, k = rx.p0 ? eS((tm - rx.t1) / 0.4) : 1; reactOf(who, rx.tone, tm - rx.t1, a); a.tilt *= rx.toward; a.lean *= rx.toward; a.step *= rx.toward;
+    if (rx.p0 && k < 1) { var b = { tilt: 0, nod: 0, lean: 0, step: 0, dy: 0, sc: 0, flare: 0, shade: 0, swA: 0 }; reactOf(who, rx.p0.tone, tm - rx.p0.t1, b); b.tilt *= rx.p0.toward; b.lean *= rx.p0.toward; b.step *= rx.p0.toward; for (i = 0; i < keys.length; i++) { q = keys[i]; a[q] = a[q] * k + b[q] * (1 - k); } }
+    for (i = 0; i < keys.length; i++) o[keys[i]] += a[keys[i]]; return o;
+  }
+  // The sheet she is moved on. Returns { cv, pad, hx, hy }: hx, hy how far the middle of her halo has gone (in the picture's own measure), for the light behind it.
+  function rigSheet(slot, src, m, who, tm, rx, stepPx) {
+    var S = RIG[slot] || (RIG[slot] = { cv: document.createElement('canvas') }), cv = S.cv, W = src.width, H = src.height, P = poseOf(who, tm, rx), i;
+    if (cv.width !== W + 2 * RPAD || cv.height !== H + 2 * RPAD) { cv.width = W + 2 * RPAD; cv.height = H + 2 * RPAD; }
+    var g = cv.getContext('2d'), cx = m.halo[0] * W, hy0 = m.halo[1] * H, hr = m.halo[2] * W, yn = Math.min(H * 0.62, hy0 + 0.62 * hr), yw = Math.min(H * 0.92, yn + 0.26 * H), cw = 0.17 * W, top = hy0 - hr, tn = Math.tan(P.tilt), sq = 1 - 0.11 * P.nod;
+    var lag = [], hx0; for (i = 0; i < 6; i++) { var Pq = i ? poseOf(who, tm - i * 0.08, rx) : P; lag.push((yn - top) * Math.tan(Pq.tilt) + Pq.lean * H * 0.6 + Pq.step * stepPx); } hx0 = lag[0]; // where the top of her was, now and up to four tenths of a second ago
+    function Y(y) { return y <= yn ? yn - P.lift - (yn - y) * sq : y < yw ? y - P.lift * (1 - (y - yn) / (yw - yn)) * (1 - (y - yn) / (yw - yn)) : y; }
+    function side(y) { var d = c01((y - yn) / (H - yn)), l = (0.06 + 0.34 * d) / 0.08, li = Math.min(4, Math.floor(l)), lf = Math.min(1, l - li), was = lag[li] + (lag[li + 1] - lag[li]) * lf; return Math.pow(d, 1.1) * (P.swA * 17 * Math.sin(TAU * P.swR * tm - 2.2 * d) + 1.0 * (was - hx0)); } // what hangs sways by itself, and trails after her when she moves
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height); g.translate(RPAD, RPAD);
+    var y0 = 0, Y0 = Y(0), y1, Y1, yc, dh2;
+    while (y0 < H) { y1 = Math.min(H, y0 + RSTRIP); Y1 = Y(y1); yc = (y0 + y1) / 2; dh2 = Y1 - Y0 + 0.7;
+      if (yc <= yn) g.drawImage(src, 0, y0, W, y1 - y0, (yn - yc) * tn, Y0, W, dh2); // her head and halo: the row is carried sideways, more the higher it is
+      else { var u2 = (yc - yn) / (yw - yn), sx = 1 + (u2 < 1 ? P.chest * Math.sin(Math.PI * Math.min(1, u2 * 1.2)) : 0), xa = cx - cw, xb = cx + cw, da = cx - cw * sx, db = cx + cw * sx, sd = side(yc);
+        g.drawImage(src, 0, y0, xa, y1 - y0, sd, Y0, da - sd + 0.5, dh2); g.drawImage(src, xa, y0, xb - xa, y1 - y0, da, Y0, db - da + 0.5, dh2); g.drawImage(src, xb, y0, W - xb, y1 - y0, db, Y0, W + sd - db, dh2); }
+      y0 = y1; Y0 = Y1; }
+    if (P.shade > 0.01) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(10,9,22,' + P.shade.toFixed(3) + ')'; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    return { cv: cv, P: P, hx: (yn - hy0) * tn, hy: Y(hy0) - hy0, map: function (x, y) { return [x + (y <= yn ? (yn - y) * tn : 0), Y(y)]; } };
+  }
+  // She, drawn: X the middle of her, yf her foot, fw by fh her size. slot: a sheet of her own (two figures, two sheets).
+  function liveFigure(ctx, slot, who, sh, m, X, yf, fw, fh, rx, t, A, col, still, hot, u, extra) {
+    if (A <= 0.01) return null; var k = fw / sh.width, ex = extra || {};
+    if (still || !m) { var Ps = { flare: 0, shade: 0 }; ctx.save(); ctx.translate(X, yf); haloBack(ctx, who, -fw / 2, -fh, fw, fh, t, A, col, true); ctx.globalAlpha = A; ctx.drawImage(sh, -fw / 2, -fh, fw, fh); ctx.restore(); return Ps; } // motion reduced: she is there, as painted
+    var R = rigSheet(slot, shineBase(sh, m, t + slot * 1.7, still), m, who, t, rx, u / k), P = R.P, lit = 1 - 0.7 * P.shade, sc = P.sc * (1 + 0.05 * hot) * (ex.sc || 1), pd = RPAD * k, i;
+    ctx.save(); ctx.translate(X + P.step * u + (ex.dx || 0), yf + P.dy * u); ctx.rotate(P.lean); ctx.scale(sc, sc);
+    haloBack(ctx, who, -fw / 2, -fh, fw, fh, t, Math.min(1.7, A * (1 + P.flare + (ex.flare || 0))) * lit, col, false, R.hx * k, R.hy * k);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, (0.2 + 0.5 * hot + 0.45 * (P.flare + (ex.flare || 0))) * A * lit); ctx.drawImage(R.cv, -fw * 0.53 - pd * 1.06, -fh * 1.03 - pd * 1.06, (fw + 2 * pd) * 1.06, (fh + 2 * pd) * 1.06); // her light, a little larger than she is
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A; ctx.drawImage(R.cv, -fw / 2 - pd, -fh - pd, fw + 2 * pd, fh + 2 * pd);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; for (i = 0; i < m.pts.length; i++) { var ph = (t * 0.6 + h01(i * 3.7) * 2.6) % 2.6; if (ph < 0.5) { var tw = Math.sin(ph / 0.5 * Math.PI), q = R.map(m.pts[i][0] * sh.width, m.pts[i][1] * sh.height); spark(ctx, -fw / 2 + q[0] * k, -fh + q[1] * k, fw * 0.1 * tw, [255, 252, 236], tw * A * lit, 0); } } // a stone or a pearl on her halo catches the light, then the next
+    ctx.restore(); return P;
+  }
+  // The thing a house keeps: it is not held up on a rod any more. It comes floating in from where the bead is, with its own light, and hangs in the air
+  // beside her; then, by what today is to that house: it leaps and sparkles (kind); it trembles and goes dull, a red light in it (hard); it sinks away and
+  // fades (no one is looking); it comes to her and stays, warm (her mind is here). sec: seconds since it set out; ARR: how long the way takes.
+  var ARR = 0.6;
+  function propLive(ctx, props, pc, house, tone, sec, g, toward, rim, A, still) {
+    if (!props || !pc || sec < 0 || A <= 0.01) return; var R = g.R, u = g.u, k = still ? 1 : 1 - Math.pow(1 - c01(sec / ARR), 3), r = still ? 9 : sec - ARR, x = rim[0] + (0.74 - rim[0]) * k, y = rim[1] + (0.12 - rim[1]) * k - 0.2 * Math.sin(Math.PI * k) * (1 - k * 0.3), rot = 0, sc = 1, a = eS(sec / 0.22), red = 0, warm = 0, spk = 0, i;
+    if (!still) { y += 0.028 * Math.sin(TAU * 0.42 * sec); rot = 0.07 * Math.sin(TAU * 0.3 * sec + 1); }
+    if (r > 0) { if (tone === 'g') { y -= 0.14 * eW(r / 0.7, 0, 1); spk = still ? 0.6 : eW(r / 1.8, 0, 1) + 0.25 * eS(r / 0.5); }
+      else if (tone === 't') { x += still ? 0 : 0.014 * Math.sin(TAU * 13 * r) * (1 - eS(r / 1.1)); rot += 0.16 * eS(r / 0.6); a *= 1 - 0.3 * eS(r / 0.5); red = still ? 0.4 : eW(r / 1.0, 0, 1) + 0.3 * eS(r / 0.6); }
+      else if (tone === 'm') { y += 0.1 * eS(r / 1.4); x += 0.05 * eS(r / 1.4); rot += 0.2 * eS(r / 1.6); a *= 1 - 0.5 * eS(r / 1.2); }
+      else { var k2 = eS(r / 0.9); x += (0.06 - x) * k2; y += (0.3 - y) * k2; sc = 1 - 0.2 * k2; warm = k2; } }
+    var X = g.cx + toward * x * R, Yp = g.cy + y * R, ph = g.dh * 0.52 * sc, top = c01(pc[6] - pc[7] / 2 - 0.02), bot = c01(pc[6] + pc[7] / 2 + 0.012), pw = ph * pc[2] / pc[3], o = ctx.globalCompositeOperation;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (!still && k < 1) for (i = 1; i <= 3; i++) { var kb = 1 - Math.pow(1 - c01((sec - i * 0.07) / ARR), 3); glow(ctx, g.cx + toward * (rim[0] + (0.74 - rim[0]) * kb) * R, g.cy + (rim[1] + (0.12 - rim[1]) * kb - 0.2 * Math.sin(Math.PI * kb) * (1 - kb * 0.3)) * R, R * 0.14, [255, 236, 190], 0.3 * A * a * (1 - k) / i); } // the way it came, still alight
+    glow(ctx, X, Yp, R * (0.34 + 0.05 * warm), red > 0.01 ? [255, 110, 80] : [255, 232, 180], (0.34 + 0.3 * warm + 0.4 * red) * A * a); if (warm > 0.01) glow(ctx, X, Yp, R * 0.6, g.col, 0.3 * warm * A);
+    ctx.globalCompositeOperation = 'source-over'; ctx.translate(X, Yp); ctx.scale(toward < 0 ? -1 : 1, 1); ctx.rotate(rot); ctx.globalAlpha = A * a;
+    ctx.drawImage(props, pc[0], pc[1] + top * pc[3], pc[2], (bot - top) * pc[3], -pc[5] * pw, (top - pc[6]) * ph, pw, (bot - top) * ph); ctx.restore(); // the thing itself, without its rod
+    if (spk > 0.01) { ctx.globalCompositeOperation = 'lighter'; for (i = 0; i < 7; i++) { var an = i * TAU / 7 + 0.4, tw2 = still ? 0.7 : Math.max(0, Math.sin(TAU * (r * 0.9 + i * 0.29))), rr = R * (0.2 + 0.1 * h01(i * 5.3)); spark(ctx, X + rr * Math.cos(an), Yp + rr * Math.sin(an) * 0.9 - R * 0.05, R * 0.14 * tw2, [255, 250, 226], tw2 * spk * A, 0); } }
+    ctx.globalCompositeOperation = o; ctx.globalAlpha = 1;
+  }
+  // One who has bones (rig.js) coming out of the door. As everything here: a gathering (she is seen inside the doorway, small and in shadow, coming on: two
+  // steps), a peak of light as she crosses the sill, and when it clears she is already out, a little too large and too bright, and lands and settles: larger
+  // than the door now, her hair still swinging from the step. Then she stands and acts each house out on her own bones, 24 drawings to a house.
+  function rigged(ctx, Rg, n, g, rx, fb, fw, fh, A, t) {
+    var e0 = n.t0 + 0.3, e = t - e0, OUT = Rg.SILL / Rg.DPS, out = e - OUT, fr = Rg.frame(n.who, t, { house: rx.house, tone: rx.tone, t1: rx.t1, toward: rx.toward, p0: rx.p0, e0: e0 }), s = fr.s, i;
+    var grow = 1.16, set = easeOut(clamp(out / 0.75, 0, 1)), sc = out < 0 ? 0.5 + 0.3 * smooth(0, OUT, e) : grow * (1 + 0.07 * (1 - set)), k = fw * sc / fr.box[2], kp = fw * sc / fr.W, X = g.cx, yf = out < 0 ? fb - fh * 0.05 * (1 - smooth(0, OUT, e)) : fb + fh * 0.05, peak = Math.max(0, 1 - Math.abs(out) / 0.07);
+    var x0 = X - fw * sc / 2 - fr.box[0] * k, y0 = yf - fh * sc - fr.box[1] * k, w = fr.cv.width * k, h = fr.cv.height * k, o = ctx.globalCompositeOperation, px0 = X - fw * sc / 2, py0 = yf - fh * sc;
+    ctx.save();
+    if (out < 0) { doorPath(ctx, g.cx - g.dw / 2, g.dy, g.dw, g.dh); ctx.clip(); ctx.globalAlpha = A * smooth(0, 0.2, e); ctx.drawImage(fr.cv, x0, y0, w, h); ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 1; ctx.fillStyle = rgb(INK, 0.55 * (1 - smooth(0, OUT, e)) * A); ctx.fillRect(g.cx - g.dw / 2, g.dy, g.dw, g.dh); } // still inside: seen through the doorway, in its shadow
+    else { var hot = 1 - set; haloBack(ctx, n.who, px0, py0, fw * sc, fh * sc, t, Math.min(1.7, A * Math.max(0.25, 1 + s.flare + 0.6 * hot)), g.col, false, s.bodyX * kp, s.bodyY * 0.7 * kp);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp((0.2 + 0.6 * hot + 0.45 * s.flare) * A, 0, 1); ctx.drawImage(fr.cv, x0 - w * 0.03, y0 - h * 0.03, w * 1.06, h * 1.06); // her light, a little larger than she is
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A; ctx.drawImage(fr.cv, x0, y0, w, h);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+      for (i = 0; i < fr.n; i++) { var ph = (t * 0.55 + ((i * 0.618) % 1) * 3.1) % 3.1; if (ph < 0.5) { var tw = Math.sin(ph / 0.5 * Math.PI), q = fr.pt(i); spark(ctx, px0 + q[0] * kp, py0 + q[1] * kp, fw * 0.07 * tw, [255, 252, 236], tw * A, 0); } } // her pearls catch the light, one after another
+      if (s.flash > 0.01) { var fl = clamp(s.flash, 0, 1); glow(ctx, px0 + fr.mirror[0] * kp, py0 + fr.mirror[1] * kp, fw * 0.3, [255, 250, 236], 0.8 * fl * A); spark(ctx, px0 + fr.mirror[0] * kp, py0 + fr.mirror[1] * kp, fw * 0.22 * fl, [255, 252, 240], fl * A, 0.3); } } // the glass of her mirror, when she turns it
+    ctx.restore(); ctx.globalCompositeOperation = o; ctx.globalAlpha = 1;
+    if (peak > 0.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, g.cx, g.cy, g.R * 1.5, [255, 252, 236], 0.85 * peak * A); glow(ctx, g.cx, g.cy, g.R * 0.8, g.col, 0.5 * peak * A); ctx.globalCompositeOperation = o; } // the sill: one flash, and she is out
+  }
+  // One of them in the doorway, and the thing of the house beside her.
+  function soloLive(ctx, st, n, g) {
+    var T = root.TSGuardian, sh = T.plain ? T.plain(n.who) : T.sheet(n.who), m = T.meta ? T.meta(n.who) : null, show = g.open * (1 - smooth(0, 0.5, g.shut)); if (show <= 0.01 || !sh) return;
+    var t = g.t, still = g.still, fh = g.dh * 0.78, fw = fh * sh.width / sh.height, fb = g.dy + g.dh * 0.965, co = Math.cos(g.a), si = Math.sin(g.a), toward = Math.max(-1, Math.min(1, co * 3)) || 1, A = show * g.al, hot = 1 - g.set;
+    var t1 = Math.max(n.t1 === undefined ? n.t0 : n.t1, n.t0 + 0.72), rx = { house: n.house, tone: n.tone || 'm', t1: t1 + ARR, toward: toward, p0: n.p0 ? { house: n.p0.house, tone: n.p0.tone, t1: Math.max(n.p0.t1, n.t0 + 0.72) + ARR, toward: n.p0.sg || 1 } : null }; // the thing comes first; she answers once it has come
+    var Rg = root.TSRig; if (!still && Rg && Rg.ready && Rg.ready(n.who)) rigged(ctx, Rg, n, g, rx, fb, fw, fh, A, t); else liveFigure(ctx, 0, n.who, sh, m, g.cx, fb, fw, fh, rx, t, A, g.col, still, hot, g.u); // one who has been given bones moves on them; the others as one soft sheet
+    var props = T.sheet('fx-props'), pc = props && n.house ? FXC.props[n.house - 1] : null; propLive(ctx, props, pc, n.house, n.tone || 'm', still ? 9 : t - t1, g, toward < 0 ? -1 : 1, [Math.abs(co) * 0.86, si * 0.86 + 0.08], A, still);
+  }
+  // Two of them: yours comes out of the door and goes to the left, the other's to the right, and each answers the other as itself: of one mind, each as
+  // when its mind is on a thing, and they draw together, light between them; getting on, each as when the day is kind; at odds, each as when it is hard
+  // (one turns her face away, another is forward in an instant), a flash between; not looking, each as when no one looks. The one who calls it is the brighter.
+  function pairLive(ctx, st, n, g) {
+    var T = root.TSGuardian, pr = n.pair, sa = T.plain(n.who), sb = T.plain(pr.who), ma = T.meta(n.who), mb = T.meta(pr.who), t = g.t, still = g.still, u = g.u, R = g.R, cx = g.cx, cy = g.cy, show = g.open * (1 - smooth(0, 0.5, g.shut)); if (show <= 0.01 || !sa || !sb) return;
+    var t1 = Math.max(n.t1 === undefined ? n.t0 : n.t1, n.t0 + 0.72), s = still ? 9 : t - t1, fh = R * 1.3, foot = cy + R * 0.88, A = show * g.al, hot = 1 - g.set, tone = { with: 'h', kind: 'g', hard: 't', apart: 'm' }[pr.rel] || 'm', T0 = 1.15, near = pr.rel === 'with' ? eS((s - T0) / 1.2) : 0, lead = eS((s - T0 - 1.6) / 0.8);
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * 1.05, 0, TAU); ctx.clip(); // they stand inside the wheel: its ring is the edge of the stage
+    var ka = still ? 1 : eB(s / 0.6, 1.2), kb = still ? 1 : eB((s - 0.4) / 0.6, 1.2), xa = -0.38 * ka + 0.07 * near, xb = 0.38 * kb - 0.07 * near, hy = [0, 0];
+    [[sa, ma, n.who, xa, g.col, 1, 0, eS(s / 0.25), pr.lead === 'a'], [sb, mb, pr.who, xb, pr.rgb || FLY, -1, 0.35, eS((s - 0.4) / 0.25), pr.lead === 'b']].forEach(function (e, i) {
+      var sh = e[0], m = e[1], fw = fh * sh.width / sh.height; hy[i] = foot - fh + (m ? m.halo[1] : 0.28) * fh;
+      liveFigure(ctx, i, e[2], sh, m, cx + e[3] * R, foot, fw, fh, { tone: tone, t1: t1 + T0 + e[6], toward: e[5], p0: null }, t, A * (still ? 1 : e[7]), e[4], still, hot, u, { flare: (e[8] ? 0.7 * lead : 0) + 0.5 * near, sc: e[8] ? 1 + 0.04 * lead : 1 }); });
+    var my = (hy[0] + hy[1]) / 2, r = s - T0; ctx.globalCompositeOperation = 'lighter'; // what passes between them
+    if (pr.rel === 'with' && near > 0.01) { glow(ctx, cx, my, R * 0.55, [255, 246, 220], 0.45 * near * A); if (!still) { var rg = (r % 2.4) / 2.4; ctx.strokeStyle = rgb(mix(g.col, [255, 255, 255], 0.6), A * near * (1 - rg)); ctx.lineWidth = Math.max(0.8, 1.2 * u); ctx.beginPath(); ctx.arc(cx, my, R * (0.15 + 0.75 * rg), 0, TAU); ctx.stroke(); } }
+    else if (pr.rel === 'kind' && r > 0.3) for (var i2 = 0; i2 < 6; i2++) { var tw = still ? 0.6 : Math.max(0, Math.sin(TAU * (r * 0.7 + i2 * 0.31))) * eS((r - 0.3) / 0.6); spark(ctx, cx + (h01(i2 * 2.9) - 0.5) * R * 0.5, my - R * (0.28 + 0.3 * h01(i2 * 6.1)), R * 0.13 * tw, [255, 248, 220], tw * A, 0); }
+    else if (pr.rel === 'hard' && !still && r > 0 && r < 0.9) { var fl = eW(r / 0.9, 0, 1); glow(ctx, cx, my, R * 0.5, [255, 120, 90], 0.5 * fl * A); spark(ctx, cx, my - R * 0.05, R * 0.5 * fl, [255, 220, 200], fl * A, 0.4); }
+    ctx.restore();
+  }
+  function nicheReady(st) { var bd = st.bead, n = bd && bd.niche, T = root.TSGuardian; return !!(n && T && T.sheet('fx-door-frame') && T.sheet('fx-door-leaves') && (T.plain ? T.plain(n.who) : T.sheet(n.who))); }
+  function niche(ctx, L, st, lightUp) {
+    if (!nicheReady(st) || (st.mood && st.mood.a > 0.3) || st.peek > 0.3 || (st.bzAnim && st.bzAnim.on)) return false;
+    var bd = st.bead, n = bd.niche, T = root.TSGuardian, fr = T.sheet('fx-door-frame'), lv = T.sheet('fx-door-leaves'), sh = T.plain ? T.plain(n.who) : T.sheet(n.who);
+    var still = !!st.reduced, t = st.t, c = still ? 9 : t - n.t0, shut = n.out === null ? 0 : smooth(0, 0.4, t - n.out), front = 1 - clamp(Math.abs(st.pos) * 2.6, 0, 1), al = (1 - smooth(0.55, 1, shut)) * front * lightUp; if (al <= 0.01) return true;
+    var sl = slot(L, st, 0), k = sl.w / K.W, u = L.u, cx = sl.x + K.CX * k, cy = sl.y + K.CY * k, R = K.RCORE * k, dh = R * 2.04, dw = dh * DOOR.w / DOOR.h, dx = cx - dw / 2, dy = cy - dh * 0.5, col = n.rgb || FLY;
+    var come = still ? 1 : smooth(0, 0.22, c), peak = still ? 0 : Math.max(0, 1 - Math.abs(c - 0.26) / 0.06), open = (still ? 1 : easeOut(clamp((c - 0.25) / 0.42, 0, 1))) * (1 - smooth(0, 0.7, shut)), set = still ? 1 : easeOut(clamp((c - 0.25) / 0.65, 0, 1)), ts = still ? 0 : st12(t), i;
+    ctx.save();
+    var dk = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.03); dk.addColorStop(0, rgb(INK, 0.9 * come * al)); dk.addColorStop(0.82, rgb(INK, 0.74 * come * al)); dk.addColorStop(1, rgb(INK, 0)); ctx.fillStyle = dk; ctx.beginPath(); ctx.arc(cx, cy, R * 1.03, 0, TAU); ctx.fill(); // the middle of the wheel darkens to receive it
+    var s0 = 0.95 + 0.05 * come; ctx.translate(cx, cy); ctx.scale(s0, s0); ctx.translate(-cx, -cy);
+    ctx.save(); doorPath(ctx, dx, dy, dw, dh); ctx.clip(); // through the doorway: dark, her own light in it, and the two leaves swung in against the sides
+    ctx.globalAlpha = come * al; ctx.fillStyle = 'rgb(9,9,20)'; ctx.fillRect(dx, dy, dw, dh); glow(ctx, cx, dy + dh * 0.44, dw * 0.62, col, 0.55 * open * al); glow(ctx, cx, dy + dh * 0.44, dw * 0.3, [255, 250, 230], 0.3 * open * al);
+    var seam = DOOR.seam, lw = dw * seam * (1 - 0.86 * open), rw = dw * (1 - seam) * (1 - 0.86 * open), xl = dx + DOOR.xl * dw, xr = dx + DOOR.xr * dw, shade = 0.5 * open;
+    ctx.globalAlpha = come * al; ctx.drawImage(lv, 0, 0, lv.width * seam, lv.height, xl - (DOOR.xl * dw) * (1 - 0.86 * open), dy, lw, dh); ctx.drawImage(lv, lv.width * seam, 0, lv.width * (1 - seam), lv.height, xr + (1 - DOOR.xr) * dw * (1 - 0.86 * open) - rw, dy, rw, dh);
+    if (shade > 0.01) { ctx.fillStyle = rgb(INK, shade * come * al); ctx.fillRect(dx, dy, lw + (xl - dx), dh); ctx.fillRect(xr - rw, dy, rw + (dx + dw - xr), dh); } // a leaf turned edge-on takes less light
+    ctx.restore();
+    ctx.globalAlpha = come * al; ctx.drawImage(fr, dx, dy, dw, dh); // the frame over it all
+    if (!still && (come < 1 || open < 0.25) && n.out === null) { ctx.globalCompositeOperation = 'lighter'; var sx = dx + seam * dw, sa = (come * (1 - open * 4 < 0 ? 0 : 1 - open * 4) * 0.8 + peak) * al; hair(ctx, sx, dy + DOOR.ya * dh, sx, dy + DOOR.yb * dh, [255, 250, 226], sa, sa * 0.7, Math.max(1, (1.2 + 3 * peak) * u)); if (peak > 0.01) glow(ctx, cx, cy, R * 0.9, [255, 250, 230], 0.7 * peak * al); ctx.globalCompositeOperation = 'source-over'; } // light down the seam, and the peak
+    var stage = { cx: cx, cy: cy, R: R, u: u, t: t, still: still, open: open, shut: shut, set: set, al: al, col: col, dh: dh, dy: dy, dw: dw, a: bd.a };
+    if (n.pair) pairLive(ctx, st, n, stage); else soloLive(ctx, st, n, stage); // who comes out of it, and how she moves, is above
+    ctx.restore(); return true;
+  }
+  /* ---------- the one on duty, shown as the day begins ----------
+     Each day one of the person's own ten keeps the day (guardianOfDay in the engine), and the whole day is said in her voice. Before the bead says anything
+     she is shown: the room darkens, her own star on the wheel gathers light, a peak one or two frames long, and she is there, thrown large over the card as
+     light (never solid), a glory behind her head, standing in the colour of the day. Under her: who she is, where she lives, her greeting, what to wear.
+     A touch lets it go. With motion reduced she is simply there. One not yet painted is shown as her star. */
+  var DUTY = 5.6;
+  // The Moon as she is today, in the painting's own materials: the dark of her in night enamel, the lit part in pearl, a hair of gold where light ends, a
+  // gold wire and a ring of small pearls round her. elong: how far she stands from the Sun (0 new, 90 first quarter, 180 full, 270 last quarter).
+  function moonFace(ctx, x, y, r, elong, a, u) {
+    var e = ((elong % 360) + 360) % 360, wan = e > 180, ee = wan ? 360 - e : e, tx = r * Math.cos(ee * Math.PI / 180), lit = (1 - Math.cos(ee * Math.PI / 180)) / 2, i, lw = Math.max(0.6, 0.8 * u);
+    ctx.save(); ctx.translate(x, y); if (wan) ctx.scale(-1, 1); ctx.globalAlpha = a;
+    var dk = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r); dk.addColorStop(0, 'rgb(34,40,70)'); dk.addColorStop(1, 'rgb(10,12,28)'); ctx.fillStyle = dk; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    if (lit > 0.004) {
+      ctx.save(); ctx.beginPath(); ctx.moveTo(0, -r); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.ellipse(0, 0, Math.max(0.01, Math.abs(tx)), r, 0, Math.PI / 2, tx > 0 ? -Math.PI / 2 : Math.PI * 1.5, tx > 0); ctx.closePath(); ctx.clip();
+      var pg = ctx.createLinearGradient(r, -r * 0.3, -r * 0.6, r * 0.4); pg.addColorStop(0, 'rgb(255,253,242)'); pg.addColorStop(0.55, 'rgb(236,230,214)'); pg.addColorStop(1, 'rgb(202,196,184)'); ctx.fillStyle = pg; ctx.fillRect(-r, -r, 2 * r, 2 * r);
+      ctx.globalCompositeOperation = 'lighter'; [[0.3, -0.45, 0.5, [255, 214, 226]], [0.55, 0.3, 0.42, [206, 226, 255]], [-0.1, 0.1, 0.5, [226, 255, 236]]].forEach(function (q) { glow(ctx, q[0] * r, q[1] * r, q[2] * r, q[3], 0.16 * a); }); ctx.globalCompositeOperation = 'source-over'; // mother-of-pearl: faint rose, blue and green in the white
+      ctx.globalAlpha = a; [[0.38, -0.3, 0.17], [0.6, 0.22, 0.11], [0.12, 0.42, 0.2], [0.1, -0.62, 0.09], [-0.3, -0.05, 0.14], [-0.42, 0.5, 0.1], [0.74, -0.2, 0.06]].forEach(function (q) { ctx.fillStyle = 'rgba(150,146,150,0.22)'; ctx.beginPath(); ctx.arc(q[0] * r, q[1] * r, q[2] * r, 0, TAU); ctx.fill(); ctx.strokeStyle = rgb([176, 140, 78], 0.5 * a); ctx.lineWidth = lw * 0.7; ctx.stroke(); }); // her seas, each closed by a wire
+      ctx.restore();
+      if (lit < 0.985) { ctx.strokeStyle = rgb(GILT, 0.9 * a); ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(0, 0, Math.max(0.01, Math.abs(tx)), r, 0, Math.PI / 2, tx > 0 ? -Math.PI / 2 : Math.PI * 1.5, tx > 0); ctx.stroke(); } // where the light ends
+    }
+    ctx.globalAlpha = a; ctx.strokeStyle = rgb(GILT, 1); ctx.lineWidth = Math.max(0.9, 1.3 * u); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.strokeStyle = rgb([120, 84, 30], 0.9); ctx.lineWidth = lw * 0.6; ctx.beginPath(); ctx.arc(0, 0, r + 2.2 * u, 0, TAU); ctx.stroke();
+    for (i = 0; i < 36; i++) { var an = i * TAU / 36, px = (r + 6 * u) * Math.cos(an), py = (r + 6 * u) * Math.sin(an), pr = (i % 3 === 0 ? 1.9 : 1.2) * u; ctx.fillStyle = 'rgb(240,234,220)'; ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(px - pr * 0.3, py - pr * 0.3, pr * 0.35, 0, TAU); ctx.fill(); } // a string of pearls round her
+    ctx.restore();
+  }
+  // As the day begins: the Moon as she is today, and under her the day's three lucky things: its colour, its quarter, its number. (The one on duty is not
+  // shown here: she comes when the bead is turned and the door opens.) The room darkens, light gathers where the Moon will be, a peak, and when it clears
+  // she is there, a little too large and too bright, and settles; the three land after her, one at a time. A tap sends it all away.
+  function duty(ctx, L, st) {
+    var d = st.duty; if (!d || st.t < d.t0) return; var still = !!st.reduced, c = still ? 9 : st.t - d.t0, out = (d.skip !== null && d.skip !== undefined ? 1 - smooth(0, 0.25, st.t - d.skip) : 1) * (1 - smooth(DUTY - 0.5, DUTY, st.t - d.t0)); if (out <= 0.004) return;
+    var u = L.u, T = root.TSGuardian, rays = T ? T.sheet('fx-rays') : null, G0 = 0.34, gather = smooth(0, G0, c), peak = still ? 0 : Math.max(0, 1 - Math.abs(c - G0 - 0.03) / 0.07), there = c >= G0, set = easeOut(clamp((c - G0) / 0.65, 0, 1)), col = d.rgb || [226, 232, 250];
+    var mx = L.cx, my = L.h * 0.25, mr = Math.min(L.w * 0.185, L.h * 0.095), lit = d.moon ? d.moon.lit : 0.5, i, tt = still ? 0 : st.t;
+    ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = rgb(INK, (0.86 + 0.12 * (there ? set : 0)) * gather * out); ctx.fillRect(0, 0, L.w, L.h); // the room darkens, nearly to black once she is there
+    ctx.globalCompositeOperation = 'lighter';
+    if (!there) { for (i = 0; i < 16; i++) { var an = i * TAU / 16 + 0.2, r1 = (70 - 50 * gather) * u, r0 = r1 + (26 + 20 * h01(i * 3.1)) * u * (1 - gather * 0.5); hair(ctx, mx + r0 * Math.cos(an), my + r0 * Math.sin(an), mx + r1 * Math.cos(an), my + r1 * Math.sin(an), col, 0, 0.85 * gather * out, Math.max(0.6, 0.9 * u)); } glow(ctx, mx, my, (10 + 26 * gather) * u, [255, 250, 230], 0.8 * gather * out); } // light is drawn in to where she will be
+    if (peak > 0.01) { glow(ctx, mx, my, L.w * 0.9, [255, 252, 236], 0.85 * peak * out); ctx.fillStyle = rgb(col, 0.2 * peak * out); ctx.fillRect(0, 0, L.w, L.h); }
+    if (there) {
+      var sc = 1 + 0.08 * (1 - set), hot = 1 - set, br = still ? 0 : Math.sin(tt * 1.1);
+      glow(ctx, mx, my, mr * (2.5 + 0.12 * br), col, (0.16 + 0.34 * lit + 0.25 * hot) * out); glow(ctx, mx, my, mr * 1.5, [255, 250, 236], (0.1 + 0.24 * lit) * out);
+      if (rays) for (i = 0; i < 24; i++) { var a2 = i * TAU / 24 + (still ? 0 : tt * 0.05), long = i % 2 === 1, wv = still ? 0.5 : 0.5 + 0.5 * Math.sin(tt * 1.6 - i * 0.52), len = mr * (long ? 0.95 : 0.6) * (0.84 + 0.16 * wv) * (0.4 + 0.6 * set), rr = mr * 1.16; // a glory round her: the painted rays, turning slowly, a swell running round them
+        piece(ctx, rays, FXC.rays[long ? [0, 2, 4][((i - 1) / 2) % 3] : (i % 4 === 0 ? 1 : 3)], { x: mx + rr * Math.cos(a2), y: my + rr * Math.sin(a2), h: len, rot: a2 + Math.PI / 2, a: (0.5 + 0.4 * lit) * out * set }); }
+      ctx.globalCompositeOperation = 'source-over'; moonFace(ctx, mx, my, mr * sc, d.moon ? d.moon.elong : 90, out, u);
+      if (hot > 0.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, mx, my, mr * 1.3, [255, 252, 240], 0.7 * hot * out); }
+    }
+    ctx.globalCompositeOperation = 'source-over'; // the words under her: each is there at once, none assembled
+    var y = my + mr * 2.12 + 16 * u, wa = function (t0) { return (still ? 1 : smooth(t0, t0 + 0.22, c)) * out; }; // under the reach of her rays
+    var line = function (s, size, weight, colr, a, gap, gl) { if (!s || a <= 0.01) return; y += gap * u; var z = isZh(s), f = (z ? weight + ' ' + size * u : 'italic ' + weight + ' ' + (size + 1) * u) + 'px ' + SERIF; ctx.font = f; ctx.globalAlpha = a; ctx.shadowColor = rgb(col, 0.85); ctx.shadowBlur = (gl || 0) * u * Math.min(2, root.devicePixelRatio || 1); wrap2(ctx, s, L.w - 40 * u).forEach(function (q, j) { if (j) y += (size + 7) * u; txt(ctx, q, L.cx, y, { font: f, color: colr, sp: z ? 0.6 * u : 0 }); }); ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; };
+    ctx.globalAlpha = wa(G0 + 0.12); txt(ctx, d.tag, L.cx, y, { font: capsFont(d.tag, u, 10.5, 9.4, '700'), color: rgb(GILT, 0.95), sp: 2.2 * u });
+    line(d.name, 29, '600', rgb(IVORY), wa(G0 + 0.18), 38, 10); line(d.post, 13, '500', rgb(IVORY, 0.78), wa(G0 + 0.4), 24, 0);
+    var iy = y + 74 * u, gap = Math.min(L.w * 0.3, 112 * u), R0 = 21 * u; // the three lucky things: each in a gold wire, its name over it and what it is under it
+    (d.items || []).forEach(function (it, j) {
+      var t0 = G0 + 0.6 + j * 0.2, a = wa(t0), x = L.cx + (j - 1) * gap, pop = still ? 1 : 1 + 0.16 * (1 - easeOut(clamp((c - t0) / 0.55, 0, 1))), R = R0 * pop, q; if (a <= 0.01) return;
+      ctx.globalAlpha = a; txt(ctx, it.label, x, iy - R0 - 12 * u, { font: capsFont(it.label, u, 9.8, 8.6, '700'), color: rgb(GILT, 0.95), sp: 1.6 * u });
+      if (pop > 1.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, iy, R * 2, it.rgb || [255, 240, 200], 0.5 * (pop - 1) / 0.16 * a); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.globalAlpha = a; ctx.fillStyle = 'rgba(12,12,26,0.86)'; ctx.beginPath(); ctx.arc(x, iy, R, 0, TAU); ctx.fill(); ctx.strokeStyle = rgb(GILT, 1); ctx.lineWidth = Math.max(0.9, 1.2 * u); ctx.stroke(); ctx.strokeStyle = rgb([120, 84, 30], 0.9); ctx.lineWidth = Math.max(0.5, 0.6 * u); ctx.beginPath(); ctx.arc(x, iy, R + 2.4 * u, 0, TAU); ctx.stroke();
+      if (it.kind === 'colour') { var qd = R * 0.6; inkFill(ctx, [x, iy - qd, x + qd, iy, x, iy + qd, x - qd, iy], it.rgb, a, GILT, Math.max(0.7, 0.9 * u)); hair(ctx, x - qd * 0.45, iy - qd * 0.1, x - qd * 0.05, iy - qd * 0.5, [255, 255, 255], 0.7 * a, 0, Math.max(0.6, 0.8 * u)); } // a lozenge of enamel in the colour itself
+      else if (it.kind === 'dir') { for (q = 0; q < 8; q++) { var aq = q * TAU / 8, r0 = R * (q % 2 ? 0.8 : 0.68); hair(ctx, x + r0 * Math.cos(aq), iy + r0 * Math.sin(aq), x + R * 0.94 * Math.cos(aq), iy + R * 0.94 * Math.sin(aq), GILT, 0.8 * a, 0, Math.max(0.5, 0.7 * u)); }
+        if (it.angle === null || it.angle === undefined) { ctx.strokeStyle = rgb(GILT, a); ctx.lineWidth = Math.max(0.6, 0.8 * u); ctx.beginPath(); ctx.arc(x, iy, R * 0.34, 0, TAU); ctx.stroke(); } // the middle: no needle, a ring round the pearl
+        else { var na = it.angle * Math.PI / 180, cs = Math.cos(na), sn = Math.sin(na), nl = R * 0.62, nw = R * 0.16; inkFill(ctx, [x + nl * cs, iy + nl * sn, x - nw * sn, iy + nw * cs, x - nl * 0.34 * cs, iy - nl * 0.34 * sn, x + nw * sn, iy - nw * cs], [214, 66, 46], a, GILT, Math.max(0.6, 0.8 * u)); } // a needle of red enamel, north at the top
+        ctx.fillStyle = rgb([240, 234, 220], a); ctx.beginPath(); ctx.arc(x, iy, 2.4 * u, 0, TAU); ctx.fill(); }
+      else { ctx.shadowColor = rgb([255, 214, 120], 0.8); ctx.shadowBlur = 6 * u; txt(ctx, it.value, x, iy + 7.5 * u, { font: '700 ' + 22 * u + 'px ' + SERIF, color: rgb([255, 236, 184], a) }); ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; }
+      if (it.kind !== 'num') { var zv = isZh(it.value); ctx.globalAlpha = a; txt(ctx, it.value, x, iy + R0 + 22 * u, { font: (zv ? '600 ' + 15.5 * u : 'italic 600 ' + 15 * u) + 'px ' + SERIF, color: rgb(IVORY, 0.96), sp: zv ? 0.6 * u : 0 }); if (it.note) txt(ctx, it.note, x, iy + R0 + 39 * u, { font: (isZh(it.note) ? '500 ' + 11.5 * u : 'italic 500 ' + 12 * u) + 'px ' + SERIF, color: rgb(IVORY, 0.7) }); }
+    });
+    if (d.hint && !still) { ctx.globalAlpha = wa(G0 + 2.0) * (0.45 + 0.35 * Math.sin(st.t * 2.1)); txt(ctx, d.hint, L.cx, L.h - 34 * u, { font: capsFont(d.hint, u, 9.6, 8.4, '700'), color: rgb(GILT), sp: 1.8 * u }); }
+    ctx.restore();
+  }
+  /* ---------- the firefly bead: a small light threaded on the rim of the chart ----------
+     It rests in the house of today's Moon and lights the sign it rests on. Taken hold of, it goes round the rim with the finger; the card
+     darkens round it, and at each house it says two short lines: which house this is, and who is there today. Like everything else here
+     the words are not put together in front of the eye: the bead flares for a frame or two and the line is there, a little too large and
+     too bright, and settles. The bead is drawn on the card (so it leans with it); the words are drawn on the screen (so they stay sharp). */
+  var FLY = [208, 255, 118], BEAD_OUT = 0.3; // its light; how far outside the edge of the ring it rides, in U
+  var STEMLIGHT = [ // the bead is the day master of whoever it belongs to: ten stems, ten lights. Each has its colour, the shape of its heart, its rays, and what goes about it
+    { col: [150, 255, 140], core: 'leaf', rays: 5, sparks: 'rise' },   // jia: a tree
+    { col: [208, 255, 118], core: 'round', rays: 8, sparks: 'orbit' }, // yi: a vine; the firefly's own green
+    { col: [255, 214, 110], core: 'sun', rays: 12, sparks: 'orbit' },  // bing: the sun
+    { col: [255, 172, 98], core: 'flame', rays: 0, sparks: 'rise' },   // ding: a candle
+    { col: [240, 200, 140], core: 'peak', rays: 6, sparks: 'none' },   // wu: a mountain
+    { col: [236, 226, 150], core: 'field', rays: 4, sparks: 'orbit' }, // ji: a field
+    { col: [220, 236, 255], core: 'blade', rays: 4, sparks: 'none' },  // geng: a blade
+    { col: [255, 226, 240], core: 'pearl', rays: 0, sparks: 'orbit' }, // xin: a pearl
+    { col: [110, 200, 255], core: 'round', rays: 0, sparks: 'wave' },  // ren: the sea
+    { col: [170, 236, 255], core: 'drop', rays: 6, sparks: 'fall' }    // gui: dew
+  ], LIGHT = STEMLIGHT[1];
+  function beadCore(g, kind, x, y, r, t, still) { // the heart of the light, in the shape of what it is
+    var p = new Path2D(), i, a, rr;
+    if (kind === 'drop' || kind === 'flame') { var sw = kind === 'flame' && !still ? 0.3 * r * Math.sin(t * 7.3) : 0, top = kind === 'flame' ? 2.6 : 2.1; p.moveTo(x + sw, y - top * r); p.bezierCurveTo(x + 0.25 * r, y - 1.1 * r, x + 1.05 * r, y - 0.35 * r, x + r, y + 0.25 * r); p.arc(x, y + 0.25 * r, r, 0, Math.PI); p.bezierCurveTo(x - 1.05 * r, y - 0.35 * r, x - 0.25 * r, y - 1.1 * r, x + sw, y - top * r); }
+    else if (kind === 'leaf') { p.moveTo(x, y - 2.1 * r); p.quadraticCurveTo(x + 1.6 * r, y - 0.2 * r, x, y + 1.5 * r); p.quadraticCurveTo(x - 1.6 * r, y - 0.2 * r, x, y - 2.1 * r); }
+    else if (kind === 'peak') { p.moveTo(x, y - 1.8 * r); p.lineTo(x + 1.7 * r, y + 1.1 * r); p.lineTo(x - 1.7 * r, y + 1.1 * r); p.closePath(); }
+    else if (kind === 'field') { p.moveTo(x, y - 1.5 * r); p.lineTo(x + 1.5 * r, y); p.lineTo(x, y + 1.5 * r); p.lineTo(x - 1.5 * r, y); p.closePath(); }
+    else if (kind === 'blade') { p.moveTo(x, y - 2.8 * r); p.lineTo(x + 0.42 * r, y - 0.42 * r); p.lineTo(x + 1.5 * r, y); p.lineTo(x + 0.42 * r, y + 0.42 * r); p.lineTo(x, y + 2.8 * r); p.lineTo(x - 0.42 * r, y + 0.42 * r); p.lineTo(x - 1.5 * r, y); p.lineTo(x - 0.42 * r, y - 0.42 * r); p.closePath(); }
+    else if (kind === 'sun') { for (i = 0; i < 24; i++) { a = i * TAU / 24 + (still ? 0 : t * 0.25); rr = i % 2 ? 1.02 * r : 1.66 * r; if (i) p.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); else p.moveTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); } p.closePath(); }
+    else p.arc(x, y, kind === 'pearl' ? 1.18 * r : r, 0, TAU);
+    g.fill(p);
+    if (kind === 'pearl') { g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.arc(x - 0.42 * r, y - 0.44 * r, 0.3 * r, 0, TAU); g.fill(); }
+  }
+  function beadXY(a) { var r = K.ROUT + BEAD_OUT * K.U; return [K.CX + r * Math.cos(a), K.CY + r * Math.sin(a)]; }
+  function sayAlpha(st, say) { return !say ? 0 : say.out === null || say.out === undefined ? 1 : 1 - clamp((st.t - say.out) / 0.3, 0, 1); }
+  function beadHit(st, px, py) {
+    if (st.bead === undefined || st.bead === null) return false;
+    var p = beadXY(st.bead), d = Math.hypot(px - p[0], py - p[1]), m = st.moon !== undefined ? K.ringPoint(st.moon, K.ROUT + 1.2 * K.U) : null;
+    return d < 9.5 * K.U && (!m || d <= Math.hypot(px - m[0], py - m[1])); // the Moon beside it still answers for itself
+  }
+  var BEAD_PERCH = -2.25; // on a picture card it keeps one place on the rim: up and to the left
+  function beadLight(g, x, y, q, t, o) { // the light itself, in whatever measure it is given: q is its unit (U on a card, about a third of u on the screen)
+    var al = o.al, on = o.on || 0, hot = o.hot || 0, fl = o.fl || 0, br = o.br, big = o.big || 1, still = o.still, i, gr;
+    gr = g.createRadialGradient(x, y, 0, x, y, 5.2 * q * big); gr.addColorStop(0, rgb(INK, 0.6 * al)); gr.addColorStop(0.45, rgb(INK, 0.34 * al)); gr.addColorStop(1, rgb(INK, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 5.2 * q * big, 0, TAU); g.fill(); // a little dark under it: on gold a light needs something to be seen against
+    g.globalCompositeOperation = 'lighter';
+    if (!still) { var pk = (t * 0.4) % 1; g.strokeStyle = rgb(FLY, 0.55 * (o.fresh ? 1 : 0.5) * (1 - pk) * (1 - pk) * (o.idle === undefined ? 1 : o.idle) * al); g.lineWidth = 0.26 * q; g.beginPath(); g.arc(x, y, (2.2 + 8 * easeOut(pk)) * q, 0, TAU); g.stroke(); } // a ring going out from it, over and over, so that the eye finds it
+    var R = (7 + 1.4 * br + 3.2 * fl + 3.4 * on + 8 * hot) * q * big;
+    gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, rgb(FLY, (0.7 + 0.15 * br + 0.15 * fl) * al)); gr.addColorStop(0.22, rgb(FLY, (0.3 + 0.12 * fl + 0.1 * on + 0.3 * hot) * al)); gr.addColorStop(1, rgb(FLY, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill();
+    var nr = LIGHT.rays, sp = LIGHT.sparks, kd = LIGHT.core;
+    if (nr) { // thin rays of uneven length: a tree's go up like branches, a blade's and a field's keep still, the rest turn slowly
+      g.strokeStyle = rgb(FLY, (0.5 + 0.25 * br + 0.25 * fl) * al); g.lineWidth = 0.26 * q; g.beginPath();
+      for (i = 0; i < nr; i++) { var an = kd === 'leaf' ? -Math.PI * 5 / 6 + i * Math.PI * 2 / 3 / (nr - 1) : i * TAU / nr + (kd === 'blade' || kd === 'field' ? Math.PI / 4 : still ? 0 : t * 0.35), r0 = 2.5 * q * big, r1 = (i % 2 ? 3.5 : 4.9 + 1.0 * br + 1.6 * fl + 2 * on) * q * big; g.moveTo(x + r0 * Math.cos(an), y + r0 * Math.sin(an)); g.lineTo(x + r1 * Math.cos(an), y + r1 * Math.sin(an)); }
+      g.stroke();
+    }
+    if (kd === 'pearl') { g.strokeStyle = rgb(FLY, 0.55 * al); g.lineWidth = 0.2 * q; g.beginPath(); g.arc(x, y, 2.9 * q * big, 0, TAU); g.stroke(); }
+    if (!still && sp !== 'none') for (i = 0; i < 3; i++) { // what goes about it: sparks circling; or rising, as from a flame or a tree; or one drop falling; or rings going out over water
+      var sx, sy, sal = 0.55 + 0.35 * Math.sin(t * 3.1 + i * 2), srad = 0.34 * q;
+      if (sp === 'rise') { var ph = (t * 0.42 + i / 3) % 1; sx = x + 1.5 * q * Math.sin(t * 1.3 + i * 2.1); sy = y - (2.2 + 5.4 * ph) * q * big; sal = 0.95 * (1 - ph); }
+      else if (sp === 'fall') { if (i) continue; var pf = (t * 0.45) % 1; if (pf > 0.7) continue; pf /= 0.7; sx = x; sy = y + (1.9 + 6.5 * pf * pf) * q * big; sal = 1 - pf; srad = 0.44 * q; }
+      else if (sp === 'wave') { if (i > 1) continue; var pw = (t * 0.33 + i * 0.5) % 1; g.strokeStyle = rgb(FLY, 0.6 * (1 - pw) * al); g.lineWidth = 0.24 * q; g.beginPath(); g.ellipse(x, y, (2.3 + 5.6 * pw) * q * big, (2.3 + 5.6 * pw) * q * big * 0.62, 0, 0, TAU); g.stroke(); continue; }
+      else { var sa = t * (1.15 + 0.4 * i) * (i % 2 ? -1 : 1) + i * 2.1, sr = (3.0 + 0.6 * Math.sin(t * 0.8 + i * 1.7) + 1.4 * on) * q * big; sx = x + sr * Math.cos(sa); sy = y + sr * 0.82 * Math.sin(sa); }
+      g.fillStyle = rgb(FLY, sal * al); g.beginPath(); g.arc(sx, sy, srad, 0, TAU); g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = rgb([(FLY[0] + 765) / 4, (FLY[1] + 765) / 4, (FLY[2] + 765) / 4], al); beadCore(g, kd, x, y, (1.6 + 0.12 * br + 0.35 * fl + 0.25 * on + 0.5 * hot) * q * big, t, still);
+  }
+  function beadOn(g, st, lit, i) { // on the chart it rides the rim where it was left; on a picture card it keeps its perch
+    var bd = st.bead, U = K.U, al = (bd.alpha === undefined ? 1 : bd.alpha) * lit; if (al <= 0.01) return;
+    var chart = i === 0, mine = !!bd.say && (bd.say.card || 0) === i, still = !!st.reduced, t = st.t, on = chart ? bd.on || 0 : 0, idle = 1 - on, br = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.3 + i);
+    var hot = !chart || still || bd.t0 === undefined || bd.t0 === null ? 0 : 1 - easeOut((t - bd.t0) / 0.5), dim = Math.max(on, mine ? 0.55 * sayAlpha(st, bd.say) : 0), fl = still ? 0 : Math.pow(Math.max(0, Math.sin(t * 1.75 + i * 0.9)), 8); // like the insect it flashes, about every three and a half seconds
+    var rk = !still && bd.react !== undefined && bd.react !== null && (bd.card || 0) === i ? (t - bd.react) / 1.7 : -1, pulse = rk >= 0 && rk < 1 ? Math.pow(Math.sin(rk * Math.PI * 3.5), 2) * (1 - 0.6 * rk) : 0; // it cannot believe what it has just been told: it swells and shrinks, three or four times, a little less each time
+    var a = (chart ? bd.a : BEAD_PERCH) + (still ? 0 : (0.03 * Math.sin(t * 0.9 + i) + 0.012 * Math.sin(t * 2.7 + 1)) * idle), r = K.ROUT + BEAD_OUT * U + (still ? 0 : 0.34 * U * Math.sin(t * 1.7 + 0.6 + i) * idle); // left alone it hovers: a little along the rim, a little off it
+    var x = K.CX + r * Math.cos(a) + 0.5 * U * pulse * Math.sin(t * 43), y = K.CY + r * Math.sin(a) + 0.4 * U * pulse * Math.sin(t * 37 + 1);
+    g.save();
+    if (dim > 0.01) { g.fillStyle = rgb(INK, 0.42 * dim * al); g.fillRect(0, 0, K.W, K.H); } // the card darkens while it speaks, so that a small light can be read by
+    if (chart) {
+      g.globalCompositeOperation = 'lighter';
+      if (bd.sign >= 0) { g.fillStyle = rgb(FLY, (0.08 + 0.05 * fl + 0.15 * on + 0.3 * hot) * al); g.fill(K.signPath(bd.sign)); } // the sign it rests on takes its light
+      if (bd.ring !== undefined && bd.ring !== null && !still) { // all twelve seen: the whole ring answers, once
+        var k9 = (t - bd.ring) / 0.9; if (k9 >= 0 && k9 < 1) { g.strokeStyle = rgb(FLY, (k9 < 0.07 ? 1 : 1 - easeOut(k9)) * al); g.lineWidth = (1.2 + 9 * (1 - easeOut(k9))) * U; g.beginPath(); g.arc(K.CX, K.CY, (K.ROUT + K.RCORE) / 2, 0, TAU); g.stroke(); }
+      }
+      if (bd.trail && !still) bd.trail.forEach(function (q) { // where it has just been: a tail that is gone in half a second
+        var age = (t - q[1]) / 0.5; if (age < 0 || age >= 1) return; var p2 = beadXY(q[0]), k2 = 1 - age;
+        g.fillStyle = rgb(FLY, 0.42 * k2 * k2 * al); g.beginPath(); g.arc(p2[0], p2[1], (0.35 + 1.25 * k2) * U, 0, TAU); g.fill();
+      });
+      g.globalCompositeOperation = 'source-over';
+    }
+    beadLight(g, x, y, U, t, { al: al, on: on, hot: hot, fl: Math.max(fl, pulse), br: br, big: 1 + 1.35 * pulse, fresh: chart && bd.fresh, idle: idle, still: still });
+    g.restore();
+  }
+  function ghostPlace(L, st) { // where the keeper of the house is thrown: outward from the bead, never into the wheel; and whether the words must give her the top of the screen
+    var bd = st.bead, say = bd && bd.say, G = root.TSGuardian; if (!say || !say.fig || say.card || !G || nicheReady(st)) return null; var sh = G.sheet(say.fig); if (!sh) return null; // when she stands in the door, nothing is thrown
+    var sl = slot(L, st, 0), u = L.u, k = sl.w / K.W, p = beadXY(bd.a), bx = sl.x + p[0] * k, by = sl.y + p[1] * k, co = Math.cos(bd.a), si = Math.sin(bd.a);
+    var w = (92 + 40 * Math.max(0, si)) * u, h = w * sh.height / sh.width, low = si < -0.7, x = bx + co * (0.42 * w + 8 * u), y = by + si * (0.5 * h + 8 * u), floor = sl.y + (K.CY - K.ROUT) * k + 36 * u; // there is more room under the wheel than beside it; floor: the foot of the words when they are set over the top
+    x = clamp(x, w / 2 - 12 * u, L.w - w / 2 + 12 * u); y = clamp(y, h / 2 + 46 * u, L.h - h / 2 - 64 * u); if (!low && y - h / 2 < floor) y = floor + h / 2;
+    return { sh: sh, x: x, y: y, w: w, h: h, bx: bx, by: by, co: co, si: si, low: low };
+  }
+  function ghostOut(ctx, L, st, lightUp) { // the bead throws her as a lantern throws a picture: she is light, seen through, and what is left of her goes on outward
+    var bd = st.bead, say = bd && bd.say, q = ghostPlace(L, st); if (!q || (st.mood && st.mood.a > 0.3) || st.peek > 0.3 || (st.bzAnim && st.bzAnim.on)) return;
+    var front = 1 - clamp(Math.abs(st.pos) * 2.6, 0, 1), al = sayAlpha(st, say) * (bd.alpha === undefined ? 1 : bd.alpha) * front * lightUp; if (al <= 0.01) return;
+    var u = L.u, t = st.t, still = !!st.reduced, k = still ? 9 : t - say.t0, come = easeOut(clamp(k / 0.2, 0, 1)), peak = still ? 0 : Math.max(0, 1 - Math.abs(k - 0.2) / 0.07), set = easeOut(clamp((k - 0.2) / 0.6, 0, 1)), sc = 1 + 0.08 * (1 - set), j;
+    var fl = still ? 1 : 0.9 + 0.1 * Math.sin(t * 5.3) * Math.sin(t * 1.7), x = q.x + (still ? 0 : 1.2 * u * Math.sin(t * 0.9)), y = q.y + (still ? 0 : 1.6 * u * Math.sin(t * 1.3 + 1)); // she wavers a little, as a thrown light does
+    var dx = x - q.bx, dy = y - q.by, dl = Math.hypot(dx, dy) || 1, ex = q.bx + dx * come, ey = q.by + dy * come, half = q.w * 0.5 * come, nx = -dy / dl, ny = dx / dl;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var bm = ctx.createLinearGradient(q.bx, q.by, ex, ey); bm.addColorStop(0, rgb(FLY, 0.36 * al * (k < 0.2 ? 1 : 0.55 + 0.45 * (1 - set)))); bm.addColorStop(1, rgb(FLY, 0.03 * al)); // the beam: from the bead, widening to where she is
+    ctx.fillStyle = bm; ctx.beginPath(); ctx.moveTo(q.bx, q.by); ctx.lineTo(ex + nx * half, ey + ny * half); ctx.lineTo(ex - nx * half, ey - ny * half); ctx.closePath(); ctx.fill();
+    if (k >= 0.2) {
+      ctx.globalCompositeOperation = 'source-over'; var dk = ctx.createRadialGradient(x, y, q.w * 0.1, x, y, q.w * 0.95); dk.addColorStop(0, rgb(INK, 0.46 * al)); dk.addColorStop(1, rgb(INK, 0)); ctx.fillStyle = dk; ctx.fillRect(x - q.w, y - q.h * 0.7, 2 * q.w, q.h * 1.4); // a little dark where she falls: light laid on gold is lost
+      ctx.globalCompositeOperation = 'lighter';
+      for (j = 2; j >= 1; j--) { var d = j * 9 * u * set, s2 = sc * (1 + 0.1 * j * set); ctx.globalAlpha = (0.2 / j) * al * fl; ctx.drawImage(q.sh, x + d * q.co - q.w * s2 / 2, y + d * q.si - q.h * s2 / 2, q.w * s2, q.h * s2); } // farther out, larger, fainter
+      ctx.globalAlpha = Math.min(1, (0.8 + 0.5 * (1 - set)) * al * fl); ctx.drawImage(q.sh, x - q.w * sc / 2, y - q.h * sc / 2, q.w * sc, q.h * sc);
+    }
+    if (peak > 0.01) { ctx.globalAlpha = 1; var fg = ctx.createRadialGradient(x, y, 0, x, y, q.w * 0.9); fg.addColorStop(0, rgb([255, 255, 236], 0.9 * peak * al)); fg.addColorStop(0.4, rgb(FLY, 0.45 * peak * al)); fg.addColorStop(1, rgb(FLY, 0)); ctx.fillStyle = fg; ctx.fillRect(x - q.w, y - q.h, 2 * q.w, 2 * q.h); }
+    ctx.restore();
+  }
+  function beadFloat(ctx, L, st, x, y, al, ty) { // by the window while a mood is chosen: the same light in the screen's measure, and a word under the question
+    var u = L.u, t = st.t, still = !!st.reduced, say = st.moodBead && st.moodBead.say;
+    ctx.save();
+    beadLight(ctx, x + (still ? 0 : 3 * u * Math.sin(t * 0.9)), y + (still ? 0 : 2.4 * u * Math.sin(t * 1.7 + 0.6)), 3.3 * u, t, { al: al, br: still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.3), fl: still ? 0 : Math.pow(Math.max(0, Math.sin(t * 1.75)), 8), fresh: true, idle: 1, still: still });
+    if (say && say.l2 && t >= say.t0) {
+      var sa = sayAlpha(st, say) * al, hot = still ? 0 : 1 - easeOut((t - say.t0) / 0.5), str = say.l3 ? say.l2 + '  ' + say.l3 : say.l2;
+      if (sa > 0.01) { ctx.globalAlpha = sa; ctx.shadowColor = rgb(FLY, 0.8); ctx.shadowBlur = (5 + 12 * hot) * u * Math.min(2, root.devicePixelRatio || 1); txt(ctx, str, L.cx, ty, { font: (isZh(str) ? '600 ' + 14 * u : 'italic 600 ' + 15 * u) + 'px ' + SERIF, color: rgb(FLY), sp: isZh(str) ? 0.8 * u : 0 }); }
+    }
+    ctx.restore();
+  }
+  function wrap2(ctx, str, max) { // one line, or two: broken after the stop, or at the space, nearest the middle
+    if (ctx.measureText(str).width <= max) return [str];
+    var ch = Array.from(str), zh = isZh(str), mid = ch.length / 2, best = -1, bd = 1e9, i;
+    for (i = 1; i < ch.length; i++) if (zh ? /[。，！？、；：]/.test(ch[i - 1]) : ch[i] === ' ') { var d = Math.abs(i - mid); if (d < bd) { bd = d; best = i; } }
+    if (best < 0) best = Math.ceil(mid);
+    return [ch.slice(0, best).join('').trim(), ch.slice(best).join('').trim()];
+  }
+  function beadReading(st) { var bd = st.bead; return bd && bd.say && bd.say.body ? sayAlpha(st, bd.say) * (1 - clamp(Math.abs(st.pos) * 2.6, 0, 1)) : 0; } // how much of a house's reading is showing: the header gives way to it
+  function beadWords(ctx, L, st, lightUp) {
+    var bd = st.bead, say = bd.say; if (!say || !(say.l2 || say.body) || (st.mood && st.mood.a > 0.3) || st.peek > 0.3 || (!say.card && st.bzAnim && st.bzAnim.on)) return;
+    var ci = say.card || 0, front = 1 - clamp(Math.abs(st.pos - ci) * 2.6, 0, 1), al = sayAlpha(st, say) * (bd.alpha === undefined ? 1 : bd.alpha) * front * lightUp; if (al <= 0.01) return;
+    var sl = slot(L, st, ci), u = L.u, k = sl.w / K.W, p = beadXY(ci ? BEAD_PERCH : bd.a), bx = sl.x + p[0] * k, by = sl.y + p[1] * k, hot = st.reduced ? 0 : 1 - easeOut((st.t - say.t0) / 0.5), sc = 1 + 0.05 * hot, dpx = Math.min(2, root.devicePixelRatio || 1);
+    var read = !!say.body, max = sl.w - (read ? 16 : 30) * u, lines = [], w = 0, h = 0, cx, top;
+    if (say.l1) lines.push({ s: say.l1, f: capsFont(say.l1, u, 11, 9.4, '700'), c: rgb(FLY, 0.95), sp: 1.5 * u, lh: 19 * u, glow: 5 });
+    if (read) { // a house: two plain lines, then its own line set apart and in its own light
+      var zb = isZh(say.body[0] || ''), fb = '500 ' + (zb ? 14.6 : 15.4) * u + 'px ' + SERIF; ctx.font = fb;
+      say.body.forEach(function (b) { if (b) wrap2(ctx, b, max).forEach(function (s) { lines.push({ s: s, f: fb, c: rgb([250, 248, 236], 0.97), sp: zb ? 0.4 * u : 0, lh: 20.5 * u, glow: 2.5 }); }); });
+      if (say.roast) { var zr = isZh(say.roast), fr = (zr ? '700 ' + 17.5 * u : 'italic 700 ' + 18.5 * u) + 'px ' + SERIF; ctx.font = fr; wrap2(ctx, say.roast, max).forEach(function (s, i) { lines.push({ s: s, f: fr, c: rgb(FLY), sp: zr ? 0.8 * u : 0, lh: (i ? 23 : 29) * u, glow: 9, cheek: 1 }); }); }
+    } else {
+      var z2 = isZh(say.l2), f2 = z2 ? '600 ' + 16 * u + 'px ' + SERIF : 'italic 600 ' + 17 * u + 'px ' + SERIF; ctx.font = f2;
+      wrap2(ctx, say.l2, max).forEach(function (s) { lines.push({ s: s, f: f2, c: rgb([253, 253, 236]), sp: z2 ? 0.6 * u : 0, lh: 22 * u, glow: 6 }); });
+    }
+    if (say.l3) { var f3 = 'italic 500 ' + 13 * u + 'px ' + SERIF; ctx.font = f3; wrap2(ctx, say.l3, max).forEach(function (s) { lines.push({ s: s, f: f3, c: rgb([244, 246, 220], 0.86), sp: 0, lh: 17 * u, glow: 2.5 }); }); }
+    lines.forEach(function (l) { ctx.font = l.f; l.w = ctx.measureText(l.s).width + (l.sp ? l.sp * (Array.from(l.s).length - 1) : 0); w = Math.max(w, l.w); h += l.lh; });
+    if (read) { var gp = ghostPlace(L, st); cx = sl.x + sl.w / 2; top = gp && gp.low ? Math.min(sl.y + (K.CY + K.ROUT) * k + 12 * u, L.h - 70 * u - h) : Math.max(50 * u, sl.y + (K.CY - K.ROUT) * k - 24 * u - h); } // where the keeper of the house needs the top of the screen, the words go under the wheel // a reading is set over the top of the wheel, where no hand coming from below can cover it
+    else { var off = (say.grab ? 42 : 24) * u; cx = clamp(bx, sl.x + 15 * u + w / 2, sl.x + sl.w - 15 * u - w / 2); top = by - off - h; if (top < sl.y + 8 * u) top = by + off * 0.8; } // a remark stays by the bead: above it, or under it where the card has no room above
+    var cy = top + h / 2, rr = w / 2 + 30 * u, y = top;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, (h / 2 + 20 * u) / rr); var sm = ctx.createRadialGradient(0, 0, rr * 0.15, 0, 0, rr); sm.addColorStop(0, rgb(INK, (read ? 0.86 : 0.8) * al)); sm.addColorStop(0.66, rgb(INK, (read ? 0.62 : 0.52) * al)); sm.addColorStop(1, rgb(INK, 0)); ctx.fillStyle = sm; ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.fill(); ctx.restore(); // a little dark for the light to be read against, with no edge to it
+    ctx.globalAlpha = al;
+    lines.forEach(function (l) { y += l.lh; ctx.shadowColor = rgb(FLY, l.cheek ? 0.85 : 0.6); ctx.shadowBlur = (l.glow + 12 * hot) * u * dpx; txt(ctx, l.s, cx, y - l.lh * 0.28, { font: l.f, color: l.c, sp: l.sp }); });
+    ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)';
+    if (hot > 0.02) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * hot * 0.6; y = top; lines.forEach(function (l) { y += l.lh; txt(ctx, l.s, cx, y - l.lh * 0.28, { font: l.f, color: rgb(FLY), sp: l.sp }); }); } // too bright at first
+    ctx.restore();
+  }
+
   // What is under a point: a sign, a planet, one of the charms, the middle of the wheel, the cloth, a card to bring forward, the handle, or nothing.
   function hit(L, st, x, y) {
     if (st.mood && L.mood) {
@@ -889,6 +1621,8 @@
       if (sl.dim > 0.5) return { zone: 'side', index: i };
       var px = (x - sl.x) / (sl.w / K.W), py = (y - sl.y) / (sl.h / K.H), dx = px - K.CX, dy = py - K.CY, r = Math.sqrt(dx * dx + dy * dy), z = null;
       if (i === 0 && st.bzOn) z = { zone: 'bz' };
+      else if (i === 0 && beadHit(st, px, py)) z = { zone: 'bead' };
+      else if (i > 0 && st.beadUp && st.beadUp[i] && Math.hypot(px - beadXY(BEAD_PERCH)[0], py - beadXY(BEAD_PERCH)[1]) < 9.5 * K.U) z = { zone: 'bead' }; // on a picture card it can only be touched
       else if (i === 0 && st.moon !== undefined && Math.hypot(px - K.ringPoint(st.moon, K.ROUT + 1.2 * K.U)[0], py - K.ringPoint(st.moon, K.ROUT + 1.2 * K.U)[1]) < 5.2 * K.U) z = { zone: 'core' }; // the Moon on the rim answers for itself
       else if (i === 0) { var ci = K.charmAt(px, py), pi = ci < 0 && st.planets ? K.planetAt(st.planets, px, py) : -1; if (ci >= 0) z = { zone: 'el', index: ci }; else if (pi >= 0) z = { zone: 'planet', index: pi }; else if (r > K.RCORE && r < K.ROUT + 5 * K.U) z = { zone: 'sign', index: P.signAt(Math.atan2(dy, dx)) }; }
       else if (st.asp && Math.abs(px - K.PEND.sky.x) < K.PEND.sky.dx + K.PEND.sky.r * 1.6 && Math.abs(py - K.PEND.sky.y) < K.PEND.sky.r * 2) z = { zone: 'asp' }; // the sky of the day, hung on the right
@@ -899,5 +1633,5 @@
     return { zone: 'sky' };
   }
 
-  root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
+  root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, DUTY: DUTY, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, beadXY: beadXY, cardPoint: function (L, st, x, y) { var sl = slot(L, st, 0); return [(x - sl.x) / (sl.w / K.W), (y - sl.y) / (sl.h / K.H)]; }, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
 })(typeof window !== 'undefined' ? window : this);

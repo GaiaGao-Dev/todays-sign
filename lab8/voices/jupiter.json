@@ -1,0 +1,256 @@
+{
+ "hello": {
+  "with": [
+   "I’m on duty today. Come, sit by me. I’ll pour the tea.",
+   "今天我当班。来来来，挨着我坐，茶我来倒。"
+  ],
+  "kind": [
+   "I’m on duty today. Ha. Order one more. My treat.",
+   "今天我当班。哈哈，多点一份，我请。"
+  ],
+  "hard": [
+   "I’m on duty today. I overpromised. Don’t say yes yet.",
+   "今天我当班。唉，我答应多了。你可先别答应。"
+  ]
+ },
+ "wear": [
+  "Wear {C} today. Ha. Finest in town.",
+  "今天穿{C}。哈哈，全城数你体面。"
+ ],
+ "wear2": [
+  "Wear {C} today, a touch of {A}. Finest in town.",
+  "今天穿{C}，再添一点{A}。哈哈，全城数你体面。"
+ ],
+ "soft": [
+  [
+   "That’s nothing. Not today. Something warm to eat first.",
+   "这有什么。今天不办了，先吃口热的。"
+  ],
+  [
+   "At worst it waits till tomorrow. Take today off. On me.",
+   "大不了明天再说。今天算我放你假，坐着。"
+  ],
+  [
+   "Come, come. Put it down. The sky will hold. Have some tea.",
+   "来来来，放下。天塌不了，喝口茶。"
+  ]
+ ],
+ "house": {
+  "1": {
+   "t": [
+    "No spark today? At worst, leave ten minutes late. I’ll wait.",
+    "今天提不起劲？大不了晚出门十分钟，我等你。"
+   ],
+   "g": [
+    "You’re glowing today. Go on, take a turn outside. I’ll bask.",
+    "今天你红光满面。走，出去晃一圈，我跟着沾光。"
+   ],
+   "m": [
+    "Nobody’s looking today. Ha. Wear the comfiest thing you own.",
+    "今天没人瞧你，哈哈。穿最松快的那件，舒坦一天。"
+   ],
+   "h": [
+    "Quite right. Wherever you go today, take the best seat.",
+    "该。今天你最大。到哪儿都挑最好的位子坐。"
+   ]
+  },
+  "2": {
+   "t": [
+    "Don’t be me today. Leave the bill. Let someone else treat.",
+    "今天别学我。别抢着买单，让别人请一回。"
+   ],
+   "g": [
+    "The dish you never dare order: order it. Eyes off the price.",
+    "平时舍不得点的那道，今天点。来来来，别看价。"
+   ],
+   "m": [
+    "Money’s quiet today. Add an egg to your noodles. On me.",
+    "今天钱上太平。吃面加个蛋，算我的。"
+   ],
+   "h": [
+    "Ha, my subject. Check the balance. Then choose who to treat.",
+    "哈哈，这我在行。先数数兜里有多少，再说请谁。"
+   ]
+  },
+  "3": {
+   "t": [
+    "Before you say no problem today, swallow it. I never did.",
+    "没问题这仨字，今天先咽回去。我就栽在这上头。"
+   ],
+   "g": [
+    "That joke you’ve been saving: tell it today. They’ll laugh.",
+    "今天嘴顺。憋着的那个笑话，讲。准有人乐。"
+   ],
+   "m": [
+    "Nobody’s pressing for a reply today. Go slow. A haha will do.",
+    "今天没人催你回话。慢慢回，回个哈哈也行。"
+   ],
+   "h": [
+    "Then don’t be stingy with words. Give them two lines more.",
+    "那就别省字。今天回人家，多写两行。"
+   ]
+  },
+  "4": {
+   "t": [
+    "Family on at you? That’s nothing. Smile, say: I know, I know.",
+    "家里说你两句？这有什么。笑着回：知道啦。"
+   ],
+   "g": [
+    "Send some food home today. Pick the good one. Don’t wince.",
+    "给家里寄点吃的。挑好的寄，别心疼。"
+   ],
+   "m": [
+    "Home is fine today. Good. Send them a photo: all fine here.",
+    "家里今天没事，没事好。拍张照片发回去，报个平安。"
+   ],
+   "h": [
+    "Then eat at home tonight. One more dish. Save me a seat.",
+    "那今晚回家吃。多做一个菜，给我留副筷子。"
+   ]
+  },
+  "5": {
+   "t": [
+    "Plans fell through? At worst you go alone. Use the ticket.",
+    "约好的黄了？大不了自己去。票别浪费。"
+   ],
+   "g": [
+    "Ask them out today. Buy two tickets first, then ask.",
+    "想约的人今天约。票先买两张，买了再问。"
+   ],
+   "m": [
+    "No date today. Ha. Peace at last. Old songs, turned up loud.",
+    "今天没约会，哈哈，落个清闲。老歌放大声听。"
+   ],
+   "h": [
+    "Ha, good. Forget the clock today. Play till you’re done.",
+    "哈哈，该玩。今天别看表，玩尽兴了再回。"
+   ]
+  },
+  "6": {
+   "t": [
+    "Chores piling up? Small matter. Do one. The rest can wait.",
+    "今天杂事添乱？多大点事。挑一件办了，剩下的明天。"
+   ],
+   "g": [
+    "Taking the rubbish out today? Take next door’s bag down too.",
+    "今天手顺。倒垃圾，把邻居门口那袋也捎上。"
+   ],
+   "m": [
+    "Not a chore in sight today. Pull a chair to the window. Sit.",
+    "今天没杂事找你，享福吧。椅子搬到窗边，晒着坐。"
+   ],
+   "h": [
+    "Nothing to it. Pick three. Do them and call it a day.",
+    "这有什么难的。就挑三件，干完就收工。"
+   ]
+  },
+  "7": {
+   "t": [
+    "They’re in a huff? Hand them something hot. Argue later.",
+    "人家今天带着气？递杯热的过去，先别讲理。"
+   ],
+   "g": [
+    "Be generous with time today. Ten more minutes. Just listen.",
+    "今天工夫上大方点。多陪人家十分钟，光听。"
+   ],
+   "m": [
+    "They’re busy today. Text them: carry on, no need to reply.",
+    "今天人家忙人家的，这有什么。发一句：忙你的，不用回。"
+   ],
+   "h": [
+    "Then don’t go empty-handed. Their favourite snack. Knock.",
+    "那就别空着手去。带点人家爱吃的，去敲门。"
+   ]
+  },
+  "8": {
+   "t": [
+    "Asked for a loan today? Don’t say yes yet. Say: I’ll check.",
+    "今天有人开口借钱，先别答应。说：我回去算算。"
+   ],
+   "g": [
+    "That meal you owe someone: pay it today. Pick a good place.",
+    "欠人家的那顿饭，今天还上。挑个好馆子。"
+   ],
+   "m": [
+    "Quiet books today. The coins you’re owed: call it your treat.",
+    "旧账今天没人提。人家欠的那点零头，就当请客了。"
+   ],
+   "h": [
+    "At worst you pay it off slowly. Clear the smallest one today.",
+    "欠着就欠着，大不了慢慢还。今天先清最小那笔。"
+   ]
+  },
+  "9": {
+   "t": [
+    "Slow roads? At worst you’re late. Text: start without me.",
+    "今天路上慢？大不了晚到。先发一句：你们先开始。"
+   ],
+   "g": [
+    "Book that trip today. One ticket more, and bring someone.",
+    "想去的那地方，今天订。多订一张，叫个人同去。"
+   ],
+   "m": [
+    "No need to study today. Open a book for fun, at any page.",
+    "今天不念书也成。翻本闲书，翻到哪页算哪页。"
+   ],
+   "h": [
+    "Ha, good. Open a map. Wherever your finger lands, look it up.",
+    "哈哈，好。地图摊开，手指点到哪儿，就查哪儿。"
+   ]
+  },
+  "10": {
+   "t": [
+    "Given more work today? No big promises. Say: let me look.",
+    "今天谁派活儿给你，先别拍胸脯。回一句：我排排看。"
+   ],
+   "g": [
+    "Your work looks good today. Praise, out loud, whoever helped.",
+    "今天活儿拿得出手。当众夸一句帮过你的那个人。"
+   ],
+   "m": [
+    "No boss watching today. Take the full hour for lunch.",
+    "今天上头没人盯。午饭吃足一个钟头，没人催。"
+   ],
+   "h": [
+    "Ha, good for you. That big plan: write the first line today.",
+    "哈哈，有出息。想干的那件大事，今天写下头一行。"
+   ]
+  },
+  "11": {
+   "t": [
+    "Not everyone can come? Whoever comes, comes. Keep the date.",
+    "今天人凑不齐？这有什么。来几个算几个，不改期。"
+   ],
+   "g": [
+    "You host today. Ask everyone you can. The more the merrier.",
+    "今天你做东。能叫的都叫上，人越多越热闹。"
+   ],
+   "m": [
+    "No plans in the chat today. Fine. Post an old group photo.",
+    "今天没人张罗，也好。翻张旧合照，发到群里。"
+   ],
+   "h": [
+    "Then go. Bring one portion extra. Somebody won’t have eaten.",
+    "那就去。吃的多带一份，准有人没吃饭。"
+   ]
+  },
+  "12": {
+   "t": [
+    "Bad night? Don’t count the hours. At worst, nap tomorrow.",
+    "今晚睡不踏实？别数钟点。大不了明天补个午觉。"
+   ],
+   "g": [
+    "A good night ahead. One blanket more. Sleep your fill.",
+    "今晚有好觉睡。被子多加一床，睡足。"
+   ],
+   "m": [
+    "The day’s your own. A pot of good tea. For once, no sharing.",
+    "今天清静，没人吵你。泡壶好茶，这回不用分。"
+   ],
+   "h": [
+    "Rest. Cancel one thing. Say you have a date with your pillow.",
+    "歇着，这有什么。今天的局推一个，就说跟枕头有约。"
+   ]
+  }
+ }
+}

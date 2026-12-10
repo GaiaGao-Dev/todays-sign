@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""The page in a headless browser, in real time: each scenario plays a part of it and saves pictures to test/shots.
-Usage: python3 test/browser.py open bazi mood-calm mood-low mood-great first   (mood-<any of the six moods>)
-Needs Playwright and Pillow, and Chrome (set CHROME to its path if it is not /usr/bin/google-chrome).
-For exact frames of the motion with the clock stopped, see test/frames.py."""
-import asyncio, json, os, pathlib, sys
+"""Quick looks at the page in a headless browser. Usage: python3 test/smoke.py <scenario> ..."""
+import asyncio, json, pathlib, sys
 from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / 'test' / 'shots'; OUT.mkdir(exist_ok=True)
+OUT = ROOT / 'shots8'; OUT.mkdir(exist_ok=True)
 URL = (ROOT / 'docs' / 'index.html').as_uri()
 BIRTH = '1995-06-15'
 def store(key=None, half='day', part='lunch', mood='calm', birth=BIRTH, btime='08:30', btz='8', lang='both', gender='f', hints=True):
@@ -20,7 +17,7 @@ def sheet(names, out, cols=None):
 async def main():
     only = sys.argv[1:]
     async with async_playwright() as p:
-        browser = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+        browser = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         errors = []
         async def page_for(iso, st=None, w=390, h=844, dsf=1, wait=0, reduced=False):
             ctx = await browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dsf, timezone_id='America/New_York', locale='zh-CN', reduced_motion='reduce' if reduced else 'no-preference')

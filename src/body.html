@@ -1,0 +1,148 @@
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span>Today’s Sign</span><span class="zh">今日签</span></div>
+    <div class="seg" id="lang" role="group" aria-label="Language">
+      <button type="button" data-v="en" aria-pressed="true">EN</button>
+      <button type="button" data-v="zh" aria-pressed="false">中文</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage" aria-labelledby="readingTitle">
+      <div class="cardwrap">
+        <button type="button" class="cardbtn" id="cardBtn" aria-describedby="flipHint">
+          <canvas id="card" width="540" height="960"></canvas>
+        </button>
+      </div>
+      <p class="hint" id="flipHint" data-i="flipHint">Tap the card to turn it over and read why.</p>
+      <div class="actions">
+        <button type="button" class="btn primary" id="savePng" data-i="savePng">Save image</button>
+        <button type="button" class="btn" id="saveGif" data-i="saveGif">Save GIF</button>
+        <button type="button" class="btn" id="saveVideo" data-i="saveVideo">Save video</button>
+        <button type="button" class="btn" id="copyCaption" data-i="copyCaption">Copy caption</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <div class="result" id="result"></div>
+      <div class="reading" id="reading">
+        <h2 id="readingTitle"></h2>
+        <dl id="readingList"></dl>
+        <p id="readingWhy"></p>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Make it yours">
+      <div class="tabs" role="tablist" aria-label="Who is this card for">
+        <button type="button" class="tab" role="tab" id="tabSolo" aria-selected="true" aria-controls="soloPane" data-i="tabSolo">Just me</button>
+        <button type="button" class="tab" role="tab" id="tabTable" aria-selected="false" aria-controls="tablePane" data-i="tabTable">A table of friends</button>
+      </div>
+
+      <div class="group" id="soloPane" role="tabpanel" aria-labelledby="tabSolo">
+        <div class="row">
+          <div class="field">
+            <label class="label" for="birth" data-i="birth">Birthday</label>
+            <input type="date" id="birth" min="1930-01-01" max="2026-12-31" value="1998-08-15">
+          </div>
+          <fieldset id="genderField">
+            <legend data-i="gender">For your decade cycle</legend>
+            <div class="seg" id="gender" role="group">
+              <button type="button" data-v="f" aria-pressed="true" data-i="female">Female</button>
+              <button type="button" data-v="m" aria-pressed="false" data-i="male">Male</button>
+              <button type="button" data-v="" aria-pressed="false" data-i="skip">Skip</button>
+            </div>
+          </fieldset>
+        </div>
+        <p class="note" id="exampleNote" data-i="exampleNote">This is an example birthday. Change it to see your own card.</p>
+        <fieldset>
+          <legend data-i="mood">Mood right now</legend>
+          <div class="chips" id="mood"></div>
+        </fieldset>
+        <fieldset>
+          <legend data-i="restr">Anything you do not eat or drink</legend>
+          <div class="chips" id="restr"></div>
+        </fieldset>
+      </div>
+
+      <div class="group" id="tablePane" role="tabpanel" aria-labelledby="tabTable" hidden>
+        <fieldset>
+          <legend data-i="members">Who is at the table (2 to 8)</legend>
+          <div class="members" id="members"></div>
+          <div class="row" style="margin-top:10px"><button type="button" class="btn" id="addMember" data-i="addMember">Add a person</button></div>
+          <p class="note" data-i="membersNote">These are example names and birthdays. Replace them with your table.</p>
+        </fieldset>
+        <fieldset>
+          <legend data-i="tmood">The table’s energy</legend>
+          <div class="chips" id="tmood"></div>
+        </fieldset>
+        <fieldset>
+          <legend data-i="trestr">Anything the table does not eat or drink</legend>
+          <div class="chips" id="trestr"></div>
+        </fieldset>
+        <fieldset class="photo">
+          <legend data-i="photo">Table photo</legend>
+          <div class="row">
+            <button type="button" class="btn" id="liveBtn" data-i="liveBtn">Open the camera</button>
+            <label class="btn" for="photoFile" id="photoLabel" style="display:inline-flex;align-items:center" data-i="photoBtn">Take or choose a photo</label>
+            <input type="file" id="photoFile" accept="image/*" capture="environment" class="visually-hidden">
+          </div>
+          <div class="live" id="live"><video id="video" playsinline muted></video><canvas id="liveOverlay" width="540" height="960"></canvas></div>
+          <div class="row" id="shutterRow" hidden><button type="button" class="btn primary" id="shutter" data-i="shutter">Take the picture</button><button type="button" class="btn" id="closeLive" data-i="closeLive">Close camera</button></div>
+          <p class="note" data-i="photoNote">Your table’s sign is laid over the picture. The photo stays on this device.</p>
+        </fieldset>
+      </div>
+
+      <div class="settings">
+        <fieldset>
+          <legend data-i="system">Read me by</legend>
+          <div class="seg" id="system" role="group">
+            <button type="button" data-v="bazi" aria-pressed="true" data-i="sysBazi">Five elements</button>
+            <button type="button" data-v="west" aria-pressed="false" data-i="sysWest">Western sky</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-i="where">Where</legend>
+          <div class="seg" id="where" role="group">
+            <button type="button" data-v="anywhere" aria-pressed="true" data-i="whAny">Anywhere</button>
+            <button type="button" data-v="venue" aria-pressed="false" data-i="whVenue">Paper Comet (demo venue)</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-i="time">Time of day</legend>
+          <div class="seg" id="part" role="group">
+            <button type="button" data-v="" aria-pressed="true" data-i="tNow">Now</button>
+            <button type="button" data-v="morning" aria-pressed="false" data-i="tMorning">Morning</button>
+            <button type="button" data-v="lunch" aria-pressed="false" data-i="tLunch">Midday</button>
+            <button type="button" data-v="afternoon" aria-pressed="false" data-i="tAfternoon">Afternoon</button>
+            <button type="button" data-v="dinner" aria-pressed="false" data-i="tDinner">Evening</button>
+            <button type="button" data-v="late" aria-pressed="false" data-i="tLate">Late</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-i="ground">Card ground</legend>
+          <div class="seg" id="ground" role="group">
+            <button type="button" data-v="auto" aria-pressed="true" data-i="gAuto">By the hour</button>
+            <button type="button" data-v="day" aria-pressed="false" data-i="gDay">Paper</button>
+            <button type="button" data-v="night" aria-pressed="false" data-i="gNight">Ink</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-i="format">Save as</legend>
+          <div class="seg" id="format" role="group">
+            <button type="button" data-v="story" aria-pressed="true" data-i="fStory">9:16 story</button>
+            <button type="button" data-v="post" aria-pressed="false" data-i="fPost">3:4 post</button>
+          </div>
+        </fieldset>
+      </div>
+
+      <details>
+        <summary data-i="howTitle">How a card is made</summary>
+        <ul>
+          <li data-i="how1">Your lucky color comes from your day master and today’s heavenly stem. It decides where to go and the color of your drink.</li>
+          <li data-i="how2">The flavor to eat comes from today’s earthly branch and how it meets your element.</li>
+          <li data-i="how3">The style of all three comes from today’s ten god, your current decade and your mood.</li>
+          <li data-i="how4">Rules choose and nothing is random: the same person on the same day gets the same card.</li>
+          <li data-i="how5">Alcohol appears only in the evening, for adults 21 and over, and never on a low day. Paper Comet and the partner pick are fictional examples.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+</div>

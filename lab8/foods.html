@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8">
+<body style="margin:0;background:#07090c">
+<canvas id="c"></canvas>
+<script>
+/* Every food and drink of the catalogue as it stands on a card, in a grid.
+   ?old=1 draws with the code that is on the site now (the clone of the repository); ?page=&per=&cols=&tile=  */
+var q = new URLSearchParams(location.search), old = q.get('old') === '1', base = old ? '../../todays-sign/src/' : '../src/';
+['engine', 'artdata', 'paint', 'food', 'places', 'card', 'looks'].concat(old ? [] : ['dusk']).forEach(function (n) { document.write('<script src="' + base + n + '.js"><\/script>'); });
+</script>
+<script>
+var P = TSPaint, K = TSCard, E = TSEngine, cv = document.getElementById('c'), c = cv.getContext('2d');
+var per = +(q.get('per') || 24), cols = +(q.get('cols') || 6), tile = +(q.get('tile') || 300), page = +(q.get('page') || 0), only = q.get('ids'), Rc = +(q.get('rc') || 300);
+P.load(function () {
+  var list = E.GEN.filter(function (it) { return TSFood.has(it.id); }); if (only) list = only.split(',').map(function (id) { return E.GEN.filter(function (it) { return it.id === id; })[0]; }); else list = list.slice(page * per, page * per + per);
+  var rows = Math.ceil(list.length / cols), t0 = performance.now(); cv.width = cols * tile; cv.height = rows * tile; c.fillStyle = '#07090c'; c.fillRect(0, 0, cv.width, cv.height); c.imageSmoothingQuality = 'high';
+  list.forEach(function (it, i) {
+    var f = K.picture({ ground: q.get('g') || 'fire', mood: 'great', accent: 'metal', today: -1, id: it.id, kind: it.kind, zh: '', en: '', fonts: false }), x = (i % cols) * tile, y = Math.floor(i / cols) * tile, k = tile / (2 * Rc), s = f.subject;
+    c.drawImage(f, K.CX - Rc, K.CY - Rc, 2 * Rc, 2 * Rc, x, y, tile, tile);
+    if (s) c.drawImage(s.img, x + (s.x - (K.CX - Rc)) * k, y + (s.y - (K.CY - Rc)) * k, s.w * k, s.h * k);
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x, y + tile - 18, tile, 18); c.fillStyle = 'rgba(255,240,210,0.9)'; c.font = '12px monospace'; c.fillText(it.id.replace(/^g-/, '') + (it.kind === 'drink' ? ' ·d' : ''), x + 6, y + tile - 5);
+  });
+  document.title = 'done ' + Math.round(performance.now() - t0) + 'ms n=' + list.length;
+});
+</script>

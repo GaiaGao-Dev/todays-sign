@@ -4,27 +4,35 @@ A daily card. The first card is a person's astrological chart; a long press burn
 pillars (BaZi) embroidered on silk; three more cards, turned over once a mood is given, say where to go, what to eat
 and what to drink. It is meant to become a phone app, so the rules are kept apart from the drawing.
 
+**Read `MEMORY.md` next** (it is in Chinese): what has been decided, what was tried and refused, what is in hand and
+what comes next. Three rules there come before everything else: the live site (`main`, `gh-pages`) is not touched
+without her word and work happens on the `dev` branch; the repository is public, so no personal data and no keys in
+it; anything that costs money is quoted to her first.
+
 ## Commands
 
 ```
 python3 build.py                 # assemble src/ into docs/index.html
 node test/engine.test.js         # must end "N passed, 0 failed"
-python3 test/browser.py open bazi mood-calm mood-low mood-great first   # the page played in real time
+python3 test/smoke.py open mood-calm bazi                               # the page opened and played; must end "console: clean"
 python3 test/frames.py reveal kinds ceremony peel stitch arc lean       # exact frames of the motion, clock stopped
 ```
 
-Both write contact sheets to `test/shots`. Look at them after any change to motion: a frame that is wrong for a
-twentieth of a second does not show in a screenshot taken by hand.
+Look at frames after any change to motion: a frame that is wrong for a twentieth of a second does not show in a
+screenshot taken by hand. The scripts that draw exact frames of the bead, the door and the guardians are in
+`lab8/bead/` (usage at the head of each; they need Playwright and Chrome, whose path is written into them).
 
 `docs/` is the site. GitHub Pages serves https://gaiagao-dev.github.io/todays-sign/ from the `gh-pages` branch, which
 holds the contents of `docs/` and nothing else. With every change to `src/`: rebuild, commit `docs/index.html` on
-`main`, push, then `git subtree push --prefix docs origin gh-pages`.
+`main`, push, then `git subtree push --prefix docs origin gh-pages`. That is how a release goes out, and it is done
+only when she says so: until then everything is committed on `dev`.
 
 ## Shape of the code
 
 Plain scripts, concatenated in this order (see `build.py`):
-`engine, artdata, hanzi, paint, food, places, card, looks, dusk, bazi, glass, scene, page`. Each attaches one object to
-`window` (`TSEngine`, `TSArtData`, `TSHanzi`, `TSPaint`, `TSFood`, `TSCard`, `TSBazi`, `TSGlass`, `TSScene`). No modules, no build step
+`engine, artdata, hanzi, paint, food, places, card, looks, dusk, bazi, glass, guardian, rigdata, rig, scene, page`. Each
+attaches one object to `window` (`TSEngine`, `TSArtData`, `TSHanzi`, `TSPaint`, `TSFood`, `TSCard`, `TSBazi`, `TSGlass`,
+`TSGuardian`, `TSRigData`, `TSRig`, `TSScene`). No modules, no build step
 beyond concatenation, no dependencies at run time except web fonts.
 
 - **engine.js** has no drawing in it and runs under Node. A port to another platform starts here: `context(date)`,
@@ -102,6 +110,19 @@ beyond concatenation, no dependencies at run time except web fonts.
   turns into a picture stuck on the plate. Ornament on rims, cups and bowls is chosen by `K.deco`, a run of numbers
   of its own, so that what is strewn on a dish stays where it was. Steam goes on a second sheet (`cv.over`) which
   the card lays on after the gold wire is run round the rest.
+
+- The guardians. The ten bodies of a person's chart are ten guardians, each keeping the house it was born in; one is
+  on duty each day (`guardianOfDay()` in the engine: the body the noon Moon is in the closest angle to). A firefly
+  bead rides the ring of the first card; held and turned to a house, a door opens in the middle of the wheel and the
+  one on duty comes out and speaks of that house from today's transits (`beadTalk()`, `transitsOf()`, the lines in
+  `GUARD_VOICE`). In `scene.js` that is `niche()`, `soloLive()` and `pairLive()` (two, for the card for two:
+  `pairOfDay()`), the thing each house keeps is `propLive()` (cut from `docs/fx/props.webp` by `FXC.props`). Their
+  pictures are loaded by `guardian.js`, which also lays the card's own gold leaf into them (`gild()`). How they are
+  to MOVE is being changed (short clips from an image-to-video model: `MEMORY.md`, sections 6 and 7); `rig.js`,
+  `rigdata.js` and `rigged()` are a way of moving them that was refused and will go.
+- Coming in, the page shows today's Moon and three lucky things, a colour, a direction and a number (`todayLuck()` in
+  the engine, `duty()` and `moonFace()` in the scene). No guardian is shown there.
+- New functions in the engine are kept under marks of their own (`[stream:…]`, `[exports:…]`, `[tests:…]`): `STREAMS.md`.
 
 ## Known limits
 

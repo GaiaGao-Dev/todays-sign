@@ -1,0 +1,256 @@
+{
+ "hello": {
+  "with": [
+   "I am on duty today. Right beside you.",
+   "今天我当班。就在你旁边。"
+  ],
+  "kind": [
+   "I am on duty today. Good mood. What should go, goes.",
+   "今天我当班。心情不错。该扔的扔。"
+  ],
+  "hard": [
+   "I am on duty today. Up all night with old accounts.",
+   "今天我当班。旧账翻了一夜。"
+  ]
+ },
+ "wear": [
+  "Wear {C} today. Put the rest away.",
+  "今天穿{C}。别的收起来。"
+ ],
+ "wear2": [
+  "Wear {C} today, a little {A}. Put the rest away.",
+  "今天穿{C}，带一点{A}。别的收起来。"
+ ],
+ "soft": [
+  [
+   "Nothing goes today. Keep it all.",
+   "今天不扔。都留着。"
+  ],
+  [
+   "Closed today. It opens tomorrow.",
+   "这块今天关门。明天再开。"
+  ],
+  [
+   "It needn’t end today. Go to sleep.",
+   "这件不用今天了结。去睡。"
+  ]
+ ],
+ "house": {
+  "1": {
+   "t": [
+    "Bad photos: delete. Blame the light, not you.",
+    "拍坏的，删。怪光，不怪你。"
+   ],
+   "g": [
+    "Just right as you are. Change nothing. Go.",
+    "这样正好。别改了。出门。"
+   ],
+   "m": [
+    "Nobody’s looking. The old T-shirt: one last wear.",
+    "没人看。旧T恤，最后穿一次。"
+   ],
+   "h": [
+    "Then cut your nails. Nothing extra stays.",
+    "那就剪指甲。多余的不留。"
+   ]
+  },
+  "2": {
+   "t": [
+    "Empty the cart. You won’t miss it.",
+    "购物车清空。你不会想它的。"
+   ],
+   "g": [
+    "The subscription you forgot: cancel. It remembers you monthly.",
+    "你忘了的订阅，退。它每月都记得你。"
+   ],
+   "m": [
+    "The expired jar in the fridge: out.",
+    "冰箱里过期的那瓶酱，扔。"
+   ],
+   "h": [
+    "Check the balance. Once.",
+    "看一眼余额。就一眼。"
+   ]
+  },
+  "3": {
+   "t": [
+    "The half-typed message: delete. You know the ending.",
+    "打了一半的那条，删。结局你知道。"
+   ],
+   "g": [
+    "The words you owe: send them today. Then you’re even.",
+    "欠着的那句，今天发。两清。"
+   ],
+   "m": [
+    "The unread dots: mark all read.",
+    "未读的红点，全标已读。"
+   ],
+   "h": [
+    "The thing you mean to say: say it. Then stop.",
+    "要说的那句，说。说完就停。"
+   ]
+  },
+  "4": {
+   "t": [
+    "If family rakes up old scores, stay out. That’s my job.",
+    "家里翻旧账，你别翻。那是我的活。"
+   ],
+   "g": [
+    "That drawer: today. What should go, goes.",
+    "那个抽屉，今天清。该扔的扔。"
+   ],
+   "m": [
+    "The boxes by the door: flatten them.",
+    "门口的快递盒，压扁。"
+   ],
+   "h": [
+    "Go home. Leave the rest at the door.",
+    "回家。外面的事留在门外。"
+   ]
+  },
+  "5": {
+   "t": [
+    "Don’t scroll their old posts. No answers in there.",
+    "别翻对方的旧朋友圈。里头没答案。"
+   ],
+   "g": [
+    "Ask them. One sentence.",
+    "想约就约。一句话。"
+   ],
+   "m": [
+    "The game you never open: uninstall.",
+    "不玩的那个游戏，卸了。"
+   ],
+   "h": [
+    "Go and play. Endings are mine.",
+    "去玩。结尾归我管。"
+   ]
+  },
+  "6": {
+   "t": [
+    "Trash first. The rest is optional.",
+    "先倒垃圾。别的可以不做。"
+   ],
+   "g": [
+    "Screenshots: clear them. You’ll never look at one.",
+    "截图，清。你一张也不会再看。"
+   ],
+   "m": [
+    "Those forty open tabs: close them.",
+    "开着的四十个标签页，关。"
+   ],
+   "h": [
+    "Start with the oldest. It has waited longest.",
+    "从最旧的做起。它等得最久。"
+   ]
+  },
+  "7": {
+   "t": [
+    "Don’t fight it out today. I’ve seen the ending.",
+    "今天别吵到底。结尾我看过。"
+   ],
+   "g": [
+    "That business from last time: turn the page. You first.",
+    "上回那件事，翻篇。你先翻。"
+   ],
+   "m": [
+    "Whether they’re online: don’t watch. Lock the screen.",
+    "对方在不在线，别盯。锁屏。"
+   ],
+   "h": [
+    "Go and see them. Face to face needs no draft.",
+    "去见。见了面，用不着草稿。"
+   ]
+  },
+  "8": {
+   "t": [
+    "Due date: set a reminder. Delete the copy in your head.",
+    "还款日，设提醒。脑子里那份，删。"
+   ],
+   "g": [
+    "What you borrowed: return it today. Umbrellas count.",
+    "借了没还的，今天还。伞也算。"
+   ],
+   "m": [
+    "The password you’ve had five years: change it.",
+    "五年没换的密码，换。"
+   ],
+   "h": [
+    "This part I know. I keep the secrets. You list the debts.",
+    "这块我熟。秘密我收着。账你列。"
+   ]
+  },
+  "9": {
+   "t": [
+    "Empty your bag of what you won’t use. Leave lighter.",
+    "包里没用的，拿出来。轻了再走。"
+   ],
+   "g": [
+    "That place you saved: look at tickets. Saving isn’t going.",
+    "收藏的那个地方，看票。收藏不算去过。"
+   ],
+   "m": [
+    "That course you bought, never opened: off the hook. You too.",
+    "买了没上的课，放过它。也放过你。"
+   ],
+   "h": [
+    "Pick one. Cross out the rest.",
+    "选一个。别的划掉。"
+   ]
+  },
+  "10": {
+   "t": [
+    "The angry email: don’t send. Cut it to one line.",
+    "带火气的那封邮件，别发。删到剩一句。"
+   ],
+   "g": [
+    "Hand in what’s finished. Then don’t open it again.",
+    "写完的，今天交。交了别再点开。"
+   ],
+   "m": [
+    "The files named final: keep one.",
+    "叫最终版的文件，留一个。"
+   ],
+   "h": [
+    "Shut the laptop on time. Work doesn’t end. I checked.",
+    "到点合电脑。活干不完，我查过。"
+   ]
+  },
+  "11": {
+   "t": [
+    "Group chat’s fighting. No reply. Mute.",
+    "群里吵。不回。开免打扰。"
+   ],
+   "g": [
+    "If they ask, go. No goodbyes when you leave.",
+    "有人叫就去。走的时候不用告别。"
+   ],
+   "m": [
+    "The group chats where no one speaks: leave.",
+    "没人说话的群，退。"
+   ],
+   "h": [
+    "Ask one. The one you really want to see.",
+    "约一个。真想见的那个。"
+   ]
+  },
+  "12": {
+   "t": [
+    "No sums at bedtime. Numbers run large at night.",
+    "睡前别算账。夜里的数都偏大。"
+   ],
+   "g": [
+    "Light off early. Today ends here.",
+    "早点关灯。今天到此为止。"
+   ],
+   "m": [
+    "No one’s after you. Rare. Phone on silent. One hour.",
+    "没人找你。难得。静音一小时。"
+   ],
+   "h": [
+    "Go. I’ll keep the door.",
+    "去吧。我守门。"
+   ]
+  }
+ }
+}

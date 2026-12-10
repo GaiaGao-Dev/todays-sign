@@ -1,0 +1,243 @@
+{
+ "hello": {
+  "with": [
+   "I am with you today. Right here.",
+   "今天我陪着你，就在你身边。"
+  ],
+  "kind": [
+   "I am on duty today. Come, tell me everything.",
+   "今天我当班。来，慢慢跟我说。"
+  ],
+  "hard": [
+   "I am on duty today. I am a little worried about you.",
+   "今天我当班。我有点担心你。"
+  ]
+ },
+ "wear": [
+  "Wear a little {C} today. It suits you.",
+  "今天身上带一点{C}吧，衬你。"
+ ],
+ "wear2": [
+  "Wear {C} today, and a little {A}. It suits you.",
+  "今天穿{C}，再带一点{A}吧，衬你。"
+ ],
+ "soft": null,
+ "house": {
+  "1": {
+   "t": [
+    "If you don’t like the mirror today, skip it. All right?",
+    "今天要是看自己不顺眼，就先别照镜子了，好不好？"
+   ],
+   "g": [
+    "You look so well today. Go out and be seen.",
+    "今天气色真好。出门让人看看，别藏着。"
+   ],
+   "m": [
+    "Nobody is watching you today. Be however you like.",
+    "今天没人盯着你，想怎么待着就怎么待着。"
+   ],
+   "h": [
+    "Look after yourself first today. The rest can wait.",
+    "今天先顾好你自己，别的都可以等。"
+   ]
+  },
+  "2": {
+   "t": [
+    "Leave it in the cart for now, all right? We’ll look tomorrow.",
+    "想买的先放一放，好不好？明天再看一眼。"
+   ],
+   "g": [
+    "The money that is yours: ask for it today. No shame in it.",
+    "该是你的钱，今天去要回来，不丢人的。"
+   ],
+   "m": [
+    "Don’t worry about money today. Eat, drink.",
+    "钱的事今天不用操心，该吃吃该喝喝。"
+   ],
+   "h": [
+    "Eat what you like. Money spent on yourself is not wasted.",
+    "想吃的就去吃。今天花在自己身上的，不算乱花。"
+   ]
+  },
+  "3": {
+   "t": [
+    "Hold the words a moment. Say them when you’re ready.",
+    "话到嘴边先停一停，想好了再说，不急的。"
+   ],
+   "g": [
+    "That message you never answered: they are waiting.",
+    "一直没回的那条消息，今天回了吧，人家在等呢。"
+   ],
+   "m": [
+    "If you don’t feel like talking today, don’t.",
+    "今天不想说话就不说，没人会怪你的。"
+   ],
+   "h": [
+    "Say it slowly. I am listening.",
+    "想说的话慢慢说，我听着呢。"
+   ]
+  },
+  "4": {
+   "t": [
+    "If family says something, don’t take it to heart.",
+    "家里要是说了你什么，别往心里去，好不好？"
+   ],
+   "g": [
+    "Call home. They won’t say so, but they are waiting.",
+    "给家里打个电话吧。他们嘴上不说，其实在等。"
+   ],
+   "m": [
+    "Nothing is the matter at home. Get on with your day.",
+    "家里今天没什么事，你安心忙你的。"
+   ],
+   "h": [
+    "Come home early today. The light will be on.",
+    "今天早点回家，灯给你留着。"
+   ]
+  },
+  "5": {
+   "t": [
+    "Don’t send it yet. Sleep on it. Tomorrow I won’t stop you.",
+    "那条先别发，放一晚上。明天还想发，我不拦你。"
+   ],
+   "g": [
+    "Go and see whoever you want to. Asking is easy today.",
+    "想见谁就去见吧，今天开口一点都不难。"
+   ],
+   "m": [
+    "A slow reply doesn’t mean they don’t care. Don’t brood.",
+    "对方回得慢，不是不在乎。别一个人瞎想。"
+   ],
+   "h": [
+    "Go and play, and enjoy it. You owe no one an account.",
+    "去玩吧，玩得开心一点，不用跟谁交代。"
+   ]
+  },
+  "6": {
+   "t": [
+    "If it is too much, put half of it down.",
+    "事情太多就先放下一半，剩下的慢慢来。"
+   ],
+   "g": [
+    "That little thing you’ve put off almost does itself today.",
+    "拖了很久的那件小事，今天顺手就做了。"
+   ],
+   "m": [
+    "Do two things fewer today. I won’t tell anyone.",
+    "今天少做两件也没关系，我不告诉别人。"
+   ],
+   "h": [
+    "One thing at a time. Each one done is one done well.",
+    "事情一件一件来，做完一件就算一件。"
+   ]
+  },
+  "7": {
+   "t": [
+    "If they are sharp today, it isn’t about you. Give way a bit.",
+    "对方今天说话冲，不是冲你。先让一让，好不好？"
+   ],
+   "g": [
+    "Something to say to them? Today they will hear it.",
+    "有话想跟那个人说，今天说吧，听得进去的。"
+   ],
+   "m": [
+    "Everyone is busy today. It doesn’t mean you’re not missed.",
+    "各忙各的一天。没回消息不是不想你。"
+   ],
+   "h": [
+    "Do not eat alone today. Sit across from someone you like.",
+    "今天别一个人吃饭，好不好？找个喜欢的人坐对面。"
+   ]
+  },
+  "8": {
+   "t": [
+    "Look up when it falls due. Then it is less frightening.",
+    "欠着的先看一眼哪天到期，看完就不怕了。"
+   ],
+   "g": [
+    "That thing weighing on you: tell someone you trust.",
+    "压在心里的那件事，今天找个信得过的人说说。"
+   ],
+   "m": [
+    "No old accounts today, all right? They won’t shrink.",
+    "旧账今天不翻了，好不好？翻了也不会少。"
+   ],
+   "h": [
+    "What weighs on you: set a little of it down today.",
+    "心里压着的事，今天可以放下一点点。"
+   ]
+  },
+  "9": {
+   "t": [
+    "Leave a little early today. Take the road slowly.",
+    "今天出门早一点走，路上慢慢的，不赶。"
+   ],
+   "g": [
+    "That place you keep wanting to go: look. Looking is free.",
+    "一直想去的那个地方，今天看看票吧，看看不要钱。"
+   ],
+   "m": [
+    "Don’t study if you don’t feel like it. A day off is fine.",
+    "今天不想学就不学，歇一天不会变笨的。"
+   ],
+   "h": [
+    "Go as far as you like. Only remember the way back.",
+    "走远一点也没关系，记得回来的路就好。"
+   ]
+  },
+  "10": {
+   "t": [
+    "Say a little less at work today. Come home early.",
+    "今天工作上少说一句是一句，早点回来。"
+   ],
+   "g": [
+    "Hand it in today. It is already good. Stop changing it.",
+    "做好的东西今天交出去吧，已经很好了。"
+   ],
+   "m": [
+    "Nobody is watching today. Go slowly. Unfinished is fine.",
+    "今天没人盯着你，慢慢做，做不完也没事。"
+   ],
+   "h": [
+    "You have done well already. Nothing to prove today.",
+    "你已经做得很好了，今天不用再证明什么。"
+   ]
+  },
+  "11": {
+   "t": [
+    "If a friend is busy, it isn’t that they don’t like you.",
+    "朋友要是没空，不是不喜欢你。问一句就知道了。"
+   ],
+   "g": [
+    "Whoever comes to mind, write to them. They think of you too.",
+    "想起谁就给谁发个消息吧，对方也正想着你呢。"
+   ],
+   "m": [
+    "No plans today is fine too. Stay in. Take it easy.",
+    "今天没人约也好，在家待着，舒舒服服的。"
+   ],
+   "h": [
+    "Go and see your friends. They have been thinking of you too.",
+    "去见见朋友吧，他们也在想你。"
+   ]
+  },
+  "12": {
+   "t": [
+    "Phone far away tonight, all right? I’ll leave a light on.",
+    "今晚手机放远一点，好不好？灯我给你留着。"
+   ],
+   "g": [
+    "Go to bed early today. Tonight you will sleep deep.",
+    "今天早点睡吧，今晚这一觉会很沉。"
+   ],
+   "m": [
+    "Sleep if you’re sleepy. If not, lie down. Think of nothing.",
+    "困了就睡，不困就躺着，什么都不用想。"
+   ],
+   "h": [
+    "You need see no one today. Rest.",
+    "今天谁也不用见。好好歇着。"
+   ]
+  }
+ }
+}

@@ -37,7 +37,7 @@ button:focus-visible, input:focus-visible, .sheet:focus-visible { outline: 2px s
 .chip:hover { background: rgba(246, 241, 231, 0.12); }
 .chip[aria-pressed="true"] { background: var(--gold); color: var(--ink); border-color: transparent; font-weight: 600; }
 .chips.big .chip { flex: 1 1 28%; min-height: 50px; font-size: 15px; }
-input[type="date"], input[type="time"], select { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: rgba(246, 241, 231, 0.06); color: inherit; font: inherit; font-size: 16px; padding: 0 12px; color-scheme: dark; }
+input[type="date"], input[type="time"], input[type="text"], select { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: rgba(246, 241, 231, 0.06); color: inherit; font: inherit; font-size: 16px; padding: 0 12px; color-scheme: dark; }
 input[type="range"] { width: 100%; accent-color: var(--gold); margin: 4px 0; }
 .btn { min-height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid transparent; background: var(--gold); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .btn[hidden] { display: none; }

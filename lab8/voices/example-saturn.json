@@ -1,0 +1,256 @@
+{
+ "hello": {
+  "with": [
+   "I am on duty today. I will be right beside you.",
+   "今天我当班。我就在你旁边看着。"
+  ],
+  "kind": [
+   "I am on duty today. No complaints so far.",
+   "今天我当班。还行，没什么好挑的。"
+  ],
+  "hard": [
+   "I am on duty today. Where is your homework.",
+   "今天我当班。作业呢。"
+  ]
+ },
+ "wear": [
+  "Wear {C} today. Don’t ask.",
+  "今天穿{C}。别问。"
+ ],
+ "wear2": [
+  "Wear {C} today, with a little {A}. Don’t ask.",
+  "今天穿{C}，配一点{A}。别问。"
+ ],
+ "soft": [
+  [
+   "Not today. Rest. I won’t check.",
+   "今天不查你。歇着。"
+  ],
+  [
+   "Leave it. It will still be here.",
+   "这块先放着。跑不了。"
+  ],
+  [
+   "Enough for today. The rest tomorrow.",
+   "今天够了。剩下的明天再说。"
+  ]
+ ],
+ "house": {
+  "1": {
+   "t": [
+    "One look in the mirror and go. No picking at yourself.",
+    "镜子照一眼就走。今天不许嫌弃自己。"
+   ],
+   "g": [
+    "You’re in good form. Do the hard thing first.",
+    "今天状态不错。先把难的那件办了。"
+   ],
+   "m": [
+    "Nobody’s watching you today. Good. Get something done.",
+    "今天没人看你。正好，干点正事。"
+   ],
+   "h": [
+    "Fine. Then tidy yourself up first.",
+    "行。那就先把自己收拾利索。"
+   ]
+  },
+  "2": {
+   "t": [
+    "Close the cart. Still want it tomorrow? Then we’ll talk.",
+    "购物车关了。明天还想要再说。"
+   ],
+   "g": [
+    "Ask for the money you’re owed today. Don’t be shy.",
+    "该要的钱今天去要。别不好意思。"
+   ],
+   "m": [
+    "Nothing about money today. Note what you spent.",
+    "钱这块今天没事。记一笔账就行。"
+   ],
+   "h": [
+    "Then sit down and go through the accounts.",
+    "那就坐下来，把账对一遍。"
+   ]
+  },
+  "3": {
+   "t": [
+    "Type it, wait half a minute, then send. I’m watching.",
+    "打完字放半分钟再发。我看着呢。"
+   ],
+   "g": [
+    "That message you owe someone: answer it now.",
+    "欠着没回的那条，现在回。"
+   ],
+   "m": [
+    "Say less today. Nobody will hold it against you.",
+    "今天少说两句，没人怪你。"
+   ],
+   "h": [
+    "Think first. Mean each word.",
+    "想清楚再开口。说一句是一句。"
+   ]
+  },
+  "4": {
+   "t": [
+    "If family nags, listen. No answering back.",
+    "家里念叨你，听着。不许回嘴。"
+   ],
+   "g": [
+    "Call home. Five minutes. It won’t hold you up.",
+    "给家里打个电话。五分钟，不耽误你。"
+   ],
+   "m": [
+    "Nothing’s wrong at home. Don’t go looking for something.",
+    "家里没事。别没事找事。"
+   ],
+   "h": [
+    "Then deal with that thing at home.",
+    "那就把家里那件事办了。"
+   ]
+  },
+  "5": {
+   "t": [
+    "Keep that text as a draft. Tomorrow, if you still mean it.",
+    "想发的那条先存着。明天还想发，再发。"
+   ],
+   "g": [
+    "Go and have fun. I allow it. Back by ten.",
+    "去玩。我批的。十点前回来。"
+   ],
+   "m": [
+    "No invitation, no matter. Finish your own things.",
+    "没人约就没人约。把自己的事做完。"
+   ],
+   "h": [
+    "Play, then. Duty first.",
+    "可以玩。先把该做的做完。"
+   ]
+  },
+  "6": {
+   "t": [
+    "Cross off half the list. Start with the worst one left.",
+    "待办划掉一半。剩下的，从最烦的做起。"
+   ],
+   "g": [
+    "That small thing you’ve put off: ten minutes. Now.",
+    "拖着的那件小事，十分钟。现在做。"
+   ],
+   "m": [
+    "Do what there is to do. You don’t need me to say it.",
+    "该干什么干什么。不用我说。"
+   ],
+   "h": [
+    "Good. One at a time, crossed off as you go.",
+    "好。一件一件来，做完一件划一件。"
+   ]
+  },
+  "7": {
+   "t": [
+    "If they snap, don’t snap back. Let them finish.",
+    "对方说话冲，你别接。等人家说完。"
+   ],
+   "g": [
+    "Something to settle with them? Speak today.",
+    "有事要商量，今天开口。今天说得通。"
+   ],
+   "m": [
+    "Everyone’s busy. No reply doesn’t mean trouble.",
+    "各忙各的。没回消息不是出事了。"
+   ],
+   "h": [
+    "Then eat together. Don’t just think about it.",
+    "那就一起吃顿饭。别光想。"
+   ]
+  },
+  "8": {
+   "t": [
+    "Look up when the payment is due. Now.",
+    "哪天还款，现在去看。别等着扣滞纳金。"
+   ],
+   "g": [
+    "What you’re owed: mention it today. No shame in it.",
+    "别人欠你的，今天提。不丢人。"
+   ],
+   "m": [
+    "No going through old accounts today. Nothing new there.",
+    "旧账今天不翻。翻也翻不出新的。"
+   ],
+   "h": [
+    "Good. List them, one by one.",
+    "好事。一笔一笔列出来。"
+   ]
+  },
+  "9": {
+   "t": [
+    "Leave ten minutes early. Check the traffic first.",
+    "出门早走十分钟。路况先看。"
+   ],
+   "g": [
+    "That place you want to go: look at tickets today.",
+    "想去的地方，今天把票看了。"
+   ],
+   "m": [
+    "You needn’t study today. I’ll pretend I didn’t see.",
+    "今天不学也行。我当没看见。"
+   ],
+   "h": [
+    "All right. Set the date first.",
+    "可以。先把日子定下来。"
+   ]
+  },
+  "10": {
+   "t": [
+    "Read your inbox first. Don’t wait for the boss.",
+    "邮件先看。别等老板来找你。"
+   ],
+   "g": [
+    "Hand in what’s finished today. Stop changing it.",
+    "做完的东西今天交。别再改了。"
+   ],
+   "m": [
+    "Nobody’s watching today. All the same: don’t be late.",
+    "今天没人盯着。别的不说，别迟到。"
+   ],
+   "h": [
+    "That I like to hear.",
+    "这我爱听。"
+   ]
+  },
+  "11": {
+   "t": [
+    "If the group chat turns ugly, stay out. Watch.",
+    "群里吵起来，你别下场。看着。"
+   ],
+   "g": [
+    "If there’s a plan, go. Don’t stay past midnight.",
+    "有局就去。别拖到十二点。"
+   ],
+   "m": [
+    "No invitations is normal. It isn’t about you.",
+    "没人约很正常。不是你的问题。"
+   ],
+   "h": [
+    "Go. Split the bill.",
+    "去吧。记得 AA。"
+   ]
+  },
+  "12": {
+   "t": [
+    "No phone in bed tonight. I said so.",
+    "今晚手机不上床。我说的。"
+   ],
+   "g": [
+    "Early to bed. You’ll sleep, for once. Don’t waste it.",
+    "今天早睡。难得睡得着，别浪费。"
+   ],
+   "m": [
+    "Sleep if you’re sleepy. If not, lie down anyway.",
+    "困了就睡。不困也躺着。"
+   ],
+   "h": [
+    "Granted.",
+    "准了。"
+   ]
+  }
+ }
+}

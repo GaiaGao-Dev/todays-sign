@@ -1,5 +1,20 @@
-test/shots/
-__pycache__/
-*.pyc
-.DS_Store
-node_modules/
+/lab/
+/lab7/
+/lab8/*
+!/lab8/bead/
+!/lab8/rig/
+!/lab8/voices/
+!/lab8/video/
+!/lab8/foods.html
+/promo/
+/dist/
+/shots*/
+/test/shots/
+/tools/
+*.jpg
+NOTES.md
+# keys never come in here
+.env
+*.env
+/lab8/video/jobs*.json
+/lab8/video/v14/

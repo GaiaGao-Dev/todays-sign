@@ -1,0 +1,256 @@
+{
+ "hello": {
+  "with": [
+   "I am on duty today. Stand by me. The light is yours.",
+   "今天我当班。站我旁边，光都是你的。"
+  ],
+  "kind": [
+   "I am on duty today. Head up. Let me look at you.",
+   "今天我当班。抬头，让我好好看看你。"
+  ],
+  "hard": [
+   "I am on duty today. You are slouching again. Up.",
+   "今天我当班。你又驼着背。挺起来。"
+  ]
+ },
+ "wear": [
+  "Wear {C} today. You carry it well. Stand tall.",
+  "今天穿{C}。你压得住。站直了穿。"
+ ],
+ "wear2": [
+  "Wear {C} today, a touch of {A}. Stand tall.",
+  "今天穿{C}，配一点{A}。站直了穿。"
+ ],
+ "soft": [
+  [
+   "You needn’t hold your head up today. Lean back. I won’t look.",
+   "今天不用抬头。靠着坐一会儿，我不看。"
+  ],
+  [
+   "I’ll hold this one up for you today. You sit down.",
+   "这块今天我替你撑着。你坐下。"
+  ],
+  [
+   "Be dim today if you like. I’ll do the shining. Lie down.",
+   "今天暗一点也没事。亮的事有我。去躺会儿。"
+  ]
+ ],
+ "house": {
+  "1": {
+   "t": [
+    "Head up. Off day or not, it’s still you. Shoulders back. Go.",
+    "抬头。状态差一点也是你。肩膀打开，出门。"
+   ],
+   "g": [
+    "You look splendid today. Trust my eye. Walk down the middle.",
+    "今天你好看，我的眼光错不了。走中间，别贴墙。"
+   ],
+   "m": [
+    "Nobody’s looking at you today. I am. Brush your hair anyway.",
+    "今天没人看你。我看着。照样把头发梳好。"
+   ],
+   "h": [
+    "Quite right. Then back straight, and lift your chin.",
+    "应该的。先把背挺直，下巴抬起来。"
+   ]
+  },
+  "2": {
+   "t": [
+    "You don’t need it to shine. Take it out of the cart.",
+    "你不靠那一件撑场面。把它移出购物车。"
+   ],
+   "g": [
+    "You deserve the best. Order the dish you really want today.",
+    "你值得好的。今天吃饭，点你真想吃的那个。"
+   ],
+   "m": [
+    "Money’s quiet today. Be generous. Buy yourself a good tea.",
+    "钱今天没事。大方点，请自己喝杯好茶。"
+   ],
+   "h": [
+    "Then think about it openly. Add up this week’s spending.",
+    "那就大大方方地想。先把这周花的加一遍。"
+   ]
+  },
+  "3": {
+   "t": [
+    "Words come out sharp today. Type it. Stand up straight. Send.",
+    "今天话容易说急。打完字，先站直，再按发送。"
+   ],
+   "g": [
+    "Head up. Send that email. It’s good, you know.",
+    "抬头。把那封邮件发了。写得好着呢。"
+   ],
+   "m": [
+    "No need to speak today. If you do, look them in the eye.",
+    "今天不必开口。要开口，就看着人的眼睛说。"
+   ],
+   "h": [
+    "Then say it. Loud enough, and clear. Send the first line.",
+    "那就说出来。大点声，说清楚。先发第一句。"
+   ]
+  },
+  "4": {
+   "t": [
+    "If home scolds you today, be gracious. Say: I know.",
+    "家里说你两句，你大气点。回一句：知道了。"
+   ],
+   "g": [
+    "Call home. Boast a little: tell them what you’re proudest of.",
+    "给家里打个电话。报喜，挑一件最得意的说。"
+   ],
+   "m": [
+    "All quiet at home. Open your curtains. Let the light in.",
+    "家里今天没事。把窗帘拉开，屋里亮堂点。"
+   ],
+   "h": [
+    "So you should. Send home a photo. One where you look grand.",
+    "该惦记。发张近照回去，挑你最神气的那张。"
+   ]
+  },
+  "5": {
+   "t": [
+    "Head up. My people don’t chase. Don’t send that today.",
+    "抬头。我的人不追着问。那条消息，今天不发。"
+   ],
+   "g": [
+    "Today you need only show up. Whoever you’d like to see: ask.",
+    "今天你往那一站就够了。想约谁，开口约。"
+   ],
+   "m": [
+    "No invitation? Their loss. Head up. Pick a film. Watch it.",
+    "没人约，是他们没眼光。抬头，挑部电影自己看。"
+   ],
+   "h": [
+    "Go. Dress for it. A look in the mirror at the door. Smile.",
+    "去。打扮好了再去。出门前照一眼镜子，笑。"
+   ]
+  },
+  "6": {
+   "t": [
+    "No heap of chores can bend you. Do the nearest one first.",
+    "琐事再多也压不弯你。先做手边那一件。"
+   ],
+   "g": [
+    "Your hands are sure today. Polish the desk till it shines.",
+    "今天手顺。把桌子擦了，擦到能照见你。"
+   ],
+   "m": [
+    "Chores let you be today. Don’t slump. Line up your shoes.",
+    "琐事今天不找你。也别瘫着，去把鞋摆齐。"
+   ],
+   "h": [
+    "Very well. You do small things well too. Wash that cup first.",
+    "也好。小事你也做得漂亮。先把那只杯子洗了。"
+   ]
+  },
+  "7": {
+   "t": [
+    "They’re cross today. Give way once. You lose nothing by it.",
+    "对方今天脾气大。你让一句，不掉价。就一句。"
+   ],
+   "g": [
+    "I praise you. You praise them. Once, to their face. Mean it.",
+    "我夸你，你也夸夸人家。当面，一句，要真心的。"
+   ],
+   "m": [
+    "Everyone’s busy today. Eating alone? Lay the table properly.",
+    "身边人今天都有事。你一个人吃饭，也把桌子摆好。"
+   ],
+   "h": [
+    "Good. Don’t keep it to yourself. Text them: thinking of you.",
+    "好啊。别藏着，现在发一句：想你了。"
+   ]
+  },
+  "8": {
+   "t": [
+    "You can owe and still hold your head up. Find the due date.",
+    "欠着钱也照样抬头。去查清哪天还，就这一步。"
+   ],
+   "g": [
+    "Pay off one debt today, even the smallest. Then walk tall.",
+    "欠的账今天还一笔，哪怕最小的。还完抬头走。"
+   ],
+   "m": [
+    "Old accounts are quiet today. Don’t stoop to them. Close it.",
+    "旧账今天没人提。你也别低头去翻。合上。"
+   ],
+   "h": [
+    "Brave of you to look. On paper, write down the biggest one.",
+    "敢看这个，有胆量。拿张纸，写下最大那一笔。"
+   ]
+  },
+  "9": {
+   "t": [
+    "Arriving at a run doesn’t suit you. Leave ten minutes early.",
+    "跑着进门不好看。今天早十分钟出发。"
+   ],
+   "g": [
+    "A clear head today. What you want to learn: open page one.",
+    "今天脑子清亮。想学的那样东西，翻开第一页。"
+   ],
+   "m": [
+    "No journeys today. Stand tall at the window. Look far.",
+    "今天不用远行。到窗边站直了，往远处看一眼。"
+   ],
+   "h": [
+    "Good. You belong in big places. Go and find your passport.",
+    "好。你本来就该去大地方。先把护照找出来。"
+   ]
+  },
+  "10": {
+   "t": [
+    "Criticised? Head up. Hear it out. Write one thing down.",
+    "挨了批评也别缩。抬头听完，记下一条就够。"
+   ],
+   "g": [
+    "The light is on you today. Put your name on it. Hand it in.",
+    "今天灯打在你身上。做好的那份，写上名字交了。"
+   ],
+   "m": [
+    "No applause today. Do it well anyway, and tell yourself so.",
+    "今天没人鼓掌。照样做漂亮。做完自己说声好。"
+   ],
+   "h": [
+    "Now that is more like it. Head up. The big one: begin now.",
+    "这才像话。抬头。最要紧的那件，现在动手。"
+   ]
+  },
+  "11": {
+   "t": [
+    "If someone’s snide in the group chat, eyes up. Mute it.",
+    "群里有人说酸话，你不低头看。先静音。"
+   ],
+   "g": [
+    "If they ask you, go. Not the corner. Sit where the light is.",
+    "有人叫你就去。进门别站角落，往亮处坐。"
+   ],
+   "m": [
+    "Nobody calls today. You haven’t dimmed. Text an old friend.",
+    "今天没人叫你。不是你暗了。给老朋友发句话。"
+   ],
+   "h": [
+    "Then you lead. Say it in the group: I’ll book the table.",
+    "那就你来牵头。群里说一句：我来订位。"
+   ]
+  },
+  "12": {
+   "t": [
+    "No standing tall tonight. Phone outside the door. Lie down.",
+    "今晚不用撑着。把手机放到门外，躺下。"
+   ],
+   "g": [
+    "Tonight’s sleep is your reward. Lights out early.",
+    "今晚这一觉是赏你的。早点关灯，躺好。"
+   ],
+   "m": [
+    "Nobody comes calling today. Good. Dim the lamp. Sit a while.",
+    "今天没人来找你。清静。把灯调暗，坐一会儿。"
+   ],
+   "h": [
+    "Then leave the stage. You’ve shone enough. Close the door.",
+    "想退场就退场，你今天亮够了。把门带上。"
+   ]
+  }
+ }
+}

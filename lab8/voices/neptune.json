@@ -1,0 +1,256 @@
+{
+ "hello": {
+  "with": [
+   "I’m on duty today. Right beside you… having a doze.",
+   "今天我当班。我就挨着你……打个盹儿。"
+  ],
+  "kind": [
+   "I’m on duty today. I think I dreamt of you… a nice one.",
+   "今天我当班。我好像梦到你了……是个好梦。"
+  ],
+  "hard": [
+   "I’m on duty today… foggy. Trust the alarm, not me.",
+   "今天我当班……脑子有点糊。别信我，信闹钟。"
+  ]
+ },
+ "wear": [
+  "Wear {C} today… you wore it in my dream, I think.",
+  "今天穿{C}吧……我梦里你好像就穿这个。"
+ ],
+ "wear2": [
+  "Wear {C} today, with some… what was it? Oh. {A}.",
+  "今天穿{C}，配一点……配什么来着？哦，{A}。"
+ ],
+ "soft": [
+  [
+   "I’ll forget this one today… you forget it too.",
+   "这块今天我就当忘了……你也忘了吧。"
+  ],
+  [
+   "Let it be today… go and lie down. I’ll lie down too.",
+   "今天不管它……先去躺会儿，我陪你躺。"
+  ],
+  [
+   "This one… no, it’s gone. Never mind. Have something warm.",
+   "这事儿……算了，我也想不起来了。喝点热的。"
+  ]
+ ],
+ "house": {
+  "1": {
+   "t": [
+    "The mirror’s a bit foggy today… don’t lean in. Wash and go.",
+    "镜子今天有点雾……别凑近看。洗把脸就走。"
+   ],
+   "g": [
+    "You look nice today. Take a picture. I’ll only forget.",
+    "你今天挺好看的。拍一张吧，我怕我转头就忘。"
+   ],
+   "m": [
+    "Nobody’s looking today. Skip the hairbrush. I think I did.",
+    "今天没人看你。头发不梳也行，我好像也没梳。"
+   ],
+   "h": [
+    "Mm… have a good stretch, then. I’ll have one too.",
+    "嗯……那先伸个懒腰吧。我也伸一个。"
+   ]
+  },
+  "2": {
+   "t": [
+    "That thing in your cart: don’t you own one already? Go look.",
+    "购物车里那个，你是不是已经有一个了？去翻翻。"
+   ],
+   "g": [
+    "The one you keep going back to… buy it. I’ve dreamt of it now.",
+    "看了好几回的那个……今天买吧。我都梦见它了。"
+   ],
+   "m": [
+    "Money’s quiet today… isn’t some coupon about to run out? Look.",
+    "钱今天没什么事……好像有张券快过期了？找找看。"
+   ],
+   "h": [
+    "I think I dreamt of you… eating noodles. Go and have a bowl.",
+    "我好像梦到你了……梦里你吃的是面。去吃一碗。"
+   ]
+  },
+  "3": {
+   "t": [
+    "Right person on that message? Mine never is… check the name.",
+    "那条消息没发错人吧？我老发错……先看一眼名字。"
+   ],
+   "g": [
+    "Send what you meant to say. They’ll follow it… even I did.",
+    "想说的那句，今天发吧。人家听得懂……连我都懂了。"
+   ],
+   "m": [
+    "Quiet today… phone face down. I’m nearly asleep as it is.",
+    "今天没什么人说话……手机扣过去吧。我都快睡着了。"
+   ],
+   "h": [
+    "What was it you wanted to say… try it on me. I won’t remember.",
+    "想说什么来着……先对着我说一遍。反正我记不住。"
+   ]
+  },
+  "4": {
+   "t": [
+    "If they go on at you at home… just say mm. It’s what I do.",
+    "家里要是念叨你……嗯两声就好。我一直这样。"
+   ],
+   "g": [
+    "I think I dreamt of your home… someone was cooking. Call them.",
+    "我好像梦到你家了……有人在炒菜。打个电话吧。"
+   ],
+   "m": [
+    "Nothing at home today… is the laundry still out? Go and see.",
+    "家里今天没事……阳台上是不是还晾着衣服？去瞅瞅。"
+   ],
+   "h": [
+    "Then head home early… got your keys? Pat your pocket.",
+    "那就早点回去……钥匙带了吧？摸摸兜。"
+   ]
+  },
+  "5": {
+   "t": [
+    "Don’t send that one yet… sleep on it. Sent in a dream counts.",
+    "想发的那条先别发……睡一觉。梦里发过就算了。"
+   ],
+   "g": [
+    "Ask them out today… where to, I forget. You choose.",
+    "想约的人今天约……去哪儿我忘了。你定。"
+   ],
+   "m": [
+    "No invitations today. Good, back to your show… where were we?",
+    "今天没人约你。正好，那部剧接着看……看到哪了？"
+   ],
+   "h": [
+    "Go on, go… take a charger. I always forget mine.",
+    "去吧去吧……充电宝带上。我老是忘。"
+   ]
+  },
+  "6": {
+   "t": [
+    "Too many things… I lost count at three. Just do the first.",
+    "事情太多了……我数到第三件就乱了。你只做第一件。"
+   ],
+   "g": [
+    "Everything’s easy today. Change the sheets. Better dreams.",
+    "今天干什么都顺手。把床单换了吧，晚上好做梦。"
+   ],
+   "m": [
+    "Did you water the plant… I forget too. Go and feel the soil.",
+    "花浇了吗……我也不记得。去摸摸土。"
+   ],
+   "h": [
+    "Then start with whatever’s nearest… which is that? Look down.",
+    "那就从手边那件开始……手边是哪件？低头看看。"
+   ]
+  },
+  "7": {
+   "t": [
+    "If they’re sharp today, assume they’re half asleep… I am.",
+    "对方今天说话冲，你就当人家没睡醒……我就没醒。"
+   ],
+   "g": [
+    "Take a walk with them today. Slowly, so I can keep up.",
+    "今天跟那个人散个步吧。走慢点，我跟得上。"
+   ],
+   "m": [
+    "No reply isn’t forgetting you… that’s my job. Stop checking.",
+    "没回你不是忘了你……忘事的是我。别盯着屏幕等。"
+   ],
+   "h": [
+    "Then ask if they’ve eaten… the only line I know. It works.",
+    "那就问一句吃了吗……我只会这一句。挺管用。"
+   ]
+  },
+  "8": {
+   "t": [
+    "When’s that payment due… I forget. Don’t you. Look it up.",
+    "还款是哪天来着……我忘了，你别忘。去查一下。"
+   ],
+   "g": [
+    "That thing you lent… a book, or was it money? Ask for it back.",
+    "借出去的那个……是书还是钱？今天要回来吧。"
+   ],
+   "m": [
+    "Nothing here today. Keep your secret… I talk in my sleep.",
+    "这块今天没事。秘密先别告诉我……我说梦话。"
+   ],
+   "h": [
+    "Write it down, tear it up… I’ll do the forgetting for you.",
+    "心里那件事……写下来，再撕了。我帮你忘。"
+   ]
+  },
+  "9": {
+   "t": [
+    "Going out today… haven’t you left something? Stop at the door.",
+    "今天出门……是不是落了一样东西？门口站三秒。"
+   ],
+   "g": [
+    "I think I dreamt of the sea… you were there. Look up the fare.",
+    "我好像梦见海了……你也在。今天查查票吧。"
+   ],
+   "m": [
+    "No studying today is fine. Keep the bookmark. I’ve lost mine.",
+    "今天不看书也行。书签别弄丢就好，我的全丢了。"
+   ],
+   "h": [
+    "Open a map… where your finger lands. It’s how I travel.",
+    "翻翻地图吧……手指点到哪儿算哪儿。我常这么走。"
+   ]
+  },
+  "10": {
+   "t": [
+    "Save as you go today. I lost a whole one once. Don’t be me.",
+    "今天记得随手保存。我丢过一整篇，别学我。"
+   ],
+   "g": [
+    "Hand it in today… change it again and I won’t know it.",
+    "做好的那个今天交吧……再改，我就认不出来了。"
+   ],
+   "m": [
+    "Nobody’s watching today… stare into space. Then clock out.",
+    "今天没人盯着……可以发会儿呆。下班记得打卡。"
+   ],
+   "h": [
+    "Mm… I’ll be quiet. Wake me when it’s time. We’ll go together.",
+    "嗯……那我不吵你。到点喊我一声，一起下班。"
+   ]
+  },
+  "11": {
+   "t": [
+    "Whatever the group chat’s on about… I’m lost. Just lurk.",
+    "群里今天吵什么……我没看懂。你也别接，潜着。"
+   ],
+   "g": [
+    "Whoever comes to mind, text them… I had one. Gone. Be quick.",
+    "想起谁就约谁……我想起来一个，又忘了。你快点。"
+   ],
+   "m": [
+    "No plans today. Run an early bath. You come out new… I think.",
+    "今天没局，那就早点洗澡。洗完人是新的……好像。"
+   ],
+   "h": [
+    "Bob up in the group chat. A sticker will do. Words fail me.",
+    "在群里冒个泡吧。发个表情就行，词我也想不出来。"
+   ]
+  },
+  "12": {
+   "t": [
+    "Don’t think it over in bed… it’s gone by morning. Light off.",
+    "今晚睡前别想事……想了也白想，天亮就忘。关灯。"
+   ],
+   "g": [
+    "Bed early tonight. This I’m good at. Plump the pillow first.",
+    "今晚早点睡，这个我在行。枕头拍松了再躺。"
+   ],
+   "m": [
+    "Nothing here today. Have a nap, then. I’ll go fir…",
+    "这块今天没事。睡个午觉吧，我先睡……"
+   ],
+   "h": [
+    "Shut the door. I won’t make a sound… snoring doesn’t count.",
+    "那就把门关上。我不出声……打呼噜不算。"
+   ]
+  }
+ }
+}

@@ -1,0 +1,256 @@
+{
+ "hello": {
+  "with": [
+   "I’m on duty today. Beside you. On the left. No, right.",
+   "今天我当班。就在你旁边。左边。不，右边。"
+  ],
+  "kind": [
+   "I’m on duty today. Surprise. Now do it all backwards.",
+   "今天我当班。没想到吧。来，全反着来。"
+  ],
+  "hard": [
+   "I’m on duty today. Cross. Where are your keys? Kidding.",
+   "今天我当班。烦。你钥匙呢？逗你的。"
+  ]
+ },
+ "wear": [
+  "Wear {C} today. Somewhere nobody expects it.",
+  "今天穿{C}。穿在没人想到的地方。"
+ ],
+ "wear2": [
+  "Wear {C} today. Hide {A} where nobody expects it.",
+  "今天穿{C}，{A}藏在没人想到的地方。"
+ ],
+ "soft": [
+  [
+   "Skip this one today. Don’t ask. I won’t ask you either.",
+   "这块今天跳过。别问。我也不问你。"
+  ],
+  [
+   "Other way round today: nothing to try. Just sit.",
+   "今天反着来：什么都不用试。坐着就行。"
+  ],
+  [
+   "I’ve hidden this one. Back tomorrow. Or the day after.",
+   "这事我先藏起来。明天还你。也可能后天。"
+  ]
+ ],
+ "house": {
+  "1": {
+   "t": [
+    "Mirror’s off today? Part your hair the other way. Try it.",
+    "镜子里那位今天不对劲？头发换一边分。试试看。"
+   ],
+   "g": [
+    "You’re on form today. That thing you never dare wear: today.",
+    "今天状态好。那件一直不敢穿的，就今天穿。"
+   ],
+   "m": [
+    "Nobody’s noticing you today. Odd socks. Don’t ask.",
+    "今天没人注意你。袜子穿两只不一样的。别问。"
+   ],
+   "h": [
+    "Fine. Do the mirror backwards: the bit you like first.",
+    "行。照镜子反着来：先看顺眼的那处。"
+   ]
+  },
+  "2": {
+   "t": [
+    "Want to buy? Sell first today. List one old thing. Don’t ask.",
+    "想买？今天先卖。挂一件旧的出去。别问。"
+   ],
+   "g": [
+    "Eat something new today. Last line of the menu. Try it.",
+    "今天点个没吃过的。菜单最后一行，试试看。"
+   ],
+   "m": [
+    "Money’s quiet. See what you bought this day last year. Funny.",
+    "钱今天没动静。翻翻去年今天买了什么。好玩。"
+   ],
+   "h": [
+    "Then shop backwards. Bad reviews first, pictures after.",
+    "那就反着买。先看差评，再看图。"
+   ]
+  },
+  "3": {
+   "t": [
+    "Texts go wrong today. Other way round: pick up and call.",
+    "今天打字容易说拧。反着来，直接打电话。"
+   ],
+   "g": [
+    "The message nobody expects you to answer: answer it. Boo.",
+    "那条谁都以为你不会回的，今天回。吓他一跳。"
+   ],
+   "m": [
+    "Quiet phone today. Send one sticker to someone from ages ago.",
+    "今天没人找你。那你找个八百年没聊的，发个表情。"
+   ],
+   "h": [
+    "Say it backwards. Last sentence first. No build-up.",
+    "倒着说。最后那句先说，不铺垫。"
+   ]
+  },
+  "4": {
+   "t": [
+    "Family nags? Don’t argue. Say: fair point. Watch them blink.",
+    "家里说你？不顶嘴。回一句：有道理。看他们愣不愣。"
+   ],
+   "g": [
+    "Call home. Today you ask: what were they like at your age?",
+    "给家里打电话。今天换你问：问件他们年轻时的事。"
+   ],
+   "m": [
+    "Home’s quiet today. Turn your chair round. It’s a new room.",
+    "家里今天没事。椅子换个朝向坐，屋子就新了。"
+   ],
+   "h": [
+    "Good. Send home something they’d never expect. Small will do.",
+    "正好。给家里寄样他们想不到的，小的就行。"
+   ]
+  },
+  "5": {
+   "t": [
+    "That text: send it to yourself today. Read it again tomorrow.",
+    "憋不住要发的那条，先发给自己。明天再看像不像话。"
+   ],
+   "g": [
+    "Go out today. Eyes shut, finger on the map: there. Don’t ask.",
+    "今天去玩。地方闭着眼在地图上点一个。别问。"
+   ],
+   "m": [
+    "Nobody’s asked. Put on a film you’d never pick. Ten minutes.",
+    "今天没人约。看部你绝不会点的片子，十分钟就行。"
+   ],
+   "h": [
+    "Then swap the order. Play first, work after. Try it.",
+    "那顺序倒过来。先玩，再干活。试试看。"
+   ]
+  },
+  "6": {
+   "t": [
+    "Too much on the list? Do it backwards. Bottom one first.",
+    "待办太多？倒着做。从最后一条开始。"
+   ],
+   "g": [
+    "The thing you keep putting off: time it. Five minutes, I bet.",
+    "一直拖的那件，今天掐表做。赌它不到五分钟。"
+   ],
+   "m": [
+    "Quiet day for chores. Teeth: use the other hand. Don’t ask.",
+    "今天琐事没人管。换只手刷牙。别问。"
+   ],
+   "h": [
+    "Draw lots. Whichever comes up, do that one. No choosing.",
+    "抓阄吧。抓到哪件做哪件，别挑。"
+   ]
+  },
+  "7": {
+   "t": [
+    "They’re prickly today? Don’t bite. Just ask: are you hungry?",
+    "那位今天带刺？不接。反问一句：你是不是饿了。"
+   ],
+   "g": [
+    "Trade places today. The one who never picks dinner picks.",
+    "今天跟那位换着来。平时谁挑馆子，今天换人。"
+   ],
+   "m": [
+    "Everyone’s busy today. Leave them a note. Handwritten.",
+    "今天谁也顾不上谁。给那位留张纸条，手写的。"
+   ],
+   "h": [
+    "Ask them something you’ve never asked. The odder the better.",
+    "那就问那位一个没问过的问题。越怪越好。"
+   ]
+  },
+  "8": {
+   "t": [
+    "No dodging bills. Other way round: scariest one first.",
+    "账单别躲。反着来，先看最吓人的那张。"
+   ],
+   "g": [
+    "Some small sum you owe: send it today. No warning.",
+    "欠人的小钱，今天突然还了。不打招呼，直接转。"
+   ],
+   "m": [
+    "All quiet here. Change one password. The old one’s too old.",
+    "这块今天没人碰。换个密码吧，旧的用太久了。"
+   ],
+   "h": [
+    "Set an alarm. Think about it in an hour. Now? No.",
+    "定个闹钟，一个钟头以后再想。现在？不想。"
+   ]
+  },
+  "9": {
+   "t": [
+    "The usual way is slow. Take another road today. Don’t ask.",
+    "老路不顺。今天换条路走。别问。"
+   ],
+   "g": [
+    "Get off one stop early today. Walk the rest. Try it.",
+    "今天提前一站下车。剩下的走过去，试试看。"
+   ],
+   "m": [
+    "Nothing on today. Any book, any page. Read one line only.",
+    "今天这块没事。书随便翻一页，只读一行。"
+   ],
+   "h": [
+    "Good. Study backwards: questions first, the book when stuck.",
+    "好。倒着学：先做题，卡住了再翻书。"
+   ]
+  },
+  "10": {
+   "t": [
+    "Stuck at work today? Stop. Five minutes outside, then back.",
+    "今天活儿卡住？停。下楼转一圈再上来，五分钟。"
+   ],
+   "g": [
+    "The idea you thought too odd: say it out loud today. Try it.",
+    "那个你嫌太怪的点子，今天说出来。试试看。"
+   ],
+   "m": [
+    "Nobody’s watching. Lunch at an odd hour. Miss the crowd.",
+    "今天没人盯你。午饭换个点儿吃，跟人错开。"
+   ],
+   "h": [
+    "First cross off one thing you won’t do today. Yes, backwards.",
+    "那先划掉一件今天不做的。对，反着来。"
+   ]
+  },
+  "11": {
+   "t": [
+    "Group chat fighting? Don’t referee. Post a cat. Try it.",
+    "群里吵？不劝。往里扔张猫的照片。试试看。"
+   ],
+   "g": [
+    "If anyone asks today, go. Sit by the one you don’t know.",
+    "今天有人叫就去。挑不认识的那个旁边坐。"
+   ],
+   "m": [
+    "Quiet today. Find a chat where you only lurk. Say one thing.",
+    "今天没人叫你。挑个一直潜水的群，冒个泡。"
+   ],
+   "h": [
+    "Go. Ask the one least likely to come out. You never know.",
+    "去。约最不可能出来的那个。万一呢。"
+   ]
+  },
+  "12": {
+   "t": [
+    "Can’t sleep? Turn round: pillow at the foot. Don’t ask.",
+    "睡不着？调个头睡。枕头搬到床尾。别问。"
+   ],
+   "g": [
+    "Alone is easy today. Go and sit somewhere nobody knows you.",
+    "今天一个人正舒服。找个没人认识你的地方坐坐。"
+   ],
+   "m": [
+    "Rest when you like today. Standing up, even. No. Lie down.",
+    "今天想歇就歇。站着歇也行。算了，躺着吧。"
+   ],
+   "h": [
+    "Fine. Flight mode for an hour. You’re not in, to anyone.",
+    "行。飞行模式开一小时。谁找都不在。"
+   ]
+  }
+ }
+}

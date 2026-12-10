@@ -1,0 +1,256 @@
+{
+ "hello": {
+  "with": [
+   "I’m on duty today. Right next to you, and not budging.",
+   "今天我当班呀。就挨着你坐，哪儿也不去。"
+  ],
+  "kind": [
+   "I’m on duty today, darling. Let’s eat something nice.",
+   "今天我当班呀。高兴，带你吃好的去。"
+  ],
+  "hard": [
+   "I’m on duty today. I’m not moving. Neither are you.",
+   "今天我当班。我不想动，你也别动。"
+  ]
+ },
+ "wear": [
+  "Wear {C} today. Pretty comes first.",
+  "今天穿{C}嘛。好看最重要。"
+ ],
+ "wear2": [
+  "Wear {C} today, a touch of {A}. Pretty comes first.",
+  "今天穿{C}，再配一点{A}嘛。好看最重要。"
+ ],
+ "soft": [
+  [
+   "Let’s not look at this one today. It only upsets you.",
+   "这块今天不看了嘛。看了闹心，咱不看。"
+  ],
+  [
+   "Leave it. Eat something sweet. I can’t be bothered either.",
+   "先搁着。吃口甜的嘛，这事我也懒得管。"
+  ],
+  [
+   "Nobody gets to bother you today. Not this, either. Lie down.",
+   "今天谁也别想为难你，这块也不行。躺着嘛。"
+  ]
+ ],
+ "house": {
+  "1": {
+   "t": [
+    "Hair won’t behave? Take ten more minutes. So you’re late.",
+    "头发不听话就多弄十分钟。迟到就迟到嘛。"
+   ],
+   "g": [
+    "Shame to waste that face today. Take a picture. Keep it.",
+    "今天这张脸不拍可惜了呀。拍一张，存着。"
+   ],
+   "m": [
+    "Nobody’s looking today. Skip washing your hair. Hat on, go.",
+    "反正今天没人看。头不洗了，帽子一扣就走。"
+   ],
+   "h": [
+    "Quite right. Take your time at the mirror. I won’t rush you.",
+    "这就对了呀。镜子多照一会儿，我不催你。"
+   ]
+  },
+  "2": {
+   "t": [
+    "Not the pricey one today: bookmark it. The little cake, yes.",
+    "今天花钱容易后悔。贵的先收藏，小蛋糕照买嘛。"
+   ],
+   "g": [
+    "Good eye today. The one you keep going back to: buy it.",
+    "今天眼光好。看了好久的那件，下单嘛。"
+   ],
+   "m": [
+    "No sums today. Order a proper lunch. Don’t make do.",
+    "今天不用算钱。午饭点个好的嘛，别凑合。"
+   ],
+   "h": [
+    "Want it? Buy it. The tasty one first, then the pretty one.",
+    "想要就买。先买那个好吃的，再买那个好看的。"
+   ]
+  },
+  "3": {
+   "t": [
+    "Tongue-tied today? Don’t type. Send a sticker. Cute will do.",
+    "今天嘴笨就别打字了，发个表情包，可爱就行。"
+   ],
+   "g": [
+    "You’re all honey today. Compliment someone. They’ll remember.",
+    "今天嘴甜。挑个人夸一句嘛，人家能记好久。"
+   ],
+   "m": [
+    "No messages? Put up a prettier profile picture. Let them ask.",
+    "没人发消息？那换个好看的头像嘛，等他们来问。"
+   ],
+   "h": [
+    "Then say it. Too lazy to type? Voice note. You sound lovely.",
+    "那就说呀。懒得打字就发语音，你声音好听。"
+   ]
+  },
+  "4": {
+   "t": [
+    "Family nagging? I won’t hear it. Say mm and shut your door.",
+    "家里说你，我可不爱听。嗯两声，回屋关门。"
+   ],
+   "g": [
+    "Go on, be the baby: tell home you’re craving their cooking.",
+    "跟家里撒个娇嘛：就说馋家里的菜了。"
+   ],
+   "m": [
+    "No one at home needs you today. Bed unmade. Who’s looking?",
+    "家里今天没人找你。被子就不叠了，没人看。"
+   ],
+   "h": [
+    "Then make the place prettier. Buy flowers on the way home.",
+    "那就把家里弄好看点呀。回去路上买束花。"
+   ]
+  },
+  "5": {
+   "t": [
+    "Don’t text first today. You’re the pretty one. Let them fret.",
+    "今天别先发消息。你好看，该着急的不是你。"
+   ],
+   "g": [
+    "Go out today. Ask the one who flatters you, not the killjoy.",
+    "今天去玩嘛。约那个会夸你的人，别约扫兴的。"
+   ],
+   "m": [
+    "Nobody’s asked? Your show, then. Three in a row. Go on.",
+    "没人约就自己玩呗。追的那部剧，今天连看三集。"
+   ],
+   "h": [
+    "At last, something that matters. Ask them now. Don’t wait.",
+    "总算想点正经事了呀。现在就约，别等人家开口。"
+   ]
+  },
+  "6": {
+   "t": [
+    "Chores are a bore today. Do one. You never saw the rest.",
+    "今天活儿烦人。挑一件做，剩下的装没看见嘛。"
+   ],
+   "g": [
+    "Tidy one shelf of the wardrobe today. Pretty things in front.",
+    "今天干活不累。衣柜理一格，好看的挂前头。"
+   ],
+   "m": [
+    "Nothing has to be done today. Go on, order in. No dishes.",
+    "今天没什么非做不可的。点外卖嘛，碗也不用洗。"
+   ],
+   "h": [
+    "Must you? Fine. One chore done, one sweet bite.",
+    "非想这个呀？行吧。做完一件，吃口甜的。"
+   ]
+  },
+  "7": {
+   "t": [
+    "If they vex you, don’t fight. Too tiring. Wait to be coaxed.",
+    "对方今天气你？不吵，吵架累。晾一会儿，等人来哄。"
+   ],
+   "g": [
+    "Want their company today? Say so, darling. Who’d refuse you?",
+    "今天想让人陪就直说嘛。你开口，谁舍得不来。"
+   ],
+   "m": [
+    "They’re busy today. Just as well. No sharing the good bits.",
+    "今天人家都忙。也好，好吃的不用分人了。"
+   ],
+   "h": [
+    "Say so, then. Why hold it in? Send three words: I miss you.",
+    "想就说呀，憋着干嘛。发三个字：想你了。"
+   ]
+  },
+  "8": {
+   "t": [
+    "The bill isn’t pretty today. One eye shut, one quick look.",
+    "今天账单不好看。闭一只眼看一下嘛，就一下。"
+   ],
+   "g": [
+    "Who owes you a dinner? Collect today. Pick the pricey place.",
+    "谁欠你一顿饭？今天去讨。挑贵的那家嘛。"
+   ],
+   "m": [
+    "Nobody’s prying today. Keep your secret. Mystery suits you.",
+    "今天没人套你话。秘密接着捂，捂着显得你神秘。"
+   ],
+   "h": [
+    "How tiring. Pay off the smallest one. Then think no more.",
+    "想这个多累呀。先还最小的那笔，还完就不想了。"
+   ]
+  },
+  "9": {
+   "t": [
+    "Travel’s a bother today. Take a cab. Why crease your clothes?",
+    "今天路上不顺。打车吧，衣服挤皱了多不值。"
+   ],
+   "g": [
+    "Book that trip today. Go on. Window seat, for the photos.",
+    "想去的地方今天订嘛。要靠窗的，拍照好看。"
+   ],
+   "m": [
+    "No study today, no scolding. Buy a pretty pen. Call it prep.",
+    "今天不学也没人说你。买支好看的笔嘛，算预习。"
+   ],
+   "h": [
+    "Then take the books out. Find a pretty coffee shop.",
+    "那就出门学嘛。挑家漂亮的咖啡店，带上书。"
+   ]
+  },
+  "10": {
+   "t": [
+    "Can’t finish today? Don’t. Leave on the dot, no looking back.",
+    "今天干不完就不干完呗。到点就走，头也别回。"
+   ],
+   "g": [
+    "Show your work today. Name on it, large. Wait for the praise.",
+    "做好的今天亮出来嘛。名字写大点，等着听夸。"
+   ],
+   "m": [
+    "Nobody’s checking today. Go on, slack. Order the milk tea.",
+    "今天没人查你。摸会儿鱼，奶茶点上。"
+   ],
+   "h": [
+    "So ambitious. Fine. Something pretty on the desk first.",
+    "这么上进呀。行，桌上先摆点好看的，坐得住。"
+   ]
+  },
+  "11": {
+   "t": [
+    "Group chat’s in a temper. Mute it. Go look at pretty things.",
+    "群里今天火气大。静音，刷点养眼的去。"
+   ],
+   "g": [
+    "Whoever asks you today, go. Stand in the middle of the photo.",
+    "今天谁叫你都去。合照站中间，别躲边上。"
+   ],
+   "m": [
+    "No plans today. One less outfit to choose. The sofa is yours.",
+    "今天没局。省得挑衣服了呀，沙发归你。"
+   ],
+   "h": [
+    "Then round them up. You pick the place. Pick a pretty one.",
+    "那就攒个局嘛。地方你挑，挑个漂亮的。"
+   ]
+  },
+  "12": {
+   "t": [
+    "If sleep won’t come, no sheep. Plan what to wear tomorrow.",
+    "今晚要是睡不着，别数羊。想想明天穿什么嘛。"
+   ],
+   "g": [
+    "Sleep comes easy tonight. Bath first. Beauty is mostly sleep.",
+    "今晚好睡。洗得香香的再躺，美人都是睡出来的。"
+   ],
+   "m": [
+    "No one will disturb you today. Hit snooze. Ten more minutes.",
+    "今天没人吵你。闹钟按掉嘛，再眯十分钟。"
+   ],
+   "h": [
+    "Funny, me too. Whoever calls, we’re not going. We lie here.",
+    "巧了，我也是。谁叫都不去，一块儿躺着嘛。"
+   ]
+  }
+ }
+}

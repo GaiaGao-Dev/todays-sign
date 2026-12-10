@@ -1,0 +1,256 @@
+{
+ "hello": {
+  "with": [
+   "Hey, listen—I’m on duty today. Where you go, I go.",
+   "诶我跟你说——今天我当班，你走哪我跟哪。"
+  ],
+  "kind": [
+   "I’m on duty today. Good mood, quick feet. Just shout.",
+   "今天我当班。心情好，跑得快。有事喊我。"
+  ],
+  "hard": [
+   "I’m on duty today. My tongue’s loose. Don’t copy me.",
+   "今天我当班。我今天嘴快，你别学我。"
+  ]
+ },
+ "wear": [
+  "Wear {C} today. I asked around. That’s the one.",
+  "今天穿{C}。我打听过了，就它。"
+ ],
+ "wear2": [
+  "One, wear {C}. Two, a little {A}. I asked.",
+  "一，穿{C}；二，配点{A}。我打听过了。"
+ ],
+ "soft": [
+  [
+   "Hey, listen—no, never mind. Not today. Put your feet up.",
+   "诶我跟你说——算了，今天不说。你歇会儿。"
+  ],
+  [
+   "I’ll sit on the news from here. It keeps till tomorrow.",
+   "这块的消息我先压着。明天再报，不急。"
+  ],
+  [
+   "One, leave it. Two—there is no two. That’s the list.",
+   "一，放着；二，没有二。就这一条。"
+  ]
+ ],
+ "house": {
+  "1": {
+   "t": [
+    "Hey, listen—the mirror tells tales today. Ignore it. Go.",
+    "诶我跟你说——镜子今天造你的谣。别信，出门。"
+   ],
+   "g": [
+    "You look good today. I heard—never mind who. Take a photo.",
+    "今天气色好，我都听说了——谁说的不告诉你。拍张照。"
+   ],
+   "m": [
+    "You’re not in the news today. Quick, change your avatar.",
+    "今天没你的新闻。趁没人看，把头像换了。"
+   ],
+   "h": [
+    "Fine, you’re today’s headline. Wash your face. Look alive.",
+    "行，那今天头条就是你。先洗把脸，精神点。"
+   ]
+  },
+  "2": {
+   "t": [
+    "Don’t pay yet. See what it costs elsewhere—go on, I’ll wait.",
+    "先别付款。去搜搜别家卖多少——快去，我等你。"
+   ],
+   "g": [
+    "Hey, listen—that refund. Chase it today. One line will do.",
+    "诶我跟你说——该退的那笔款，今天去催一句。"
+   ],
+   "m": [
+    "Money’s quiet. Oh—that auto-renewal of yours. Go and look.",
+    "钱这块没动静。对了，你那个自动续费——去看一眼。"
+   ],
+   "h": [
+    "Easy. One, check your balance. Two, then plan the next meal.",
+    "那好办。一，查余额；二，再想下顿吃什么。"
+   ]
+  },
+  "3": {
+   "t": [
+    "Check who it’s going to before you send. I’ve got that wrong.",
+    "发之前看一眼发给谁。别发错群，我发错过。"
+   ],
+   "g": [
+    "Hey, listen—today you talk better than I do. Make that call.",
+    "诶我跟你说——今天你嘴比我顺。那通难打的电话，打。"
+   ],
+   "m": [
+    "Nobody’s after you today. Rare. Go and clear your unread.",
+    "今天没人找你。稀奇。趁机把未读清一清。"
+   ],
+   "h": [
+    "Now that I know about. Read it to me before you send it.",
+    "巧了，这我在行。要发的那条，先念给我听。"
+   ]
+  },
+  "4": {
+   "t": [
+    "Home has a lot to say today. Mm, yes, right. Don’t argue.",
+    "家里今天话多。你就嗯、对、好，别抬杠。"
+   ],
+   "g": [
+    "There’s news at home. I can smell it. Call and ask.",
+    "家里肯定有新鲜事，我闻着了。打个电话问问。"
+   ],
+   "m": [
+    "No word from home. So you be the news—send them a sticker.",
+    "家里没消息。行，那你当消息——发个表情过去。"
+   ],
+   "h": [
+    "What are you waiting for? Open the family chat. Report in.",
+    "那还想什么。打开家里的群，报个到。"
+   ]
+  },
+  "5": {
+   "t": [
+    "Hey, listen—no reply yet? Don’t send three more. Wait.",
+    "诶我跟你说——对方没回，别连发三条。等着。"
+   ],
+   "g": [
+    "If someone asks, go. Nobody asks? You ask. It’s one line.",
+    "有人约就去。没人约？你约啊，发一句的事。"
+   ],
+   "m": [
+    "No gossip today. Not even yours. Anyway—watch one episode.",
+    "今天没八卦，包括你的。不说这个——找部剧，看一集。"
+   ],
+   "h": [
+    "Oh, there’s a story. Time and place: send them now.",
+    "哟，有情况。时间地点，现在发过去。"
+   ]
+  },
+  "6": {
+   "t": [
+    "One, read the top three on your list. Two, ignore the rest.",
+    "一，待办只看前三条；二，后面的装没看见。"
+   ],
+   "g": [
+    "Hey, listen—errands fly today. That parcel: go and get it.",
+    "诶我跟你说——今天跑腿特顺。那个快递，去取了。"
+   ],
+   "m": [
+    "No new chores today. Smallest old one. Two minutes and out.",
+    "今天没新活儿。旧的挑个最小的，两分钟完事，走人。"
+   ],
+   "h": [
+    "Right. I’ll time you. Start with a five-minute one.",
+    "成，我给你掐表。先来件五分钟的。"
+   ]
+  },
+  "7": {
+   "t": [
+    "They’re prickly today. Say fine and stop there.",
+    "那位今天话里带刺。回个好的，完事，别展开。"
+   ],
+   "g": [
+    "Seen something funny? Send it to them. They’ll laugh today.",
+    "看到什么好笑的，转给那位。今天接得住。"
+   ],
+   "m": [
+    "Not a peep from them today. Just busy. Don’t check up.",
+    "那位今天没动静。忙着呢，不是有事。别查岗。"
+   ],
+   "h": [
+    "Then stop talking to me. Text them: dinner tonight?",
+    "那就别跟我聊了。发一句：晚上一起吃？"
+   ]
+  },
+  "8": {
+   "t": [
+    "Hey, listen—when’s that payment due again? Go and check.",
+    "诶我跟你说——还款日是哪天来着？现在去查。"
+   ],
+   "g": [
+    "Something on your chest? Tell someone discreet. So, not me.",
+    "有话憋着？今天找个嘴严的说。不是我，我嘴不严。"
+   ],
+   "m": [
+    "No scoop here today. I checked. Leave the old chats alone.",
+    "今天没料可爆。真的，我问了一圈。聊天记录别翻。"
+   ],
+   "h": [
+    "Oh? Which one is—no, I won’t ask. Open the statement. Look.",
+    "哦？是哪件——算了我不问。账单打开看一眼。"
+   ]
+  },
+  "9": {
+   "t": [
+    "One, keys. Two, phone. Three, charger. Then you may leave.",
+    "一，钥匙；二，手机；三，充电线。数完再出门。"
+   ],
+   "g": [
+    "You’re quick today. That thing you never got—read it again.",
+    "今天脑子快。那个一直没看懂的——再看一遍。"
+   ],
+   "m": [
+    "Nothing new out there today. I ran round and looked. Stay in.",
+    "外头今天没新鲜事，我跑过一圈了。你歇着。"
+   ],
+   "h": [
+    "Where to? Tell me. Look up how to get there. One minute.",
+    "想去哪？说。先搜一下怎么去，一分钟。"
+   ]
+  },
+  "10": {
+   "t": [
+    "Quiet in the work chat today. Say noted. No exclamation mark.",
+    "工作群今天少接话。回个收到，别加感叹号。"
+   ],
+   "g": [
+    "Hey, listen—they’ll hear you out today. That idea: pitch it.",
+    "诶我跟你说——今天你说话有人听。那个想法，提。"
+   ],
+   "m": [
+    "Nobody’s mentioned you today. That’s good. Leave on time.",
+    "今天没人提你。别慌，这是好事。准点下班。"
+   ],
+   "h": [
+    "Look at you. Red dot on the inbox first. Then greatness.",
+    "行啊你。先把邮箱那个红点点掉，再谈大事。"
+   ]
+  },
+  "11": {
+   "t": [
+    "Whatever gossip you hear today stops with you. Don’t be me.",
+    "今天听来的闲话，到你这儿为止。别学我。"
+   ],
+   "g": [
+    "The group chat’s lively. Pop in. Send that meme you saved.",
+    "群里今天热闹。冒个泡，发个你存的表情包。"
+   ],
+   "m": [
+    "No plans today. Me neither. Go and like someone’s post.",
+    "今天没局。我也没局。给谁的朋友圈点个赞得了。"
+   ],
+   "h": [
+    "Simple. Shout in the group: who’s free this weekend?",
+    "那简单。群里喊一嗓子：这周末谁有空？"
+   ]
+  },
+  "12": {
+   "t": [
+    "Hey, listen—I’ll take tonight’s messages. Phone off. Sleep.",
+    "诶我跟你说——今晚的消息我替你收着。关机，睡。"
+   ],
+   "g": [
+    "Alone is good today. I’ll hush—shut the door, play a song.",
+    "今天一个人待着正好。我不吵你——门关上，听首歌。"
+   ],
+   "m": [
+    "Hey, listen—no. Nothing. Not a word here today. Daydream.",
+    "诶我跟你说——没了。这块今天真没消息。发会儿呆。"
+   ],
+   "h": [
+    "Got it, I’m too loud. Shutting up. Phone face down.",
+    "懂了，嫌我吵。我闭嘴。你把手机扣过去。"
+   ]
+  }
+ }
+}

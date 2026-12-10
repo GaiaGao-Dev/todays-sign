@@ -4,7 +4,7 @@ import pathlib
 root = pathlib.Path(__file__).parent
 src = root / 'src'
 read = lambda n: (src / n).read_text(encoding='utf-8')
-SCRIPTS = ['engine.js', 'artdata.js', 'hanzi.js', 'paint.js', 'food.js', 'places.js', 'card.js', 'looks.js', 'dusk.js', 'bazi.js', 'glass.js', 'scene.js', 'page.js']
+SCRIPTS = ['engine.js', 'artdata.js', 'hanzi.js', 'paint.js', 'food.js', 'places.js', 'card.js', 'looks.js', 'dusk.js', 'bazi.js', 'glass.js', 'guardian.js', 'rigdata.js', 'rig.js', 'scene.js', 'page.js']
 FONTS = ('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600'
          '&family=Instrument+Sans:wght@400..700&family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap')
 SITE = 'https://gaiagao-dev.github.io/todays-sign/'

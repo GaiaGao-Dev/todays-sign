@@ -193,6 +193,53 @@ for (const sys of systems) for (const part of parts) for (const wh of wheres) {
   ok(tt.picks.eat && tt.picks.drink, 'table card complete: ' + sys + ' ' + part + ' ' + wh);
 }
 
+// ---- [tests:transit] ----
+(function () {
+  const len = (x) => Array.from(x).length, P = E.person(1995, 6, 15), bad = [], tones = { t: 0, g: 0, m: 0 }, leads = { angle: 0, here: 0 }; let whole = true, said = true, days = 0, differ = 0, prev = '';
+  for (let h = 1; h <= 12; h++) ['t', 'g'].forEach(function (k) { const l = E.BEAD_DO[h][k]; if (!l || !l[0] || !l[1] || len(l[1]) > 18 || l[0].length > 56 || /['"]/.test(l[0] + l[1])) bad.push(h + k); });
+  E.PLANETS.forEach(function (n) { [E.TR_HARD, E.TR_KIND].forEach(function (T, i) { const l = T[n]; if (!l || l[0].indexOf('{N}') < 0 || l[1].indexOf('{N}') < 0 || len(l[1]) > 22 || l[0].length > 60) bad.push(n + i); }); });
+  eq(bad.join(' '), '', 'transit: a plain word for every house on a hard day and a kind one, and a line for every planet at odds and in favour, to fit');
+  for (let d = 0; d < 120; d++) { const c = E.context(new Date(2026, 11, 9 + d, 12)), T = E.transitsOf(P, c), B = E.beadTalk(P, c), sig = T.slice(1).map(function (x) { return x.tone; }).join(''); days++; if (sig !== prev) differ++; prev = sig;
+    T.slice(1).forEach(function (x) { tones[x.tone]++; if (x.lead) leads[x.lead.kind]++; if ((x.tone === 'm') !== (x.lead === null)) whole = false; if (x.lead && (x.lead.w < 0) !== (x.tone === 't')) whole = false; });
+    B.list.slice(1).forEach(function (x) { const t = T[x.house]; if (x.rel !== 'same' && x.tone !== t.tone) said = false; if (x.rel !== 'same' && x.who !== 'moon' && (x.tone === 't' || x.tone === 'g') && x.zh[1].indexOf('逆行') < 0 && x.zh[2] !== E.BEAD_DO[x.house][x.tone][1]) said = false;
+      if (x.lead && x.lead.kind === 'angle' && x.rel !== 'same' && x.zh[1].indexOf('逆行') < 0 && x.zh[1].indexOf(E.PLANET_ZH[x.lead.n]) < 0) said = false; if (/\{|undefined/.test(x.zh.join('') + x.en.join(''))) said = false; }); }
+  ok(whole, 'transit: a house is hard or kind only when something of today decides it, and that thing pulls the way the house goes');
+  ok(said, 'transit: the bead reads each house by today’s planets: it names the one of yours that is touched, then says the plain word for the house');
+  ok(tones.t > 80 && tones.g > 80 && tones.m > 300 && leads.angle > 60 && leads.here > 20 && differ > 0.9 * days, 'transit: over four months houses are hard, kind and let be in fair shares, by angles and by passages, and hardly two days running read alike ' + JSON.stringify(tones) + JSON.stringify(leads) + ' ' + differ + '/' + days);
+})();
+
+// ---- [tests:today] ----
+(function () {
+  const P = E.person(1995, 6, 15), els = {}, nums = {}; let whole = true, right = true;
+  for (let d = 0; d < 60; d++) { const c = E.context(new Date(2026, 11, 9 + d, 19)), t = E.todayLuck(P, c), w = E.wearOfDay(P, c); els[w.el] = 1; nums[t.num] = 1;
+    if (!t || !t.phase.zh || !t.phase.en || !(t.phase.lit >= 0 && t.phase.lit <= 1) || !t.dir.zh || !t.dir.en || !(t.num >= 1 && t.num <= 10)) whole = false;
+    if (t.colour.el !== w.el || E.LUCK_DIR[w.el][1] !== t.dir.zh || E.LUCK_NUM[w.el].indexOf(t.num) < 0 || (t.num % 2 === 1) !== (c.pillar.stem % 2 === 0)) right = false; }
+  ok(whole, 'today: the Moon as she is, a colour, a quarter and a number, every day');
+  ok(right, 'today: colour, quarter and number are all of the day’s lucky element; the number is the odd one on a yang day and the even one on a yin day');
+  const nm = E.todayLuck(P, E.context(new Date(2026, 11, 9, 19))), fm = E.todayLuck(P, E.context(new Date(2026, 11, 23, 19)));
+  ok(nm.phase.lit < 0.06 && fm.phase.lit > 0.9, 'today: the Moon is dark at new Moon and whole at full (' + nm.phase.lit.toFixed(2) + ', ' + fm.phase.lit.toFixed(2) + ')');
+})();
+
+// ---- [tests:pair] ----
+(function () {
+  const len = (x) => Array.from(x).length, bad = [], PA = E.person(1995, 6, 15), PB = E.person(1993, 2, 8), names = ['Jay', 'Jay'];
+  for (let h = 1; h <= 12; h++) ['hard', 'kind', 'with'].forEach(function (k) { const l = E.PAIR_TOPIC[h][k]; if (!l || !l[0] || !l[1]) bad.push(h + k + ' missing'); else { const z = l[1].split('{N}').join('小明明'), e = l[0].split('{N}').join('Alexandra'); if (len(z) > 28 || e.length > 66) bad.push(h + k + ' too long ' + len(z) + '/' + e.length); if (/['"]/.test(l[0] + l[1])) bad.push(h + k + ' straight quote'); if (/月亮|Moon/.test(l[0] + l[1])) bad.push(h + k + ' names the Moon'); } });
+  E.PAIR_APART.forEach(function (l, i) { if (!l[0] || !l[1] || len(l[1].split('{N}').join('小明明')) > 28 || l[0].split('{N}').join('Alexandra').length > 66) bad.push('apart ' + i); });
+  eq(bad.join('; '), '', 'pair: a line for two for every house in each humour, both languages, to fit with a name in it');
+  const rels = {}, leads = {}, houses = {}; let stable = true, whole = true, voiced = true;
+  for (let d = 0; d < 120; d++) { const c = E.context(new Date(2026, 11, 9 + d, 19)), pr = E.pairOfDay(PA, PB, c), again = E.pairOfDay(PA, PB, c), w = E.pairWords(pr, names);
+    rels[pr.rel] = (rels[pr.rel] || 0) + 1; leads[pr.lead] = 1; houses[pr.house] = 1; if (JSON.stringify(pr) !== JSON.stringify(again)) stable = false;
+    if (pr.a.who !== E.guardianOfDay(PA, c).who || pr.b.who !== E.guardianOfDay(PB, c).who) whole = false;
+    const flat = [w.rel, w.topic, w.lead, w.sayA, w.sayB].map(function (l) { return l ? l.join(' ') : 'undefined'; }).join(' '); if (/[{}]|undefined|NaN/.test(flat) || (w.topic[1].indexOf('Jay') < 0 && !/你俩|各忙各的|不用约/.test(w.topic[1])) || w.rel[1].indexOf(E.PLANET_ZH[pr.a.who]) < 0 || w.rel[1].indexOf(E.PLANET_ZH[pr.b.who]) < 0) whole = false;
+    const k = { hard: 't', kind: 'g', apart: 'm', with: 'h' }[pr.rel]; if (!w.sayA || w.sayA[1] !== E.GUARD_VOICE[pr.a.who].house[7][k][1] || !w.sayB || w.sayB[1] !== E.GUARD_VOICE[pr.b.who].house[7][k][1]) voiced = false; }
+  ok(stable, 'pair: the same two people on the same day are always told the same');
+  ok(whole, 'pair: each side’s guardian is the one that is on duty for that person alone, and the words are whole and name both');
+  ok(voiced, 'pair: each guardian says of the other what it says of the person beside you, in the humour the two are in');
+  ok(rels.hard >= 3 && rels.kind >= 3 && rels.with >= 3 && rels.apart >= 10 && rels.apart <= 90 && leads.a && leads.b && Object.keys(houses).length >= 8, 'pair: over four months the two are at odds on some days, get on on others, are of one mind on others and leave each other alone on others; each calls it sometimes; ' + JSON.stringify(rels));
+  const sw = E.pairOfDay(PB, PA, E.context(new Date(2026, 11, 9, 19))), fw = E.pairOfDay(PA, PB, E.context(new Date(2026, 11, 9, 19)));
+  ok(sw.rel === fw.rel && sw.a.who === fw.b.who && sw.b.who === fw.a.who && sw.lead !== fw.lead, 'pair: seen from the other side it is the same day: the same humour, the two guardians changed places, and the same one of the two calls it');
+})();
+
 // --- print a few cards to read
 function show(label, card) {
   const w = E.words(card, 'en'), z = E.words(card, 'zh');
@@ -241,6 +288,160 @@ show('table, evening', E.drawTable(table, evening));
   E.PLANETS.forEach((n) => ok(E.PLANET_SAYS[n] && E.PLANET_SAYS[n][0] && E.PLANET_SAYS[n][1], 'planet ' + n + ' has its words in both languages'));
   eq(E.aspectWords(null), null, 'no sky, no words');
 }
+
+// ---------- the firefly bead: in each of twelve houses, four plain lines: the house, who is there, what it means, its own cheek ----------
+{
+  const P1 = E.person(1995, 6, 15), P2 = E.person(1988, 11, 2), day = new Date(2026, 11, 8, 19, 30), C = E.context(day);
+  const B = E.beadTalk(P1, C, { voice: false, transit: false }), B2 = E.beadTalk(P1, C, { voice: false, transit: false }), Bo = E.beadTalk(P2, C, { voice: false, transit: false }), len = function (x) { return Array.from(x).length; };
+  eq(E.beadTalk(null, C), null, 'bead: no birthday, nothing to say');
+  eq(B.list.length, 13, 'bead: twelve houses and an empty first place');
+  eq(JSON.stringify(B), JSON.stringify(B2), 'bead: the same person on the same day hears the same lines');
+  eq(B.home, E.mod(C.moonSign - P1.sunSign, 12) + 1, 'bead: its home is the house of today’s Moon');
+  ok(B.list[B.home].bodies[0] === 'moon', 'bead: the Moon is found in its own house, and named first');
+  eq(B.list[B.home].zh[3], E.BEAD_MOON[B.home][1], 'bead: where the Moon is, the cheek is that house’s own');
+  eq(B.list[B.home].zh[2], E.BEAD_MEAN.moon[1].replace('{T}', E.BEAD_HOUSE[B.home][3]), 'bead: where the Moon is, the meaning is the Moon’s, about that house');
+  let total = 0, long = [];
+  for (let h = 1; h <= 12; h++) {
+    const x = B.list[h]; total += x.bodies.length;
+    eq(x.sign, E.mod(P1.sunSign + h - 1, 12), 'bead: house ' + h + ' is the sign that many from the Sun’s');
+    ok(x.zh.length === 4 && x.en.length === 4 && x.zh.every(Boolean) && x.en.every(Boolean), 'bead: house ' + h + ' has its four lines in both languages');
+    ok(!/\{[PTX]\}/.test(x.zh.join('') + x.en.join('')), 'bead: house ' + h + ' has no unfilled name');
+    ok(x.zh[0].indexOf('第') === 0 && x.zh[0].indexOf('宫 · 管') > 0, 'bead: house ' + h + ' is introduced by its number and what it keeps');
+    ok(['今天', '这个月', '这阵子', '今年', '这两年', '这些年'].some(function (w) { return x.zh[1].indexOf(w) === 0; }), 'bead: house ' + h + ' says who is there and for how long');
+    ok(x.zh[2].indexOf('今天') >= 0 && x.en[2].toLowerCase().indexOf('today') >= 0, 'bead: house ' + h + ' says something about TODAY, whoever lives in it');
+    ok(x.who === 'moon' || x.bodies.indexOf('mercury') >= 0 && x.zh[1].indexOf('逆行') > 0 ? x.zh[2].indexOf('{T}') < 0 : E.BEAD_CHAT[h][E.BEAD_TONE[x.rel]].some(function (v) { return v[2] === x.en[3] && v[3] === x.zh[3] && (x.who ? E.BEAD_KEEP[x.who][E.BEAD_TONE[x.rel]].some(function (k) { return k[0] === x.en[2] && k[1] === x.zh[2]; }) : v[0] === x.en[2] && v[1] === x.zh[2]); }), 'bead: house ' + h + ': away from the Moon it says how the house stands today (its keeper’s humour, if it has one) and one small thing to do');
+    ok(h === B.home || (x.zh[2] + x.zh[3]).indexOf('月亮') < 0 && !/moon/i.test(x.en[2] + x.en[3]), 'bead: house ' + h + ': the Moon is named only where the Moon is');
+    x.bodies.slice(0, 3).forEach(function (n) { ok(x.zh[1].indexOf({ moon: '月亮', sun: '太阳', mercury: '水星', venus: '金星', mars: '火星', jupiter: '木星', saturn: '土星', uranus: '天王星', neptune: '海王星', pluto: '冥王星' }[n]) > 0, 'bead: house ' + h + ' names ' + n); });
+    if (len(x.zh[0]) > 14 || len(x.zh[1]) > 20 || len(x.zh[2]) > 24 || len(x.zh[3]) > 26 || x.en[0].length > 40 || x.en[1].length > 52 || x.en[2].length > 64 || x.en[3].length > 62) long.push(h); // the last two may each run to two lines on the card
+    if (!x.bodies.length) eq(x.zh[1], '今天没有星在这里。', 'bead: an empty house says it is empty');
+  }
+  eq(total, 10, 'bead: each of the ten bodies stands in exactly one house');
+  eq(long.join(','), '', 'bead: no line is too long for the card');
+  ok(B.list.slice(1).every(function (x) { var slow = x.bodies.length && x.bodies.every(function (n) { return ['uranus', 'neptune', 'pluto'].indexOf(n) >= 0; }); return !slow || x.zh[1].indexOf('这些年') === 0; }), 'bead: a house kept only by the slow planets says they have been there for years, and does not pass that off as today');
+  eq(B.list.slice(1).filter(function (x) { return x.rel === 'same'; }).length, 1, 'bead: exactly one house has today’s Moon in it'); ok(B.list[B.home].rel === 'same' && B.list[(B.home + 5) % 12 + 1].rel === 'opp', 'bead: and the house across from it is told so');
+  eq(B.dm, P1.dm, 'bead: it is the day master of the person it belongs to'); eq(E.BEAD_SELF.length, 10, 'bead: ten stems, ten lights');
+  ok(E.BEAD_SELF.every(function (x, i) { return x[1].indexOf('我就是你：' + E.STEMS[i].zh) === 0 && x[0].indexOf('I am you: ') === 0 && len(x[1]) <= 24 && x[0].length <= 60; }), 'bead: each says which stem it is, in a line that fits');
+  eq(B.self[1], E.BEAD_SELF[P1.dm][1], 'bead: and it says its own');
+  ok(Bo.home !== B.home || Bo.list[1].sign !== B.list[1].sign, 'bead: another birthday counts its houses from another sign');
+  const pairs = [].concat(E.BEAD_EASY, E.BEAD_MOON.slice(1), Object.keys(E.BEAD_RIDER).map(function (k) { return E.BEAD_RIDER[k]; }), E.BEAD_EMPTY, [E.BEAD_STILL], Object.keys(E.BEAD_MEAN).map(function (k) { return E.BEAD_MEAN[k]; }), Object.keys(E.BEAD_SAY).filter(function (k) { return k !== 'poke'; }).map(function (k) { return E.BEAD_SAY[k]; }), E.BEAD_SAY.poke);
+  ok(pairs.every(function (l) { return l.length === 2 && l[0] && l[1] && len(l[1]) <= 24 && l[0].length <= 68; }), 'bead: every line in the tables comes in two languages and fits');
+  ok(Object.keys(E.BEAD_MEAN).every(function (k) { return E.BEAD_MEAN[k][0].indexOf('{T}') > 0 && E.BEAD_MEAN[k][1].indexOf('{T}') > 0; }), 'bead: every meaning speaks of the house it is said in');
+  eq(Object.keys(E.BEAD_MEAN).sort().join(), 'empty,jupiter,mars,mercury,mercuryR,moon,neptune,pluto,saturn,sun,uranus,venus', 'bead: there is a meaning for every body, for Mercury walking backward and for nobody');
+  { // the chat: every house has lines of its own for each of the three tones, each line in two halves and two languages
+    let bad = [], n = 0;
+    for (let h = 1; h <= 12; h++) ['t', 'g', 'm'].forEach(function (k) { const V = E.BEAD_CHAT[h][k]; if (!V || V.length < 2) bad.push(h + k + ' has fewer than two'); (V || []).forEach(function (v, i) { n++;
+      if (v.length !== 4 || !v.every(Boolean)) bad.push(h + k + i + ' is not four strings');
+      if (v[1].indexOf('今天') < 0 || !/today/i.test(v[0])) bad.push(h + k + i + ' does not say today');
+      if (v.join('').indexOf('月亮') >= 0 || /moon/i.test(v.join(''))) bad.push(h + k + i + ' names the Moon: it is the clock, not the subject');
+      if (len(v[1]) > 24 || len(v[3]) > 26 || v[0].length > 64 || v[2].length > 62) bad.push(h + k + i + ' is too long: ' + len(v[1]) + ',' + len(v[3]) + ',' + v[0].length + ',' + v[2].length);
+      if (/['"{}]/.test(v.join(''))) bad.push(h + k + i + ' has a straight quote or a blank left in it'); }); });
+    eq(bad.join('; '), '', 'bead: all ' + n + ' lines of the chat are whole, say today, leave the Moon out and fit');
+    const kb = []; ['sun', 'mars', 'venus', 'mercury', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'].forEach(function (w) { ['t', 'g', 'm'].forEach(function (k) { const V = (E.BEAD_KEEP[w] || {})[k]; if (!V || V.length < 2) kb.push(w + k + ' has fewer than two'); (V || []).forEach(function (v, i) {
+      if (v.length !== 2 || v[1].indexOf(E.PLANET_ZH[w]) !== 0 || v[0].indexOf(E.PLANET_EN[w]) < 0 || v[1].indexOf('今天') < 0 || !/today/i.test(v[0]) || len(v[1]) > 24 || v[0].length > 64 || /['"{}]/.test(v.join(''))) kb.push(w + k + i); }); }); });
+    eq(kb.join(' '), '', 'bead: each of the nine bodies that can keep a house has its humours for today: kind, hard, not looking, two of each, by name');
+    const all = []; for (let h = 1; h <= 12; h++) ['t', 'g', 'm'].forEach(function (k) { E.BEAD_CHAT[h][k].forEach(function (v) { all.push(v[1], v[3]); }); });
+    eq(all.length, new Set(all).size, 'bead: no line of the chat is said in two places');
+    eq(Object.keys(E.BEAD_TONE).sort().join(), 'bes,inc,opp,sex,sq,tri', 'bead: every way the Moon can stand to a house has a tone'); ok(E.BEAD_TONE.opp === 't' && E.BEAD_TONE.sq === 't' && E.BEAD_TONE.tri === 'g' && E.BEAD_TONE.sex === 'g' && E.BEAD_TONE.bes === 'm' && E.BEAD_TONE.inc === 'm', 'bead: across and square are hard, trine and sextile kind, and the two that cannot see each other are let be');
+  }
+  const S1 = E.beadTalk(P1, C, { mood: 'low', voice: false, transit: false });
+  ok(S1.soft && S1.list.slice(1).every(function (x, i) { const h = i + 1, moonOrRetro = x.who === 'moon' || x.zh[1].indexOf('逆行') > 0;
+    return x.zh.every(Boolean) && x.en.every(Boolean) && x.zh[1] === B.list[h].zh[1] && (moonOrRetro ? x.zh[3] === B.list[h].zh[3] && x.zh[2] === B.list[h].zh[2]
+      : x.zh[2] === (x.who ? E.BEAD_KEEP[x.who][x.tone][0][1] : E.BEAD_CHAT[h][x.tone][0][1]) && (x.tone === 't' ? E.BEAD_EASY.some(function (e) { return e[1] === x.zh[3] && e[0] === x.en[3]; }) : x.zh[3] === E.BEAD_CHAT[h][x.tone][0][3])); }), 'bead: on a low day it still talks, takes the gentler line, and where today is hard on a house it only says to leave it');
+  eq(new Set(S1.list.slice(1).filter(function (x) { return x.tone === 't' && x.who !== 'mercury'; }).map(function (x) { return x.zh[3]; })).size, S1.list.slice(1).filter(function (x) { return x.tone === 't' && x.who !== 'mercury'; }).length, 'bead: and no two houses are told to leave it in the same words');
+  ok(S1.list.slice(1).some(function (x) { return x.tone === 't'; }) && B.list.slice(1).filter(function (x) { return x.tone === 't'; }).length === 3 && B.list.slice(1).filter(function (x) { return x.tone === 'g'; }).length === 4 && B.list.slice(1).filter(function (x) { return x.tone === 'm'; }).length === 4, 'bead: of the eleven houses the Moon is not in, three have a hard day, four a kind one, and four are let be');
+  eq(E.beadTalk(P1, C, { mood: 'great', voice: false, transit: false }).list[B.home].zh[3], B.list[B.home].zh[3], 'bead: any other mood leaves its voice as it is');
+  let retro = null, slow = 0, still = 0, many = null; // a day when Mercury walks backward in a house the Moon is not in
+  for (let d = 0; d < 400 && !(retro && many); d++) {
+    const c = E.context(new Date(2026, 0, 1 + d, 12)), m = E.planets(c.jd).filter(function (b) { return b.name === 'mercury'; })[0], t = E.beadTalk(P1, c, { voice: false, transit: false });
+    if (m.retro && !retro) { const x = t.list.slice(1).filter(function (y) { return y.bodies.indexOf('mercury') >= 0; })[0]; if (x.bodies.indexOf('moon') < 0) retro = x; }
+    if (!many) many = t.list.slice(1).filter(function (y) { return y.bodies.length > 3; })[0] || null;
+  }
+  ok(retro && retro.zh[3] === E.BEAD_RIDER.mercuryR[1] && retro.zh[1].indexOf('水星（逆行）') > 0 && retro.zh[2] === E.BEAD_MEAN.mercuryR[1].replace('{T}', E.BEAD_HOUSE[retro.house][3]), 'bead: Mercury walking backward is said to be walking backward, in all three lines');
+  ok(many && /等都在这里。$/.test(many.zh[1]) && /and others are here (today|this month|these weeks|this year|these two years|these years)\.$/.test(many.en[1]) && len(many.zh[1]) <= 20, 'bead: a crowded house names three and says there are more');
+  const seen = {};
+  for (let d = 0; d < 60; d++) { const t = E.beadTalk(P1, E.context(new Date(2026, 5, 1 + d, 12)), { voice: false, transit: false }); t.list.slice(1).forEach(function (x) { if (x.who && /jupiter|saturn|uranus|neptune|pluto/.test(x.who)) { slow++; if (x.rel === 'tri') still++; seen[x.house + x.zh[2]] = 1; } }); }
+  ok(slow > 0 && still > 0 && still < slow && Object.keys(seen).length >= 12, 'bead: a slow planet’s house does not say the same thing every single day: what it says turns with the Moon (' + still + ' of ' + slow + ' days in step, ' + Object.keys(seen).length + ' different readings)');
+  // how the day stands to you, and what the bead makes of the mood you give
+  {
+    const kinds = {}, words = {}; let clash = null, join = null;
+    for (let d = 0; d < 120; d++) { const c = E.context(new Date(2026, 0, 1 + d, 12)), l = E.dayLuck(P1, c); kinds[l.kind] = (kinds[l.kind] || 0) + 1; words[l.word] = 1; if (l.word === 'clash') clash = [c, l]; if (l.word === 'join') join = [c, l]; ok(l.zh && l.en, 'luck: day ' + d + ' is said in both languages'); }
+    eq(Object.keys(kinds).sort().join(), 'plain,rough,smooth', 'luck: over four months there are days that help, days that press and plain days');
+    ok(clash && E.mod(clash[0].pillar.branch - P1.pillars.day.branch, 12) === 6 && clash[1].kind !== 'smooth', 'luck: a day whose branch stands opposite the person’s own is a clash, and never a smooth day unless the stem makes up for it'.slice(0, 80));
+    ok(join && E.mod(join[0].pillar.branch + P1.pillars.day.branch, 12) === 1 && join[1].kind !== 'rough', 'luck: a day whose branch pairs with the person’s own is a joining');
+    eq(Object.keys(words).length, 7, 'luck: all seven ways a day can stand to a person turn up');
+    ['smooth', 'rough', 'plain'].forEach(function (k) { ['up', 'calm', 'tired', 'low', 'restless'].forEach(function (m) { const l = E.BEAD_REACT[k][m]; ok(l && l.length === 2 && l[0] && l[1] && len(l[1]) <= 24 && l[0].length <= 68, 'react: a ' + k + ' day and a ' + m + ' mood have a line that fits'); }); });
+    eq(E.beadTalk(P1, C).react, null, 'react: with no mood given it has nothing to react to');
+    ['low', 'tired', 'calm', 'great', 'celebrating', 'restless'].forEach(function (m) { const t = E.beadTalk(P1, C, { mood: m }); ok(t.react && t.react === E.BEAD_REACT[t.luck.kind][{ great: 'up', celebrating: 'up' }[m] || m], 'react: mood ' + m + ' is held against the day'); });
+    eq(E.BEAD_REACT.smooth.low[1], '诶？不对啊。今天明明挺顺的，你怎么 emo 了？', 'react: a day that helps and a low mood: it is surprised, as asked');
+    ok(Object.keys(E.BEAD_CARD).sort().join() === 'drink,eat,go,stay' && Object.keys(E.BEAD_CARD).every(function (k) { return E.BEAD_CARD[k].every(function (l) { return l.length === 2 && l[0] && l[1] && len(l[1]) <= 24 && l[0].length <= 68; }); }), 'card: it has a word for each kind of picture card');
+  }
+}
+
+// The tests of a stream go under its own mark below.
+// ---- [tests:guardian] ----
+{ // the guardian of the day: one of the person's own ten, by the closest angle of today's Moon
+  const P1 = E.person(1995, 6, 15), P2 = E.person(1988, 11, 2), nat = E.planets(P1.jd), seen = {}, tones = {}, pairs = {}; let changes = 0, last = null, maxOrb = 0, bad = [];
+  eq(E.guardianOfDay(null, E.context(new Date(2026, 11, 9, 12))), null, 'guardian: no birthday, nobody on duty');
+  for (let d = 0; d < 84; d++) {
+    const c = E.context(new Date(2026, 11, 9 + d, 12)), g = E.guardianOfDay(P1, c), g2 = E.guardianOfDay(P1, E.context(new Date(2026, 11, 9 + d, 21, 30))), w = E.guardianWords(g);
+    if (JSON.stringify(g) !== JSON.stringify(g2)) bad.push('day ' + d + ' is not one guardian from noon to night');
+    const b = nat.filter(function (x) { return x.name === g.who; })[0], sep = Math.abs(E.mod(b.lon - c.moonLon + 180, 360) - 180);
+    if (!b || [0, 60, 90, 120, 180].indexOf(g.angle) < 0 || Math.abs(Math.abs(sep - g.angle) - g.orb) > 1e-6) bad.push('day ' + d + ': the angle is not the one the sky shows');
+    nat.forEach(function (x) { const s2 = Math.abs(E.mod(x.lon - c.moonLon + 180, 360) - 180); [0, 60, 90, 120, 180].forEach(function (a) { if (Math.abs(s2 - a) < g.orb - 1e-6) bad.push('day ' + d + ': ' + x.name + ' stands closer'); }); });
+    if (g.house !== E.mod(b.sign - P1.sunSign, 12) + 1 || g.tone !== E.GUARD_TONE[g.angle]) bad.push('day ' + d + ': house or humour is wrong');
+    if (!w.why[0] || !w.why[1] || !w.post[0] || !w.post[1] || /\{[PQNK]\}/.test(w.why.join('') + w.post.join('')) || w.why[1].indexOf(E.PLANET_ZH[g.who]) < 0 || w.post[1].indexOf('住在第') < 0) bad.push('day ' + d + ': its words are not whole');
+    seen[g.who] = (seen[g.who] || 0) + 1; tones[g.tone] = 1; pairs[g.who + g.house] = 1; maxOrb = Math.max(maxOrb, g.orb); if (last && last !== g.who) changes++; last = g.who;
+  }
+  eq(bad.slice(0, 4).join('; '), '', 'guardian: over twelve weeks, every day has one guardian, truly the closest, with its house and its words');
+  eq(Object.keys(seen).length, 10, 'guardian: in twelve weeks all ten have had their day (' + JSON.stringify(seen) + ')');
+  ok(changes >= 70, 'guardian: it is a different one nearly every day (' + changes + ' changes in 84 days)'); ok(maxOrb < 8, 'guardian: the one on duty is always close to an angle (worst ' + maxOrb.toFixed(1) + ' degrees)');
+  eq(Object.keys(tones).sort().join(), 'hard,kind,with', 'guardian: some days beside you, some kind, some out of temper'); eq(Object.keys(pairs).length, 10, 'guardian: each of the ten keeps one house, always the same');
+  const a = [], b2 = []; for (let d = 0; d < 28; d++) { const c = E.context(new Date(2026, 11, 9 + d, 12)); a.push(E.guardianOfDay(P1, c).who); b2.push(E.guardianOfDay(P2, c).who); }
+  ok(a.join() !== b2.join(), 'guardian: another birthday has another roster');
+  const timed = E.planets(P1.jd - 0.4), gt = E.guardianOfDay(P1, E.context(new Date(2026, 11, 9, 12)), timed); ok(gt && timed.some(function (x) { return x.name === gt.who; }), 'guardian: with the hour of birth known, the bodies of that hour are used');
+}
+
+{ // the one on duty speaks for the day: her line closes every house; the colour of the day
+  const P1 = E.person(1995, 6, 15), len = function (x) { return Array.from(x).length; }, bad = [];
+  Object.keys(E.GUARD_VOICE).forEach(function (w) { const V = E.GUARD_VOICE[w];
+    ['with', 'kind', 'hard'].forEach(function (k) { if (!V.hello[k] || !V.hello[k][0] || !V.hello[k][1] || len(V.hello[k][1]) > 22 || V.hello[k][0].length > 56) bad.push(w + ' hello ' + k); });
+    if (!V.wear || V.wear[0].indexOf('{C}') < 0 || V.wear[1].indexOf('{C}') < 0) bad.push(w + ' wear');
+    (V.soft || []).forEach(function (l, i) { if (!l[0] || !l[1] || len(l[1]) > 26 || l[0].length > 62) bad.push(w + ' soft ' + i); });
+    for (let h = 1; h <= 12; h++) ['t', 'g', 'm', 'h'].forEach(function (k) { const l = V.house[h][k]; if (!l || !l[0] || !l[1]) bad.push(w + h + k + ' missing'); else if (len(l[1]) > 26 || l[0].length > 62) bad.push(w + h + k + ' too long ' + len(l[1]) + '/' + l[0].length); else if (/['"{}]/.test(l[0] + l[1])) bad.push(w + h + k + ' has a straight quote'); }); });
+  eq(bad.join('; '), '', 'voice: every guardian whose lines are written has all of them: a greeting for each humour, the colour, and four lines for each of twelve houses, both languages, to fit');
+  let voiced = null, moonDay = null; const dayOf = {};
+  for (let d = 0; d < 120; d++) { const c = E.context(new Date(2026, 11, 9 + d, 12)), g = E.guardianOfDay(P1, c); if (!dayOf[g.who]) dayOf[g.who] = c; if (g.who === 'saturn' && !voiced) voiced = c; if (g.who === 'moon' && !moonDay) moonDay = c; }
+  ok(voiced && moonDay && Object.keys(dayOf).length === 10, 'voice: within four months every one of the ten takes a day');
+  eq(Object.keys(E.GUARD_VOICE).sort().join(' '), 'jupiter mars mercury moon neptune pluto saturn sun uranus venus', 'voice: all ten have their lines written');
+  ok(Object.keys(dayOf).every(function (w) { const B = E.beadTalk(P1, dayOf[w]); return B.guard.who === w && B.guard.voiced && B.guard.hello[1] === E.GUARD_VOICE[w].hello[B.guard.tone][1] && B.wear.say[1].indexOf(B.wear.zh) >= 0 && B.list.slice(1).every(function (x, i) { const k = x.rel === 'same' ? 'h' : x.tone; return x.zh[3] === E.GUARD_VOICE[w].house[i + 1][k][1] && x.en[3] === E.GUARD_VOICE[w].house[i + 1][k][0]; }); }), 'voice: on each one’s own day the greeting, the colour and the last line of every house are in that one’s voice');
+  (function () { const said = {}; let same = 0; Object.keys(E.GUARD_VOICE).forEach(function (w) { for (let h = 1; h <= 12; h++) ['t', 'g', 'm', 'h'].forEach(function (k) { const z = E.GUARD_VOICE[w].house[h][k][1]; if (said[z] && said[z] !== w) same++; said[z] = w; }); }); eq(same, 0, 'voice: no two of them say the same line'); })();
+  const A = E.beadTalk(P1, voiced), A0 = E.beadTalk(P1, voiced, { voice: false }), M = E.beadTalk(P1, moonDay);
+  ok(A.guard.who === 'saturn' && A.guard.voiced && A.guard.hello[1] === E.GUARD_VOICE.saturn.hello[A.guard.tone][1] && A.guard.post[1].indexOf('住在第') > 0, 'voice: on her day Saturn is named, greets in her humour, and says where she lives');
+  ok(A.list.slice(1).every(function (x, i) { const h = i + 1, k = x.rel === 'same' ? 'h' : x.tone; return x.zh[3] === E.GUARD_VOICE.saturn.house[h][k][1] && x.en[3] === E.GUARD_VOICE.saturn.house[h][k][0] && x.zh[0] === A0.list[h].zh[0] && x.zh[1] === A0.list[h].zh[1] && x.zh[2] === A0.list[h].zh[2]; }), 'voice: on her day the last line of every house is hers, and the plain lines before it are as they were');
+  ok(M.list.slice(1).every(function (x, i) { const h = i + 1, k = x.rel === 'same' ? 'h' : x.tone; return x.zh[3] === E.GUARD_VOICE.moon.house[h][k][1]; }) && M.list[M.home].zh[3] === E.BEAD_MOON[M.home][1], 'voice: on the Moon’s day every house closes in her voice, and where she is she says what she has always said');
+  ok(A0.guard && A0.guard.who === 'saturn' && !A0.guard.voiced && A0.guard.hello === null && A0.list.slice(1).some(function (x, i) { return x.zh[3] !== A.list[i + 1].zh[3]; }), 'voice: with the voice turned off the bead speaks as itself, and the one on duty is still named');
+  let lowDay = voiced; for (let d = 0; d < 400; d++) { const c = E.context(new Date(2026, 11, 9 + d, 12)); if (E.guardianOfDay(P1, c).who === 'saturn' && (function (k) { return k >= 2 && k <= 3; })(E.beadTalk(P1, c).list.slice(1).filter(function (x) { return x.tone === 't' && x.zh[1].indexOf('逆行') < 0; }).length)) { lowDay = c; break; } } // she has three ways of saying leave it: a day with two or three hard houses
+  const L = E.beadTalk(P1, lowDay, { mood: 'low' }), hardOnes = L.list.slice(1).filter(function (x) { return x.tone === 't' && x.zh[1].indexOf('逆行') < 0; });
+  ok(hardOnes.length >= 2 && hardOnes.every(function (x) { return E.GUARD_VOICE.saturn.soft.some(function (l) { return l[1] === x.zh[3]; }); }) && new Set(hardOnes.map(function (x) { return x.zh[3]; })).size === hardOnes.length, 'voice: on a low day Saturn does not check: where today is hard she only says to leave it, each time in other words');
+  const seen = {}; let agree = 0, days = 0;
+  for (let d = 0; d < 40; d++) { const now = new Date(2026, 11, 9 + d, 19), c = E.context(now), w = E.wearOfDay(P1, c), b = E.beadTalk(P1, c); seen[w.el] = 1; days++;
+    if (E.ELS.indexOf(w.el) < 0 || !w.zh || !w.en || w.rgb.length !== 3 || b.wear.el !== w.el || b.wear.say[1].indexOf(w.zh) < 0 || /\{C\}/.test(b.wear.say.join(''))) bad.push('wear day ' + d);
+    const card = E.drawCard({ y: 1995, m: 6, d: 15, gender: 'f', mood: 'calm', system: 'bazi', where: 'anywhere', restrictions: {} }, now), lw = E.words(card, 'zh').lucky; if (lw && lw.name === w.zh) agree++; }
+  eq(bad.join('; '), '', 'wear: every day has its colour, one of the five, and the one on duty says it'); ok(Object.keys(seen).length >= 3, 'wear: the colour changes from day to day: for one day master it is one of three (' + Object.keys(seen).join(' ') + ')');
+  eq(agree, days, 'wear: the colour to wear is the same lucky colour the drink is chosen by');
+}
+
+// ---- [tests:sky] ----
+
+
+// ---- [tests:bazi] ----
+
+
+// ---- [tests:drink] ----
+
+
+// ---- [tests:plate] ----
+
 
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);
