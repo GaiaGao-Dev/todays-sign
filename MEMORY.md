@@ -37,10 +37,10 @@
 |---|---|
 | `src/engine.js` | 守护者与值班 `guardianOfDay`；萤火珠读宫 `beadTalk`；按行运读十二宫 `transitsOf`（表 `TR_HARD` `TR_KIND` `BEAD_DO`）；十位的台词 `GUARD_VOICE`；入场的幸运三样 `todayLuck`（`LUCK_DIR` `LUCK_NUM`）；穿什么 `wearOfDay`；双人牌 `pairOfDay` `pairWords`（`PAIR_TOPIC` 等）。新函数都在各自的 `[stream:…]` 标记下，见 `STREAMS.md` |
 | `src/guardian.js` | 十位守护者立绘、门、物件的加载；`gild()` 给立绘贴金箔（`GILD = 2`） |
-| `src/scene.js` | 萤火珠；门和门里的人 `niche` `soloLive` `pairLive`；物件 `propLive`（切图表 `FXC.props`）；软变形的"活人" `liveFigure`（`TEMPER` `REACT`）；入场 `duty` `moonFace`；骨骼版 `rigged` |
-| `src/rig.js` `src/rigdata.js` | 金星的拆层骨骼和按帧动作。**这条路已被她否掉**，小样里暂时还在用，视频接上后删 |
+| `src/scene.js` | 萤火珠；门和门里的人 `niche` `soloLive` `pairLive`；物件 `propLive`（切图表 `FXC.props`）；没有片子的守护者用的软变形 `liveFigure`（`TEMPER` `REACT`）；有片子的用 `clipped`；入场 `duty` `moonFace` |
+| `src/clips.js` | 播守护者的视频片段（现在只有金星）。原来的骨骼版 `rig.js` 已删 |
 | `src/page.js` `src/page.html` | 双人牌的资料（`S.pair`）；入场状态 `dutyState`；`TRY_GUARD = 'venus'`（**临时**，让金星天天当班，方便看动画，之后改回 `null`） |
-| `docs/guardian/` `docs/fx/` `docs/mood/` | 十位立绘（768×1152，去底）、门、物件、各心情的手绘特效和窗 |
+| `docs/guardian/` `docs/fx/` `docs/mood/` `docs/clips/` | 十位立绘（768×1152，去底）、门、物件、各心情的手绘特效和窗、金星的片子 |
 | `test/engine.test.js` | 现在 712 条，全过 |
 | `art/` | 立绘和特效的母版（见第 10 节） |
 | `lab8/` | 出图、抠图、台词、视频的脚本（见第 10 节） |
@@ -89,13 +89,14 @@
 
 ## 6. 进行中和下一步（按先后）
 
-**(1) 把视频放进门里。** 金星 14 条 3 秒的片子已经做完（出场 `enter`、待机 `idle`、12 宫 `h01`–`h12`，在 `art/clips/venus/`，黑底，776×1164，24 帧/秒）。都能用；较弱的两条是 `h06`（线搭在了胸前）和 `h07`（戒指冲着镜头变得很大），要不要重跑等她说。接进应用还没开始，设想是：
-- 每一帧从画面边缘往里灌，把连着边的黑底抠掉（她身体里面的黑不能抠），得到遮罩；
-- 颜色和遮罩左右并排压成一个普通的 H.264 文件（这样 Safari 也能放），页面里用 WebGL 把两半合起来，画到现在 `rigged()` 画她的位置；
-- 待机那条首尾同帧，循环放；转到某一宫时切到那一宫的片子，放完回待机；切换处按本应用的动法用一两帧的光盖住；
-- 片子里物件摆在画面坐标 (918, 590)（1024×1536 里，她光环右侧的黑底上），应用里物件飘进来要停在同一处，再交给片子；
-- 接好之后删掉 `rig.js`、`rigdata.js`、`rigged()`，把 `TRY_GUARD` 改回 `null`。
-- 其余九位等她看过金星这一套再说。
+**(1) 视频已经放进门里（12-09 夜）。** 金星 14 条 3 秒的片子（出场 `enter`、待机 `idle`、12 宫 `h01`–`h12`）母片在 `art/clips/venus/`；`lab8/video/pack.py` 把每条压成页面用的样子放在 `docs/clips/venus/`（左半边是颜色，右半边是遮罩，黑底已抠掉，脚下渐隐）。
+- `src/clips.js` 负责播：整条取回来再播；只用两个 `<video>`（待机一个、动作一个）；用 WebGL 把两半合成一张，场景里 `clipped()` 把它画在门口。
+- 时间线是纯函数（`TSClips.plan`）：那一宫的物件先飞到她身边（画面坐标 (918, 590)，跟片子里的位置一致），到了就切到那一宫的片子，放完停在最后一帧约 2.4 秒，再回待机；每次换片用一下闪光盖住。第 1 宫不飞物件，她用自己的镜子。
+- `enter` 那条还没用上（门一开就已经在读某一宫了）。
+- 较弱的两条：`h06`（线搭在了胸前）、`h07`（戒指冲着镜头变得很大），要不要重跑等她说。
+- 页面从 `file://` 打开时不取片子，退回静态立绘；截图脚本要先设 `window.__TS_FILES = true`（`lab8/bead/clipshot.py` 已经这么做）。
+- 真手机上还没试过：自动播放、两路视频、WebGL 贴视频，这几样在 iOS 上最容易出毛病，出了问题先看这里。
+- 其余九位等她看过金星这一套再说；小样里 `TRY_GUARD = 'venus'` 仍是临时的。
 
 **(2) 精力 + 60/40 算法。** 设计发给她了，她没有逐条回；代码还没写。
 - 界面：主推"按住心情灌精力"——按住，精力条往上灌，松手即所剩；只点一下的，条子空着等按；松手后可上下拖着改。条子长相跟心情走（平静＝珍珠，很好＝金箔，想庆祝＝香槟气泡，躁＝火苗，累＝暮色里的灯油，低落＝雨滴）。备选是蜡烛、七盏灯。
@@ -133,12 +134,14 @@ python3 lab8/video/fal14.py fetch       # 把做完的下到 lab8/video/v14/
 - `TRY_GUARD = 'venus'`（`page.js`）是临时的。
 - `page.js` 里很多语句挤在一行：往里插注释只能用 `/* … */`，用 `//` 会把这一行后面的语句吃掉。
 - `page.js` 里文字表叫 `T`，所以立绘的加载器在那里要写 `window.TSGuardian`。
-- 页面从 `file://` 打开时，WebGL 拿不到图片（跨源），`rig.js` 会悄悄退回软变形；用无头浏览器截图要加 `--allow-file-access-from-files`，WebGL 还要 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`。
+- 用无头浏览器截图要加 `--allow-file-access-from-files`，WebGL 还要 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`。
 - `lab8/bead/` 里的截图脚本把 Chrome 写死在 `/usr/bin/google-chrome`，换机器要改；它们按自己的位置找 `docs/index.html`。少数老脚本和 `lab8/rig/` 里还有云端机器的绝对路径。
 - `CLAUDE.md` 里说的 `test/browser.py` 在这个分支没有，用 `python3 test/smoke.py open mood-calm bazi`。
 - 她看的"小样"是 claude.ai 上的一个私有页面，内容就是 `docs/` 这一套，不在仓库里；仓库的 `docs/` 要到她点头才会上线。
 
 ## 9. 等她定的
+
+0. **牌和心情的摆法**（12-09 夜她发了一张参考图：牌沿一个大圆弧排开、斜着、没翻的扣着）。我做了个试样问她是不是这个意思——牌小一圈沿大弧排开，心情那几扇窗也沿同一条弧排——还是指先后顺序。她没回之前别动 `slot()` 和 `moodLayout()`。
 
 1. 守护者人设对照表（半兽 + 吃喝玩乐）：狮·面包 / 鹿·汤圆 / 狐·咖啡 / 猫·甜品 / 狼·烧烤 / 熊·大餐 / 山羊·陈年货 / 蝙蝠·调酒 / 海獭·生蚝 / 渡鸦·石榴。哪只要换、月亮要不要改成鹿，她没回。平涂风的两张试稿在 `art/trials/`（羊头土星、熊木星），她也没评价。注意猫头那张她否的是画风。
 2. 精力的填法用哪一种（她不回就按"按住心情灌"）。
@@ -158,5 +161,5 @@ python3 lab8/video/fal14.py fetch       # 把做完的下到 lab8/video/v14/
 | `lab8/bead/` | 看效果用的截图、抽帧、拍片脚本（每个文件头有用法） |
 | `lab8/video/` | 视频流水线（第 7 节） |
 | `lab8/voices/` | 十位台词的原稿、写作要求 `BRIEF.md`、检查和合并脚本 |
-| `lab8/rig/` | 拆层骨骼那条路的脚本（已否，留作记录） |
+| `lab8/rig/` | 拆层骨骼那条路的脚本（已否，留作记录；代码已从页面里删掉） |
 | claude.ai 的 Project「运势卡产品规则」 | 更全的产品文档（全部要求、清单、守护者方案、12 月 9 日的决定和新方向），不在仓库里 |
