@@ -75,7 +75,7 @@
     D.b = b ? [+b[1], +b[2], +b[3]] : null;
     D.person = D.b ? E.person(D.b[0], D.b[1], D.b[2]) : null;
     D.open = !!(D.person && S.opened && S.opened.key === c.key && S.opened.half === D.half && E.MOODS[S.opened.mood]);
-    D.card = D.open ? E.drawCard({ y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: S.opened.mood, system: 'mix', where: 'anywhere', part: S.opened.part, restrictions: S.R }, n) : null;
+    D.card = D.open ? E.drawCard({ y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: S.opened.mood, energy: S.opened.energy === undefined ? null : S.opened.energy, natal: E.planets(birthJd()), system: 'mix', where: 'anywhere', part: S.opened.part, restrictions: S.R }, n) : null;
     D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
     D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: E.planets(birthJd()), guard: TRY_GUARD }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
     D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, E.planets(birthJd())), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
@@ -112,7 +112,7 @@
       D.alc = !!(D.card.picks.drink && D.card.picks.drink.has.indexOf('alcohol') >= 0);
       wz.rows.forEach(function (r, i) {
         var e2 = we.rows[i], stay = r.item.kind === 'stay', tag = r.item.color && r.item.color[0] || 'yellow', at = SLOTS.indexOf(r.key);
-        D.rows[r.key] = { key: r.key, item: r.item, lz: stay ? '今晚歇着' : r.label, le: stay ? 'STAY IN' : e2.label.toUpperCase(), tz: r.title, te: e2.title, nz: r.note || '', ne: e2.note || '', rz: wz.reasons[r.key] || '', re: we.reasons[r.key] || '' };
+        D.rows[r.key] = { key: r.key, item: r.item, lz: stay ? (/今天/.test(r.label) ? '今天歇着' : '今晚歇着') : r.label, le: stay ? 'STAY IN' : e2.label.toUpperCase(), tz: r.title, te: e2.title, nz: r.note || '', ne: e2.note || '', rz: wz.reasons[r.key] || '', re: we.reasons[r.key] || '' };
         if (at >= 0) D.picks[at] = { item: r.item, ramp: TAG_RAMP[tag] || 'gold', fx: TAG_FX[tag] === undefined ? 2 : TAG_FX[tag] };
       });
       D.lucky = { zh: wz.lucky.name, en: we.lucky.name };
@@ -204,10 +204,16 @@
   function skyTime() { var n = now(); if (V.hour === null) return n; return new Date(new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() + E.mod(V.hour, 24) * 3600000); }
   function moodState() {
     var m = V.mood; if (!m) return null;
-    return { pos: m.pos, a: m.a, go: !!m.go, list: MOOD_ORDER.map(function (k) { return { key: k, zh: Z() ? E.MOODS[k].zh : '', en: N() ? E.MOODS[k].en : '' }; }),
+    var st = { pos: m.pos, a: m.a, go: !!m.go, list: MOOD_ORDER.map(function (k) { return { key: k, zh: Z() ? E.MOODS[k].zh : '', en: N() ? E.MOODS[k].en : '' }; }),
       titleZ: Z() ? '今天心情怎么样' : '', titleE: N() ? 'How are you today?' : '', ok: both('就这个', 'THIS ONE'), hint: both('左右滑动', 'SWIPE') };
+    if (m.step === 'energy') { // the second question: how much is left in her today
+      var lv = m.e < 0.15 ? 0 : m.e < 0.4 ? 1 : m.e < 0.6 ? 2 : m.e < 0.85 ? 3 : 4, W = ENERGY_WORDS[lv];
+      st.step = 'energy'; st.e = m.e; st.moodKey = m.moodKey; st.st0 = m.st0; st.touched = !!m.touched; st.titleZ = Z() ? '你还剩多少精力' : ''; st.titleE = N() ? 'How much is left in you?' : '';
+      st.wordZ = Z() ? W[0] : ''; st.wordE = N() ? W[1] : ''; st.lowZ = Z() ? '快见底' : ''; st.lowE = N() ? 'low' : ''; st.highZ = Z() ? '很充足' : ''; st.highE = N() ? 'full' : ''; st.hint = both('拖动那颗星', 'DRAG THE STAR');
+    }
+    return st;
   }
-  var SHORT = [['去', 'GO'], ['吃', 'EAT'], ['喝', 'DRINK']];
+  var SHORT = [['去', 'GO'], ['吃', 'EAT'], ['喝', 'DRINK']], ENERGY_WORDS = [['见底了', 'Running on empty'], ['不多了', 'Not much'], ['还剩一半', 'About half'], ['还不少', 'A good deal'], ['很充足', 'Plenty']];
   function dutyState() { // what is shown as the day begins: the Moon as she is today, and the day's lucky colour, quarter and number
     var t = E.todayLuck(D.person, D.ctx), z = Z(), pc = Math.round(t.phase.lit * 100), nm = t.phase.en.replace(/^[a-z]/, function (c) { return c.toUpperCase(); });
     return { t0: V.duty.t0, skip: V.duty.skip, moon: { elong: t.phase.elong, lit: t.phase.lit }, rgb: [226, 232, 250], tag: both('今日月相', 'THE MOON TODAY'), name: both(t.phase.zh, nm), post: z ? '亮面 ' + pc + '%' : pc + '% lit',
@@ -295,13 +301,17 @@
   function closeMood() { if (V.mood) V.mood.aTo = 0; }
   // The mood is given. The button answers at once; the cards are made in the pause after it (their ground, their faces,
   // where their gold lies), and only then does anything move, so that nothing stalls half way through.
-  function confirmMood(mood) {
+  function toEnergy(mood) { // the mood is given: the button lights, and the second question takes the place of the first
     var m = V.mood; if (!m || m.go) return; m.go = mood;
-    requestAnimationFrame(function () { setTimeout(function () { openToday(mood); }, 0); }); // one frame, so the lit button is seen first
+    setTimeout(function () { if (V.mood !== m) return; m.go = null; m.step = 'energy'; m.moodKey = mood; m.e = 0.5; m.touched = false; m.st0 = clock; }, reduced ? 0 : 190);
   }
-  function openToday(mood) {
+  function confirmMood(mood, energy) {
+    var m = V.mood; if (!m || m.go) return; m.go = mood;
+    requestAnimationFrame(function () { setTimeout(function () { openToday(mood, energy); }, 0); }); // one frame, so the lit button is seen first
+  }
+  function openToday(mood, energy) {
     compute(); // the day may have turned while the question was up
-    S.opened = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }; save(); compute(); V.bead.pending = mood;
+    S.opened = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }; if (energy !== undefined && energy !== null) S.opened.energy = Math.round(clamp(energy, 0, 1) * 100) / 100; save(); compute(); V.bead.pending = mood;
     V.why = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
     goTo(Math.max(1, here())); V.bake = []; var keep = V.kinds[0]; dealKinds(); if (V.kinds.indexOf(keep) < 0) V.kinds[0] = keep; else { V.kinds[V.kinds.indexOf(keep)] = V.kinds[0]; V.kinds[0] = keep; } // the three to come are dealt new ways; the chart keeps the one it came by
     if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
@@ -320,7 +330,8 @@
     if (V.flash && !V.flash.skip && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { skipCeremony(); e.preventDefault(); return; }
     var m = V.mood, dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (m && m.aTo === 1) {
-      if (dir) { m.to = clamp(Math.round(m.to) + dir, 0, MOOD_ORDER.length - 1); e.preventDefault(); } else if (e.key === 'Enter') { confirmMood(MOOD_ORDER[Math.round(m.to)]); e.preventDefault(); } else if (e.key === 'Escape') closeMood();
+      if (m.step === 'energy') { if (dir) { m.e = clamp(Math.round((m.e + dir * 0.05) * 20) / 20, 0, 1); m.touched = true; e.preventDefault(); } else if (e.key === 'Enter') { confirmMood(m.moodKey, m.e); e.preventDefault(); } else if (e.key === 'Escape') { m.step = null; m.go = null; } return; }
+      if (dir) { m.to = clamp(Math.round(m.to) + dir, 0, MOOD_ORDER.length - 1); e.preventDefault(); } else if (e.key === 'Enter') { toEnergy(MOOD_ORDER[Math.round(m.to)]); e.preventDefault(); } else if (e.key === 'Escape') closeMood();
       return;
     }
     if (V.peekTo === 1) { if (dir) { V.hour += dir * 0.5; e.preventDefault(); } else if (e.key === 'Escape') closeSky(); return; }
@@ -418,7 +429,7 @@
     if (!L) return;
     if (V.duty) { if (V.duty.skip === null && clock - V.duty.t0 > 0.6) V.duty.skip = clock; return; } // a touch lets the one on duty go, and does nothing else
     var p = pos(e), z = hitAt(p), kind = V.mood ? 'mood' : z.zone === 'grab' ? 'peek' : V.peekTo === 1 ? 'scrub' : z.zone === 'bead' && z.win === 0 ? 'bead' : 'row';
-    drag = { x: p.x, y: p.y, z: z, moved: false, dx: 0, dy: 0, kind: kind, peek0: V.peek, hour0: V.hour, pos0: V.pos, mpos0: V.mood ? V.mood.pos : 0, t: performance.now() };
+    drag = { x: p.x, y: p.y, z: z, moved: false, dx: 0, dy: 0, kind: kind, peek0: V.peek, hour0: V.hour, pos0: V.pos, mpos0: V.mood ? V.mood.pos : 0, t: performance.now() }; if (V.mood && V.mood.step === 'energy' && z.zone === 'bar' && !V.mood.go) { V.mood.e = z.e; V.mood.touched = true; }
     V.press = kind === 'row' && z.win === 0 && D.bz && z.px !== undefined ? { t: clock, x: z.px, y: z.py } : null; // a finger resting on the chart may be about to lift the leaf
     if (kind === 'bead') beadGrab();
     if (!V.mood && V.peekTo !== 1) leanTo(p);
@@ -432,7 +443,7 @@
     drag.dx = p.x - drag.x; drag.dy = p.y - drag.y;
     if (!drag.moved && drag.dx * drag.dx + drag.dy * drag.dy > 64) drag.moved = true;
     if (!drag.moved) return;
-    if (drag.kind === 'mood') { if (V.mood && L.mood) V.mood.pos = clamp(drag.mpos0 - drag.dx / L.mood.gap, -0.35, MOOD_ORDER.length - 0.65); }
+    if (drag.kind === 'mood') { if (V.mood && L.mood) { if (V.mood.step === 'energy') { if (drag.z.zone === 'bar' && !V.mood.go) { V.mood.e = clamp((p.x - L.mood.bar.x) / L.mood.bar.w, 0, 1); V.mood.touched = true; } } else V.mood.pos = clamp(drag.mpos0 - drag.dx / L.mood.gap, -0.35, MOOD_ORDER.length - 0.65); } }
     else if (drag.kind === 'peek') { if (V.hour === null) V.hour = hourNow(); V.homing = false; V.peek = clamp(drag.peek0 - drag.dy / (150 * L.u), 0, 1); }
     else if (drag.kind === 'scrub') { if (Math.abs(drag.dx) >= Math.abs(drag.dy) * 0.7) V.hour = drag.hour0 + drag.dx / L.winW * 12; }
     else if (drag.kind === 'bead') beadMove(p);
@@ -447,6 +458,7 @@
     if (d.kind === 'mood') {
       var m = V.mood; if (!m) return;
       if (!d.moved) { tap(d.z); return; }
+      if (m.step === 'energy') return;
       m.to = clamp(Math.round(m.pos + (quick && Math.abs(d.dx) > 30 ? (d.dx < 0 ? 0.4 : -0.4) : 0)), 0, MOOD_ORDER.length - 1); return;
     }
     if (d.kind === 'peek') { if (!d.moved) { if (V.peekTo === 1) closeSky(); else openSky(); } else if (V.peek > 0.35) openSky(); else closeSky(); return; }
@@ -465,8 +477,9 @@
     if (V.flash) { if (!V.flash.skip) skipCeremony(); return; }
     if (m) {
       if (m.go) return;
-      if (z.zone === 'ok') confirmMood(MOOD_ORDER[clamp(Math.round(m.pos), 0, MOOD_ORDER.length - 1)]);
-      else if (z.zone === 'cap') { if (z.index === Math.round(m.to)) confirmMood(MOOD_ORDER[z.index]); else m.to = z.index; }
+      if (m.step === 'energy') { if (z.zone === 'ok') confirmMood(m.moodKey, m.e); else if (z.zone === 'bar') { m.e = z.e; m.touched = true; } return; }
+      if (z.zone === 'ok') toEnergy(MOOD_ORDER[clamp(Math.round(m.pos), 0, MOOD_ORDER.length - 1)]);
+      else if (z.zone === 'cap') { if (z.index === Math.round(m.to)) toEnergy(MOOD_ORDER[z.index]); else m.to = z.index; }
       else if (z.zone === 'out') closeMood();
       return;
     }
