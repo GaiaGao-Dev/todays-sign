@@ -443,5 +443,52 @@ show('table, evening', E.drawTable(table, evening));
 // ---- [tests:plate] ----
 
 
+// ---- [tests:energy] ----
+(function () {
+  const base = { y: 1995, m: 6, d: 15, gender: 'f', system: 'bazi' }, moods = ['great', 'calm', 'tired', 'low', 'restless', 'celebrating'], hours = [9, 13, 16, 20, 23];
+  const card = (o, d, h) => E.drawCard(Object.assign({}, base, o), new Date(2026, 11, 10 + d, h));
+  // the weights: 60 for what the person says, 40 for the chart; energy weighs more as it runs out
+  eq(E.ENERGY_W.user + E.ENERGY_W.sky + E.ENERGY_W.natal, 100, 'energy: the score is out of 100');
+  eq(E.ENERGY_W.user, 60, 'energy: what the person says is 60'); eq(E.ENERGY_W.sky, 25, 'energy: today’s sky is 25'); eq(E.ENERGY_W.natal, 15, 'energy: the natal chart is 15');
+  ok(Math.abs(E.energyShare(1) - 0.5) < 1e-9 && Math.abs(E.energyShare(0.4) - 0.5) < 1e-9 && Math.abs(E.energyShare(0) - 0.9) < 1e-9 && E.energyShare(0.2) > 0.5 && E.energyShare(0.2) < 0.9, 'energy: at 0.4 and above mood and energy split the 60 evenly; at nothing energy has 54 of it');
+  // every outing, dish and drink has an effort from 1 to 5
+  const bad = []; const all = [];
+  for (let d = 0; d < 1; d++) hours.forEach(function (h) { moods.forEach(function (m) { const c = card({ mood: m, energy: 0.5 }, d, h); ['go', 'eat', 'drink'].forEach(function (k) { if (c.picks[k]) all.push(c.picks[k]); }); }); });
+  Object.keys(E.EFFORT_DO).forEach(function (id) { const v = E.EFFORT_DO[id]; if (!(v >= 1 && v <= 5)) bad.push(id); });
+  all.concat(E.STAY_DAY).forEach(function (it) { const v = E.effortOf(it); if (!(v >= 1 && v <= 5) || v !== Math.round(v)) bad.push(it.id); });
+  eq(bad.join(','), '', 'energy: every outing, dish and drink takes an effort of 1 to 5');
+  eq(E.effortOf({ id: 'a-hike', kind: 'do', styles: [] }), 5, 'energy: a hike takes the most'); eq(E.effortOf({ id: 'a-bookstore', kind: 'do', styles: [] }), 1, 'energy: a bookstore takes the least');
+  // the overrides, over sixty days, every hour, every mood
+  let home = true, near = true, stable = true, vetoed = true, worded = true, sumLo = 0, sumHi = 0, n = 0;
+  for (let d = 0; d < 60; d++) hours.forEach(function (h) { moods.forEach(function (m) {
+    const lo = card({ mood: m, energy: 0.1 }, d, h), mid = card({ mood: m, energy: 0.35 }, d, h), hi = card({ mood: m, energy: 1 }, d, h);
+    if (!lo.picks.go || lo.picks.go.kind !== 'stay' || lo.energy.over !== 'home') home = false;
+    if (!mid.picks.go || E.effortOf(mid.picks.go) > 2 || mid.energy.over !== 'near') near = false;
+    if (JSON.stringify(card({ mood: m, energy: 0.35 }, d, h).picks) !== JSON.stringify(mid.picks) || JSON.stringify(card({ mood: m, energy: 0.351 }, d, h).picks) !== JSON.stringify(mid.picks)) stable = false;
+    [lo, mid, hi].forEach(function (c) {
+      const part = c.ctx.part, night = part === 'dinner' || part === 'late';
+      ['eat', 'drink'].forEach(function (k) { const it = c.picks[k]; if (it && it.has.indexOf('alcohol') >= 0 && (!night || m === 'low')) vetoed = false; });
+      ['zh', 'en'].forEach(function (lang) { const w = E.words(c, lang).energy; const flat = [w.level, w.override, w.bar, w.go, w.eat, w.drink].join('|'); if (/undefined|NaN|null/.test(flat) || !w.go || !w.eat || !w.drink || !w.level || !w.bar) worded = false; });
+    });
+    sumLo += E.effortOf(mid.picks.go); sumHi += E.effortOf(hi.picks.go); n++;
+  }); });
+  ok(home, 'energy: at 0.15 or less the outing is always staying in, by day too');
+  ok(near, 'energy: at 0.4 or less the outing always takes an effort of 2 or less');
+  ok(stable, 'energy: the same person, day, hour, mood and energy give the same card, and a hair’s move of the finger does not change it');
+  ok(vetoed, 'energy: the vetoes stand outside the score: no alcohol by day, none on a low day');
+  ok(worded, 'energy: every pick says why, in both languages');
+  ok(sumHi / n > sumLo / n + 0.5, 'energy: with more energy left the outings take more (' + (sumLo / n).toFixed(2) + ' against ' + (sumHi / n).toFixed(2) + ')');
+  // under 21, not known, said no: no alcohol, whatever the energy
+  const young = E.drawCard({ y: 2008, m: 6, d: 15, gender: 'f', system: 'bazi', mood: 'celebrating', energy: 1 }, new Date(2026, 11, 12, 21));
+  ok(young.noAlcohol === 'age' && !['eat', 'drink'].some(function (k) { return young.picks[k] && young.picks[k].has.indexOf('alcohol') >= 0; }), 'energy: under 21 gets no alcohol at full energy');
+  eq(E.alcoholRule([undefined], {}, 'great', 'dinner'), 'age', 'energy: an age not known counts as under 21');
+  const dry = card({ mood: 'great', energy: 1, restrictions: { alcohol: true } }, 3, 21);
+  ok(!dry.picks.drink || dry.picks.drink.has.indexOf('alcohol') < 0, 'energy: someone who does not drink gets no alcohol at full energy');
+  // without an energy, the card is what it always was
+  const old = card({ mood: 'calm' }, 0, 20);
+  ok(!old.energy && old.seed.indexOf('|e') < 0, 'energy: a card drawn without an energy is scored the old way');
+  ok(E.ENERGY_BAR.calm.look === 'pearl' && E.ENERGY_BAR.great.look === 'leaf' && E.ENERGY_BAR.celebrating.look === 'bubbles' && E.ENERGY_BAR.restless.look === 'flame' && E.ENERGY_BAR.tired.look === 'oil' && E.ENERGY_BAR.low.look === 'rain', 'energy: the bar wears the mood');
+})();
+
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

@@ -834,7 +834,7 @@ select option { color: #111; }
   // Alcohol only in the evening or late, for adults 21+, never when the mood is low.
   function alcoholRule(ages, R, mood, part) {
     if (part !== 'dinner' && part !== 'late') return 'time';
-    for (var i = 0; i < ages.length; i++) if (ages[i] < 21) return 'age';
+    for (var i = 0; i < ages.length; i++) if (!(ages[i] >= 21)) return 'age'; // an age not known counts as under 21
     if (R && R.alcohol) return 'choice';
     if (mood === 'low') return 'mood';
     return null; // allowed
@@ -917,7 +917,12 @@ select option { color: #111; }
         return true;
       });
     }
-    var picks = pickThree(pool, ctx.part, at, MOODS[mood].styles, seed, { doPool: doPool, stayBoost: stayBoost, share: mood === 'celebrating' ? 0.5 : -1.5, cocktailW: { great: 5, celebrating: 5, restless: 5, calm: 3, tired: 1.5, low: 0 }[mood] });
+    var cocktailW = { great: 5, celebrating: 5, restless: 5, calm: 3, tired: 1.5, low: 0 }[mood], energy = energyLevel(input.energy);
+    if (energy !== null) { // energy given: the 60 / 40 score (stream:energy); without it the card is what it always was
+      var ec = energyCard({ p: p, ctx: ctx, at: at, mood: mood, energy: energy, pool: pool, doPool: doPool, seed: seed + '|e' + energy, cocktailW: cocktailW });
+      return { kind: 'solo', system: at.system, ctx: ctx, person: p, attrs: at, mood: mood, age: a, gender: input.gender || '', noAlcohol: noAlc, venue: venue, picks: ec.picks, seed: seed + '|e' + energy, energy: ec.energy };
+    }
+    var picks = pickThree(pool, ctx.part, at, MOODS[mood].styles, seed, { doPool: doPool, stayBoost: stayBoost, share: mood === 'celebrating' ? 0.5 : -1.5, cocktailW: cocktailW });
     return { kind: 'solo', system: at.system, ctx: ctx, person: p, attrs: at, mood: mood, age: a, gender: input.gender || '', noAlcohol: noAlc, venue: venue, picks: picks, seed: seed };
   }
 
@@ -1000,7 +1005,7 @@ select option { color: #111; }
     var eatL = { morning: ['Eat', '早上吃'], lunch: ['Eat', '中午吃'], afternoon: ['Snack', '下午吃'], dinner: ['Eat', '晚上吃'], late: ['Late bite', '夜宵'] }[part];
     var drL = table ? ['This round', '这一轮喝'] : ['Drink', '喝'];
     function row(key, label, it) { if (it) rows.push({ key: key, label: label, title: zh ? it.zh : it.en, note: zh ? it.nZh : it.nEn, item: it }); }
-    if (pk.go) row('go', pk.go.kind === 'stay' ? (zh ? '今晚' : 'Tonight') : goL, pk.go);
+    if (pk.go) row('go', pk.go.kind === 'stay' ? (night ? (zh ? '今晚' : 'Tonight') : (zh ? '今天' : 'Today')) : goL, pk.go);
     if (part === 'late') { row('drink', zh ? drL[1] : drL[0], pk.drink); row('eat', zh ? eatL[1] : eatL[0], pk.eat); }
     else { row('eat', zh ? eatL[1] : eatL[0], pk.eat); row('drink', zh ? drL[1] : drL[0], pk.drink); }
     return rows;
@@ -1084,6 +1089,7 @@ select option { color: #111; }
     out.allergy = zh ? '过敏请和店员确认' : 'Allergies? Check with staff.';
     out.noAlcohol = card.noAlcohol === 'age' ? (zh ? '未满 21 岁，不出酒' : 'Under 21: no alcohol on this card') : card.noAlcohol === 'mood' ? (zh ? '心情低落的日子不出酒' : 'Low days get no alcohol') : '';
     out.date = dateWords(ctx, zh);
+    if (card.energy) out.energy = energyWords(card, zh);
     return out;
   }
   function composition(card, zh) { // "two Waters, one Fire and one Wood"
@@ -1763,6 +1769,150 @@ select option { color: #111; }
     return { rel: fill(PAIR_REL[pr.rel]), topic: fill(pr.rel === 'apart' ? PAIR_APART[pr.pick] : PAIR_TOPIC[pr.house][pr.rel]), lead: fill(PAIR_LEAD[pr.lead]), sayA: va ? va.house[7][k] : null, sayB: vb ? vb.house[7][k] : null };
   }
 
+  // ---- [stream:energy] ----
+  // What is left in you today. The person gives a mood and, by holding it, how much energy is left (0 empty .. 1 full).
+  // Every candidate is scored out of 100: what the person said 60 (mood + energy), the chart 40 (today's sky 25 + the natal chart 15).
+  // Energy weighs more the lower it is: at 0.4 or above the 60 splits 30 / 30; at nothing, energy has 54 of it.
+  // Below the scoring, two overrides: at 0.15 or less the outing is staying in; at 0.4 or less only outings that take little (effort 2 or less).
+  // The vetoes (diet, alcohol by hour, age, choice and low mood) stay outside the score: what they forbid is never scored at all.
+  var EFFORT_DO = { // 1 sit still .. 5 wears you out; distance counts: far is effortful
+    'a-amusement': 5, 'a-hike': 5, 'a-climb': 5, 'a-run': 5, 'a-dance': 5,
+    'a-karaoke': 4, 'a-swim': 4, 'a-dinner-party': 4, 'a-live-show': 4,
+    'a-flea': 3, 'a-water-walk': 3, 'a-picnic': 3, 'a-arcade': 3, 'a-thrift': 3, 'a-ferry': 3, 'a-night-market': 3, 'a-bowling': 3, 'a-speakeasy': 3,
+    'a-flower-market': 2, 'a-museum': 2, 'a-pottery': 2, 'a-botanical': 2, 'a-aquarium': 2, 'a-farmers-market': 2, 'a-gallery': 2, 'a-bake': 2, 'a-cocktail-bar': 2,
+    'a-jazz': 2, 'a-comedy': 2, 'a-rooftop': 2, 'a-wine-bar': 2, 'a-bridge-walk': 2, 'a-night-garden': 2,
+    'a-bookstore': 1, 'a-matinee': 1, 'a-blowout': 1, 'a-manicure': 1, 'a-sunbath': 1, 'a-spa': 1, 'a-late-movie': 1, 'a-bathhouse': 1, 'a-massage': 1, 'a-facial': 1, 'a-plant-shop': 1
+  };
+  var EFFORT_EAT = { 'g-omakase': 3 }; // where the manner says too little
+  function effortOf(it) {
+    if (it.kind === 'stay') return 1;
+    if (it.kind === 'do') return EFFORT_DO[it.id] || 3;
+    if (EFFORT_EAT[it.id]) return EFFORT_EAT[it.id];
+    var e = 2, s = it.styles; // what you eat and drink: from its manner
+    if (s.indexOf('bold') >= 0) e++; if (s.indexOf('adventurous') >= 0) e++; if (s.indexOf('share') >= 0) e++;
+    if (s.indexOf('comforting') >= 0) e--; if (s.indexOf('quiet') >= 0) e--;
+    if (s.indexOf('signature') >= 0) e++; // somebody's signature dish is in their restaurant, not in your kitchen
+    if (it.cat === 'cocktail') e++; // a drink means going out for it
+    return Math.max(1, Math.min(5, e));
+  }
+  // Staying in, by day (the evening ones are in DO); offered only when the energy has run out.
+  var STAY_DAY = [
+    ['s-day-wood', ['Stay in', 'Open the windows, water the plants.'], ['宜歇逼', '开窗通通风，给植物浇个水。'], 'wood', 'earth', 'green'],
+    ['s-day-fire', ['Stay in', 'Sit where the sun comes in.'], ['宜歇逼', '找个晒得到太阳的地方坐着。'], 'fire', 'fire', 'red'],
+    ['s-day-earth', ['Stay in', 'Something warm to eat, then a nap.'], ['宜歇逼', '吃点热的，吃完睡一觉。'], 'earth', 'earth', 'yellow'],
+    ['s-day-metal', ['Stay in', 'Tidy one drawer. Only one.'], ['宜歇逼', '收拾一个抽屉，就一个。'], 'metal', 'air', 'white'],
+    ['s-day-water', ['Stay in', 'A hot shower, then back under the covers.'], ['宜歇逼', '冲个热水澡，再钻回被窝。'], 'water', 'water', 'dark']
+  ].map(function (r) { var o = S_(r[0], r[1], r[2], r[3], r[4], r[5]); o.parts = [M, L, A]; return o; });
+  var ENERGY_W = { user: 60, sky: 25, natal: 15 };
+  var ENERGY_FLOOR = 0.15, ENERGY_LOW = 0.4;
+  // The bar the energy is poured into wears the mood.
+  var ENERGY_BAR = {
+    calm: { look: 'pearl', en: 'a string of pearls', zh: '一串珍珠' }, great: { look: 'leaf', en: 'gold leaf', zh: '金箔' },
+    celebrating: { look: 'bubbles', en: 'champagne bubbles', zh: '香槟气泡' }, restless: { look: 'flame', en: 'a flame', zh: '火苗' },
+    tired: { look: 'oil', en: 'lamp oil at dusk', zh: '暮色里的灯油' }, low: { look: 'rain', en: 'raindrops', zh: '雨滴' }
+  };
+  var ENERGY_MOOD_SAY = {
+    calm: ['Quiet and clean, like you are today.', '安安静静的，合你今天这份平静。'], great: ['A good day gets the signature.', '状态好，就配招牌的。'],
+    celebrating: ['Made for celebrating. Better with people.', '适合庆祝，人多更好。'], restless: ['Somewhere to spend the restlessness.', '给这股躁劲找个出口。'],
+    tired: ['Soft and warm, for a tired day.', '软的、暖的，给累的日子。'], low: ['Something that holds you up a little.', '能稍微接住你一点的。']
+  };
+  var COLOR_EL = { green: 'wood', red: 'fire', yellow: 'earth', white: 'metal', dark: 'water' };
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function parent(el) { return ELS[mod(elIndex(el) + 4, 5)]; } // the element that feeds this one
+  function energyLevel(e) { return typeof e === 'number' && isFinite(e) ? Math.round(clamp01(e) * 20) / 20 : null; } // kept in twentieths, so a hair's move of the finger does not change the card
+  function energyShare(e) { return 0.5 + 0.4 * clamp01(1 - e / ENERGY_LOW); } // energy's part of the 60
+  function overlap(a, b, n) { var c = 0; for (var i = 0; i < a.length; i++) if (b.indexOf(a[i]) >= 0) c++; return Math.min(1, c / n); }
+  // Today's sky leans the day outward or inward: what today's planets do to the houses of self, short trips, pleasure, travel and friends.
+  function skyPush(p, ctx) {
+    var tr = transitsOf(p, ctx), s = 0;
+    [1, 3, 5, 9, 11].forEach(function (h) { s += tr[h].score; });
+    return Math.max(-1, Math.min(1, s / 4));
+  }
+  function energyParts(it, slot, q) {
+    var eff = (effortOf(it) - 1) / 4, at = q.at, el = it.el || COLOR_EL[it.color[0]], lever = 0;
+    var mood = overlap(MOODS[q.mood].styles, it.styles, Math.min(2, MOODS[q.mood].styles.length));
+    var energy = 1 - Math.abs(eff - q.energy);
+    if (slot === 'eat') lever = it.flavor[0] === at.flavor ? 1 : it.flavor.indexOf(at.flavor) > 0 ? 0.6 : 0;
+    else if (slot === 'drink') lever = it.color[0] === at.luckyTag ? 1 : it.color.indexOf(at.luckyTag) >= 0 ? 0.7 : 0;
+    else lever = (at.system === 'west' ? it.wel : it.el) === at.luckyEl ? 1 : 0;
+    var lean = 0.5 + 0.5 * q.push * (eff * 2 - 1); // an outward sky likes effort, an inward one likes rest
+    var sky = 0.45 * lever + 0.25 * overlap(at.styles, it.styles, 2) + 0.3 * lean;
+    var natal = 0.5 * overlap(at.chapterStyles || [], it.styles, 2) + 0.5 * (q.p.lacking.indexOf(el) >= 0 ? 1 : el === parent(q.p.dmEl) ? 0.6 : 0);
+    var sh = energyShare(q.energy);
+    return { mood: ENERGY_W.user * (1 - sh) * mood, energy: ENERGY_W.user * sh * energy, sky: ENERGY_W.sky * sky, natal: ENERGY_W.natal * natal };
+  }
+  function energyBest(list, slot, q, seed, cats) {
+    if (!list.length) return null;
+    var maxCat = 0, k; if (cats) for (k in cats) maxCat = Math.max(maxCat, cats[k]);
+    var scored = list.map(function (it) {
+      var pt = energyParts(it, slot, q), s = pt.mood + pt.energy + pt.sky + pt.natal;
+      if (cats) s *= 0.8 + 0.2 * (cats[it.cat] || 0) / maxCat; // the hour still says which kind: a dessert at teatime only if it beats the snacks
+      return { it: it, s: s, pt: pt };
+    });
+    var avg = { mood: 0, energy: 0, sky: 0, natal: 0 };
+    scored.forEach(function (x) { for (var j in avg) avg[j] += x.pt[j] / scored.length; });
+    var top = Math.max.apply(null, scored.map(function (x) { return x.s; }));
+    var near = scored.filter(function (x) { return x.s >= top - 3; }).sort(function (a, b) { return a.it.id < b.it.id ? -1 : 1; });
+    var got = near[hash(seed) % near.length];
+    var leads = Object.keys(avg).sort(function (a, b) { return (got.pt[b] - avg[b]) - (got.pt[a] - avg[a]); }); // what made this one stand out from the rest, most first
+    return { it: got.it, score: Math.round(got.s * 10) / 10, parts: got.pt, lead: leads[0], leads: leads };
+  }
+  function lowEffort(list, max) { var k = list.filter(function (it) { return effortOf(it) <= max; }); return k.length ? k : list; }
+  function energyCard(q) { // q: { p, ctx, at, mood, energy, pool, doPool, seed, cocktailW, noAlc }
+    var part = q.ctx.part, e = q.energy, over = e <= ENERGY_FLOOR ? 'home' : e <= ENERGY_LOW ? 'near' : null, k;
+    q.push = skyPush(q.p, q.ctx);
+    var eatCats = EAT_BY_PART[part], drinkCats = {};
+    for (k in DRINK_BY_PART[part]) drinkCats[k] = DRINK_BY_PART[part][k];
+    if (drinkCats.cocktail) drinkCats.cocktail = q.cocktailW || 3;
+    var eats = q.pool.filter(function (it) { return it.kind === 'eat' && it.cat in eatCats; });
+    var drinks = q.pool.filter(function (it) { return it.kind === 'drink' && it.cat in drinkCats && (drinkCats[it.cat] > 0); });
+    if (over === 'home') { eats = lowEffort(eats, 2); drinks = lowEffort(drinks, 2); }
+    var go = null;
+    if (q.doPool) {
+      var gos = q.doPool;
+      if (over === 'home') gos = DO.concat(STAY_DAY).filter(function (it) { return it.kind === 'stay' && it.parts.indexOf(part) >= 0; });
+      else if (over === 'near') gos = lowEffort(gos.filter(function (it) { return it.kind !== 'stay' || e <= 0.3; }), 2);
+      go = energyBest(gos, 'go', q, q.seed + '|do', null);
+    }
+    var eat = energyBest(eats, 'eat', q, q.seed + '|eat', eatCats), drink = energyBest(drinks, 'drink', q, q.seed + '|drink', drinkCats);
+    var picks = { go: go && go.it, eat: eat && eat.it, drink: drink && drink.it };
+    return { picks: picks, energy: { level: e, over: over, share: energyShare(e), push: Math.round(q.push * 100) / 100, bar: ENERGY_BAR[q.mood],
+      why: { go: go && { lead: go.lead, leads: go.leads, score: go.score, parts: go.parts }, eat: eat && { lead: eat.lead, leads: eat.leads, score: eat.score, parts: eat.parts }, drink: drink && { lead: drink.lead, leads: drink.leads, score: drink.score, parts: drink.parts } } } };
+  }
+  // Why each pick, in a line, said by what it listened to most. Both languages.
+  function energyWords(card, zh) {
+    var E = card.energy; if (!E) return null;
+    var at = card.attrs, p = card.person, out = {}, i = zh ? 1 : 0;
+    var luckyName = (BAZI_LUCKY[at.luckyEl] || {})[zh ? 'zh' : 'en'] || (zh ? EL_ZH[at.luckyEl] : EL_EN[at.luckyEl]);
+    var fl = FLAVOR[at.flavor] ? FLAVOR[at.flavor][zh ? 'zh' : 'en'] : '';
+    out.level = zh ? '还剩 ' + Math.round(E.level * 100) + '% 的力气' : Math.round(E.level * 100) + '% energy left';
+    out.override = E.over === 'home' ? [['Running on empty: stay home today.', '力气见底了，今天哪也别去。']][0][i]
+      : E.over === 'near' ? ['Not much left: only near and easy.', '力气不多，只挑近的、省劲的。'][i] : '';
+    out.bar = E.bar ? E.bar[zh ? 'zh' : 'en'] : '';
+    var used = {};
+    function line(slot, w, it) { // the first of what it listened to whose line is not already on the card
+      if (!w || !it) return '';
+      if (slot === 'go' && E.over === 'home') return ['Stay home. That counts as a plan.', '在家待着，这也算安排。'][i];
+      for (var j = 0; j < w.leads.length; j++) { var t = say(slot, w.leads[j], it); if (!used[t]) { used[t] = 1; return t; } }
+      return say(slot, w.lead, it);
+    }
+    function say(slot, lead, it) {
+      var eff = effortOf(it), lack = p.lacking.indexOf(it.el || COLOR_EL[it.color[0]]) >= 0;
+      if (lead === 'energy') return E.level <= ENERGY_LOW ? ['Takes little out of you. That’s the point.', '不费劲，今天要的就是这个。'][i]
+        : E.level >= 0.75 && eff >= 4 ? ['You have it in you today. Spend it.', '今天还有劲，花掉它。'][i] : ['Matches what you have left.', '跟你剩的力气对得上。'][i];
+      if (lead === 'mood') return ENERGY_MOOD_SAY[card.mood][i];
+      if (lead === 'sky') {
+        if (slot === 'eat' && fl) return zh ? '今天这日子宜吃' + fl + '的。' : 'Today calls for something ' + fl + '.';
+        if (slot === 'drink') return zh ? '今天的幸运色是' + luckyName + '。' : 'Today’s lucky colour is ' + luckyName + '.';
+        if ((at.system === 'west' ? it.wel : it.el) === at.luckyEl) return zh ? '今天宜' + EL_ZH[at.luckyEl] + '，这一样就属' + EL_ZH[at.luckyEl] + '。' : 'Today wants ' + EL_EN[at.luckyEl] + ', and this is ' + EL_EN[at.luckyEl] + '.';
+        return E.push > 0.2 && eff >= 3 ? ['Today’s planets pull you out of the house.', '今天的行运往外推你。'][i] : E.push < -0.2 && eff <= 2 ? ['Today’s planets keep you close to home.', '今天的行运让你别跑远。'][i] : ['Today’s sky favours this one.', '今天的天象偏向它。'][i];
+      }
+      return lack ? (zh ? '你命里' + EL_ZH[it.el || COLOR_EL[it.color[0]]] + '少，补一点。' : 'Your chart is short of ' + EL_EN[it.el || COLOR_EL[it.color[0]]] + '. A little of it.') : ['It goes with your years right now.', '合你这几年的运。'][i];
+    }
+    out.go = line('go', E.why.go, card.picks.go); out.eat = line('eat', E.why.eat, card.picks.eat); out.drink = line('drink', E.why.drink, card.picks.drink);
+    return out;
+  }
+
   // ---- [exports:guardian] ----
   api.guardianOfDay = guardianOfDay; api.guardianWords = guardianWords; api.GUARD_SAY = GUARD_SAY; api.GUARD_TONE = GUARD_TONE; api.GUARD_VOICE = GUARD_VOICE; api.wearOfDay = wearOfDay; api.WEAR_SAY = WEAR_SAY; api.GUARD_COLOR = GUARD_COLOR;
   // ---- [exports:transit] ----
@@ -1782,6 +1932,10 @@ select option { color: #111; }
 
 
   // ---- [exports:plate] ----
+
+
+  // ---- [exports:energy] ----
+  api.effortOf = effortOf; api.energyShare = energyShare; api.energyLevel = energyLevel; api.energyWords = energyWords; api.ENERGY_BAR = ENERGY_BAR; api.ENERGY_W = ENERGY_W; api.EFFORT_DO = EFFORT_DO; api.STAY_DAY = STAY_DAY;
 
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSEngine = api;
@@ -5774,6 +5928,51 @@ select option { color: #111; }
     if (!still) { var n = Math.floor(t / 0.85), k = t / 0.85 - n, p = onFrame(h01(n * 3.17 + 1)), e = Math.sin(k * Math.PI); spark(ctx, b.x + p[0] * b.w, b.y + p[1] * b.h, b.w * 0.09 * e, [255, 244, 214], 0.9 * e * a, 0); } // a pearl on the frame catches the light: one at a time, never the same one twice running
     archClip(ctx, b); if (!still) sheen(ctx, b, t, a); ctx.globalCompositeOperation = 'source-over'; WINFX[key](ctx, b, t, a, still); ctx.restore(); // what is in the window is drawn on it, as the window is drawn
   }
+  /* ---------- the energy poured into the mood's window ---------- */
+  // Light rising in the arch of the window held, to the level of what is left. Each mood fills it with its own matter:
+  // pearls strung row on row, crumpled gold leaf, champagne bubbles climbing, a flame standing on the level, lamp oil
+  // with a wick's glow, rain falling into still water. Light is added, never painted over; a gold wire marks the level.
+  var FILL_COL = { pearl: [246, 236, 214], leaf: [236, 196, 110], bubbles: [250, 226, 160], flame: [255, 150, 60], oil: [232, 168, 82], rain: [150, 186, 236] };
+  function energyFill(ctx, c, m, t, al, still, u) {
+    var e = m.energy === null ? 0 : m.energy, look = m.look, col = FILL_COL[look] || GILT, i, j, n;
+    var x0 = c.x + 0.07 * c.w, x1 = c.x + 0.93 * c.w, yb = c.y + 0.975 * c.h, top = c.y + 0.04 * c.h, lv = lerp(yb, top, e), w = x1 - x0;
+    ctx.save(); archClip(ctx, c); ctx.clip();
+    ctx.globalCompositeOperation = 'lighter';
+    if (m.armed || m.energy !== null) { ctx.fillStyle = rgb(col, 0.05 * al); ctx.fillRect(c.x, c.y, c.w, c.h); } // the empty vessel shows faintly, waiting
+    if (e > 0.004) {
+      var g = ctx.createLinearGradient(0, lv, 0, yb); g.addColorStop(0, rgb(col, 0.2 * al)); g.addColorStop(1, rgb(col, 0.06 * al));
+      ctx.fillStyle = g; ctx.fillRect(c.x, lv, c.w, yb - lv);
+      var r = 2.6 * u;
+      if (look === 'pearl') { // rows of pearls, each with its own small highlight
+        for (j = 0, n = 0; yb - r - j * r * 1.8 > lv - r * 0.4; j++) for (i = 0; x0 + r + i * r * 2.1 + (j % 2) * r < x1; i++) { var px = x0 + r + i * r * 2.1 + (j % 2) * r, py = yb - r - j * r * 1.8;
+          ctx.strokeStyle = rgb(col, 0.4 * al); ctx.lineWidth = 0.6 * u; ctx.beginPath(); ctx.arc(px, py, r * 0.8, 0, TAU); ctx.stroke(); ctx.fillStyle = rgb([255, 255, 255], 0.45 * al); ctx.beginPath(); ctx.arc(px - r * 0.3, py - r * 0.3, r * 0.22, 0, TAU); ctx.fill(); }
+      } else if (look === 'leaf') { // flakes of gold leaf, catching the light one at a time
+        for (i = 0; i < 26; i++) { var fx = x0 + h01(i * 3.1) * w, fy = lerp(lv + 2 * u, yb, h01(i * 7.7)), s = (2 + 3 * h01(i * 1.3)) * u, tw = still ? 0.6 : 0.4 + 0.6 * Math.abs(Math.sin(t * 1.7 + i));
+          ctx.fillStyle = rgb([255, 222, 140], 0.45 * tw * al); ctx.beginPath(); ctx.moveTo(fx, fy - s); ctx.lineTo(fx + s * 0.9, fy - s * 0.2); ctx.lineTo(fx + s * 0.3, fy + s * 0.8); ctx.lineTo(fx - s * 0.8, fy + s * 0.3); ctx.closePath(); ctx.fill(); }
+      } else if (look === 'bubbles') { // bubbles climbing from the foot and gone at the level
+        for (i = 0; i < 22; i++) { var bx = x0 + (0.1 + 0.8 * h01(i * 5.3)) * w, sp = 0.35 + 0.5 * h01(i * 2.9), k = still ? h01(i * 9.1) : (t * sp + h01(i * 9.1)) % 1, by = lerp(yb, lv, k), br = (0.8 + 1.4 * h01(i * 4.4)) * u;
+          ctx.strokeStyle = rgb([255, 244, 210], 0.6 * al * (1 - k * 0.5)); ctx.lineWidth = 0.7 * u; ctx.beginPath(); ctx.arc(bx + Math.sin(t * 3 + i) * u * (still ? 0 : 0.8), by, br, 0, TAU); ctx.stroke(); }
+      } else if (look === 'flame') { // tongues of flame standing on the level
+        for (i = 0; i < 5; i++) { var fx2 = x0 + (i + 0.5) / 5 * w, fh = (10 + 8 * h01(i * 2.2)) * u * (still ? 1 : 0.75 + 0.25 * Math.sin(t * 9 + i * 1.7)), fw = w / 6;
+          var fg = ctx.createLinearGradient(0, lv - fh, 0, lv + 4 * u); fg.addColorStop(0, rgb([255, 220, 120], 0)); fg.addColorStop(1, rgb(col, 0.5 * al)); ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.moveTo(fx2 - fw, lv + 3 * u); ctx.quadraticCurveTo(fx2 - fw * 0.6, lv - fh * 0.4, fx2, lv - fh); ctx.quadraticCurveTo(fx2 + fw * 0.6, lv - fh * 0.4, fx2 + fw, lv + 3 * u); ctx.closePath(); ctx.fill(); }
+      } else if (look === 'oil') { // lamp oil: a heavy calm surface, and a wick's glow on it
+        var og = ctx.createRadialGradient(c.x + c.w / 2, lv, 0, c.x + c.w / 2, lv, 14 * u); og.addColorStop(0, rgb([255, 214, 140], 0.55 * al * (still ? 1 : 0.85 + 0.15 * Math.sin(t * 2.3)))); og.addColorStop(1, rgb(col, 0)); ctx.fillStyle = og; ctx.fillRect(c.x, lv - 14 * u, c.w, 28 * u);
+      } else if (look === 'rain') { // drops falling into the water, rings where they land
+        for (i = 0; i < 7; i++) { var rx = x0 + (0.1 + 0.8 * h01(i * 6.1)) * w, rk = still ? h01(i * 3.3) : (t * 0.9 + h01(i * 3.3)) % 1, ry = lerp(top, lv, rk);
+          if (ry < lv - 2 * u) { ctx.strokeStyle = rgb([200, 220, 255], 0.55 * al); ctx.lineWidth = 0.8 * u; ctx.beginPath(); ctx.moveTo(rx, ry - 4 * u); ctx.lineTo(rx, ry); ctx.stroke(); }
+          var ring = (rk + 0.5) % 1; ctx.strokeStyle = rgb([200, 220, 255], 0.4 * al * (1 - ring)); ctx.beginPath(); ctx.ellipse(rx, lv, ring * 6 * u, ring * 1.6 * u, 0, 0, TAU); ctx.stroke(); }
+      }
+    }
+    ctx.restore();
+    if (e > 0.004 || m.armed || m.energy !== null) { // the level, in gold wire, with a bead at each end
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgb(GILT, 0.9 * al); ctx.lineWidth = 0.9 * u;
+      ctx.beginPath(); ctx.moveTo(x0, lv); ctx.lineTo(x1, lv); ctx.stroke();
+      ctx.fillStyle = rgb(GILT, al); [x0, x1].forEach(function (x) { ctx.beginPath(); ctx.arc(x, lv, 1.6 * u, 0, TAU); ctx.fill(); });
+      if (m.pouring && !still) spark(ctx, c.x + c.w / 2, lv, 6 * u, [255, 244, 214], 0.8 * al, t * 2);
+      ctx.restore();
+    }
+  }
   function moodLayout(L, m) {
     var u = L.u, gap = 110 * u, cy = L.h * 0.43, list = [];
     for (var i = 0; i < m.list.length; i++) { var d = i - m.pos, f = lerp(1.62, 0.94, Math.min(1, Math.abs(d))), w = G.CAP.w * u * f, h = G.CAP.h * u * f; list.push({ x: L.cx + d * gap - w / 2, y: cy - h / 2 + (1 - Math.min(1, Math.abs(d))) * -6 * u, w: w, h: h, d: d, on: 1 - Math.min(1, Math.abs(d)) }); }
@@ -5817,6 +6016,7 @@ select option { color: #111; }
       for (var by = c.y - 14 * u; by > 0; by -= 22 * u) { ctx.fillStyle = rgb(GILT, 0.85); ctx.beginPath(); ctx.arc(c.x + c.w / 2, by, 1.5 * u, 0, TAU); ctx.fill(); }
       ctx.drawImage(bm, c.x, c.y, c.w, c.h);
     });
+    if (m.energy !== undefined && (m.energy !== null || m.armed)) { energyFill(ctx, M.list[near], m, st.t, m.a * (1 - Math.min(1, Math.abs(near - m.pos) * 2)), !!st.reduced, u); ctx.globalAlpha = m.a; } // the energy, in the window held
     if (st.moodBead) { var cw = M.list[near]; beadFloat(ctx, L, st, L.cx + (root.TSGuardian && root.TSGuardian.sheet('win-' + m.list[near].key) ? 46 * u : cw.w * 0.5 - 3 * u), cw.y + 5 * u, m.a, M.cy - (m.titleZ && m.titleE ? 149 : 160) * u); ctx.globalAlpha = m.a; }
     var cur = m.list[near], on = 1 - Math.min(1, Math.abs(near - m.pos) * 2), ly = M.cy + (root.TSGuardian && root.TSGuardian.sheet('win-' + cur.key) ? 174 : 158) * u; // the painted windows hang longer
     ctx.globalAlpha = m.a * on;
@@ -6469,7 +6669,7 @@ select option { color: #111; }
     D.b = b ? [+b[1], +b[2], +b[3]] : null;
     D.person = D.b ? E.person(D.b[0], D.b[1], D.b[2]) : null;
     D.open = !!(D.person && S.opened && S.opened.key === c.key && S.opened.half === D.half && E.MOODS[S.opened.mood]);
-    D.card = D.open ? E.drawCard({ y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: S.opened.mood, system: 'mix', where: 'anywhere', part: S.opened.part, restrictions: S.R }, n) : null;
+    D.card = D.open ? E.drawCard({ y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: S.opened.mood, energy: S.opened.energy, system: 'mix', where: 'anywhere', part: S.opened.part, restrictions: S.R }, n) : null; /* energy: what was poured with the mood; a card opened before there was any is drawn the old way */
     D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
     D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: E.planets(birthJd()), guard: TRY_GUARD }) : null; if (D.bead && D.bead.guard && window.TSRig && window.TSRig.has(D.bead.guard.who)) window.TSRig.want(D.bead.guard.who);
     D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, E.planets(birthJd())), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
@@ -6506,7 +6706,9 @@ select option { color: #111; }
       D.alc = !!(D.card.picks.drink && D.card.picks.drink.has.indexOf('alcohol') >= 0);
       wz.rows.forEach(function (r, i) {
         var e2 = we.rows[i], stay = r.item.kind === 'stay', tag = r.item.color && r.item.color[0] || 'yellow', at = SLOTS.indexOf(r.key);
-        D.rows[r.key] = { key: r.key, item: r.item, lz: stay ? '今晚歇着' : r.label, le: stay ? 'STAY IN' : e2.label.toUpperCase(), tz: r.title, te: e2.title, nz: r.note || '', ne: e2.note || '', rz: wz.reasons[r.key] || '', re: we.reasons[r.key] || '' };
+        var night = D.card.ctx.part === 'dinner' || D.card.ctx.part === 'late', ez = wz.energy, ee = we.energy; /* with an energy, the reason is what the pick listened to most */
+        D.rows[r.key] = { key: r.key, item: r.item, lz: stay ? (night ? '今晚歇着' : '今天歇着') : r.label, le: stay ? 'STAY IN' : e2.label.toUpperCase(), tz: r.title, te: e2.title, nz: r.note || '', ne: e2.note || '',
+          rz: ez ? ((r.key === 'go' && ez.override ? ez.override + '' : '') + ez[r.key]) : wz.reasons[r.key] || '', re: ee ? ((r.key === 'go' && ee.override ? ee.override + ' ' : '') + ee[r.key]) : we.reasons[r.key] || '' };
         if (at >= 0) D.picks[at] = { item: r.item, ramp: TAG_RAMP[tag] || 'gold', fx: TAG_FX[tag] === undefined ? 2 : TAG_FX[tag] };
       });
       D.lucky = { zh: wz.lucky.name, en: we.lucky.name };
@@ -6599,7 +6801,11 @@ select option { color: #111; }
   function moodState() {
     var m = V.mood; if (!m) return null;
     return { pos: m.pos, a: m.a, go: !!m.go, list: MOOD_ORDER.map(function (k) { return { key: k, zh: Z() ? E.MOODS[k].zh : '', en: N() ? E.MOODS[k].en : '' }; }),
-      titleZ: Z() ? '今天心情怎么样' : '', titleE: N() ? 'How are you today?' : '', ok: both('就这个', 'THIS ONE'), hint: both('左右滑动', 'SWIPE') };
+      titleZ: Z() ? '今天心情怎么样' : '', titleE: N() ? 'How are you today?' : '',
+      ok: m.energy === null ? both('按住灌精力', 'HOLD TO POUR') : m.pour ? Math.round(m.energy * 100) + '%' : both('就剩这么多', 'THAT’S IT') + ' · ' + Math.round(m.energy * 100) + '%',
+      hint: m.energy === null ? both('左右滑动 · 按住灌精力', 'SWIPE · HOLD TO POUR') : both('上下拖着改 · 点一下就定', 'DRAG UP OR DOWN · TAP TO GO'),
+      energy: m.energy, armed: !!m.armed, pouring: !!m.pour, look: E.ENERGY_BAR[MOOD_ORDER[clamp(Math.round(m.pos), 0, MOOD_ORDER.length - 1)]].look, /* the bar the energy is poured into wears the mood */
+      };
   }
   var SHORT = [['去', 'GO'], ['吃', 'EAT'], ['喝', 'DRINK']];
   function dutyState() { // what is shown as the day begins: the Moon as she is today, and the day's lucky colour, quarter and number
@@ -6658,6 +6864,7 @@ select option { color: #111; }
     beadTick(t, dt);
     var m = V.mood;
     if (m) {
+      if (m.pour) m.energy = Math.min(1, (t - m.pour.t0) / POUR_S); /* held: the energy rises; a tired hand lets go sooner */
       if (!(drag && drag.kind === 'mood') && m.pos !== m.to) m.pos = reduced || Math.abs(m.to - m.pos) < 0.002 ? m.to : m.pos + (m.to - m.pos) * Math.min(1, dt * 10);
       if (m.a !== m.aTo) m.a = reduced || Math.abs(m.aTo - m.a) < 0.01 ? m.aTo : m.a + (m.aTo - m.a) * Math.min(1, dt * 8);
       if (m.aTo === 0 && m.a === 0) V.mood = null;
@@ -6679,11 +6886,44 @@ select option { color: #111; }
   /* ---------- the row of windows ---------- */
   function clearNote() { V.selSign = V.selEl = V.selPlanet = null; V.selBz = null; V.selSky = false; V.note = null; hideToast(); }
   function goTo(i) { V.to = clamp(i, 0, 3); clearNote(); if (V.to > 0 && !S.hintSwipe) { S.hintSwipe = true; save(); } sync(); }
+  /* ---------- the energy, poured by holding the mood ---------- */
+  // Holding the button or the window pours energy into the mood's own vessel (pearls, gold leaf, bubbles, a flame, lamp oil, rain);
+  // letting go leaves what is left. A single tap leaves the vessel empty, waiting to be held. Once poured, it is dragged up or down
+  // to change it; a tap then gives the mood and the energy together.
+  var POUR_S = 2.6; // seconds from empty to full
+  function pourDown(z) {
+    var m = V.mood; if (!m || m.go || !drag) return;
+    drag.e0 = m.energy;
+    if (z.zone === 'ok' || (z.zone === 'cap' && z.index === Math.round(m.to))) { drag.pour = true; m.prevE = m.energy; m.pour = { t0: clock }; m.energy = 0; m.armed = false; }
+  }
+  function pourMove() { // true when the finger is pouring or setting the energy, and the windows should not move
+    var m = V.mood, u = L.u; if (!m || !drag) return false;
+    var side = Math.abs(drag.dx) > Math.abs(drag.dy);
+    if (drag.pour) {
+      if (side && drag.z.zone === 'cap' && clock - m.pour.t0 < 0.35) { m.pour = null; m.energy = m.prevE; drag.pour = false; return false; } // it was a swipe after all
+      if (!side) { drag.pour = false; m.pour = null; drag.adjust = true; drag.e0 = m.energy; drag.y0 = drag.y + drag.dy; }
+      else return true;
+    }
+    if (!drag.adjust && m.energy !== null && Math.abs(drag.dy) > Math.abs(drag.dx) * 1.2) { drag.adjust = true; drag.y0 = drag.y; }
+    if (drag.adjust) { m.energy = clamp(drag.e0 - (drag.y + drag.dy - drag.y0) / (150 * u), 0, 1); return true; }
+    return false;
+  }
+  function pourUp(d) {
+    var m = V.mood; if (!m) return false;
+    if (d.adjust) return true;
+    if (!d.pour) return false;
+    var held = clock - m.pour.t0; m.pour = null;
+    if (held < 0.22 && !d.moved) { // a tap, not a hold
+      m.energy = m.prevE === undefined ? null : m.prevE;
+      if (m.energy !== null) confirmMood(MOOD_ORDER[clamp(Math.round(m.to), 0, MOOD_ORDER.length - 1)]); else m.armed = true;
+    }
+    return true;
+  }
   // The three picture windows stay dark until the mood is given: once a day, and once more after dark.
   function askMood() {
     if (!D.person) { openSheet('Me'); return; }
     var start = MOOD_ORDER.indexOf('calm');
-    V.mood = { pos: start, to: start, a: reduced ? 1 : 0, aTo: 1 }; clearNote();
+    V.mood = { pos: start, to: start, a: reduced ? 1 : 0, aTo: 1, energy: null, pour: null, armed: false }; clearNote(); /* energy: poured by holding, 0..1; null until it has been */
     if (D.bead) { var ml = beadLine(D.bead.say.mood); V.bead.moodSay = { l2: ml.l2, l3: ml.l3, t0: clock + 0.7, out: clock + 5.2 }; V.bead.say = null; }
   }
   function closeMood() { if (V.mood) V.mood.aTo = 0; }
@@ -6691,11 +6931,12 @@ select option { color: #111; }
   // where their gold lies), and only then does anything move, so that nothing stalls half way through.
   function confirmMood(mood) {
     var m = V.mood; if (!m || m.go) return; m.go = mood;
-    requestAnimationFrame(function () { setTimeout(function () { openToday(mood); }, 0); }); // one frame, so the lit button is seen first
+    var en = m.energy === null ? undefined : E.energyLevel(m.energy);
+    requestAnimationFrame(function () { setTimeout(function () { openToday(mood, en); }, 0); }); // one frame, so the lit button is seen first
   }
-  function openToday(mood) {
+  function openToday(mood, energy) {
     compute(); // the day may have turned while the question was up
-    S.opened = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }; save(); compute(); V.bead.pending = mood;
+    S.opened = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part, energy: energy }; save(); compute(); V.bead.pending = mood;
     V.why = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
     goTo(Math.max(1, here())); V.bake = []; var keep = V.kinds[0]; dealKinds(); if (V.kinds.indexOf(keep) < 0) V.kinds[0] = keep; else { V.kinds[V.kinds.indexOf(keep)] = V.kinds[0]; V.kinds[0] = keep; } // the three to come are dealt new ways; the chart keeps the one it came by
     if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
@@ -6714,7 +6955,7 @@ select option { color: #111; }
     if (V.flash && !V.flash.skip && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { skipCeremony(); e.preventDefault(); return; }
     var m = V.mood, dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (m && m.aTo === 1) {
-      if (dir) { m.to = clamp(Math.round(m.to) + dir, 0, MOOD_ORDER.length - 1); e.preventDefault(); } else if (e.key === 'Enter') { confirmMood(MOOD_ORDER[Math.round(m.to)]); e.preventDefault(); } else if (e.key === 'Escape') closeMood();
+      if (dir) { m.to = clamp(Math.round(m.to) + dir, 0, MOOD_ORDER.length - 1); e.preventDefault(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { m.energy = clamp((m.energy === null ? 0.5 : m.energy) + (e.key === 'ArrowUp' ? 0.05 : -0.05), 0, 1); m.armed = false; e.preventDefault(); } else if (e.key === 'Enter') { confirmMood(MOOD_ORDER[Math.round(m.to)]); e.preventDefault(); } else if (e.key === 'Escape') closeMood();
       return;
     }
     if (V.peekTo === 1) { if (dir) { V.hour += dir * 0.5; e.preventDefault(); } else if (e.key === 'Escape') closeSky(); return; }
@@ -6815,6 +7056,7 @@ select option { color: #111; }
     drag = { x: p.x, y: p.y, z: z, moved: false, dx: 0, dy: 0, kind: kind, peek0: V.peek, hour0: V.hour, pos0: V.pos, mpos0: V.mood ? V.mood.pos : 0, t: performance.now() };
     V.press = kind === 'row' && z.win === 0 && D.bz && z.px !== undefined ? { t: clock, x: z.px, y: z.py } : null; // a finger resting on the chart may be about to lift the leaf
     if (kind === 'bead') beadGrab();
+    if (kind === 'mood') pourDown(z);
     if (!V.mood && V.peekTo !== 1) leanTo(p);
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
   });
@@ -6826,7 +7068,7 @@ select option { color: #111; }
     drag.dx = p.x - drag.x; drag.dy = p.y - drag.y;
     if (!drag.moved && drag.dx * drag.dx + drag.dy * drag.dy > 64) drag.moved = true;
     if (!drag.moved) return;
-    if (drag.kind === 'mood') { if (V.mood && L.mood) V.mood.pos = clamp(drag.mpos0 - drag.dx / L.mood.gap, -0.35, MOOD_ORDER.length - 0.65); }
+    if (drag.kind === 'mood') { if (pourMove()) return; if (V.mood && L.mood) V.mood.pos = clamp(drag.mpos0 - drag.dx / L.mood.gap, -0.35, MOOD_ORDER.length - 0.65); }
     else if (drag.kind === 'peek') { if (V.hour === null) V.hour = hourNow(); V.homing = false; V.peek = clamp(drag.peek0 - drag.dy / (150 * L.u), 0, 1); }
     else if (drag.kind === 'scrub') { if (Math.abs(drag.dx) >= Math.abs(drag.dy) * 0.7) V.hour = drag.hour0 + drag.dx / L.winW * 12; }
     else if (drag.kind === 'bead') beadMove(p);
@@ -6840,6 +7082,7 @@ select option { color: #111; }
     if (d.kind === 'bead') { beadDrop(d.moved); return; }
     if (d.kind === 'mood') {
       var m = V.mood; if (!m) return;
+      if (pourUp(d)) return;
       if (!d.moved) { tap(d.z); return; }
       m.to = clamp(Math.round(m.pos + (quick && Math.abs(d.dx) > 30 ? (d.dx < 0 ? 0.4 : -0.4) : 0)), 0, MOOD_ORDER.length - 1); return;
     }
