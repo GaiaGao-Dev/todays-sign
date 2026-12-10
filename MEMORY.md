@@ -97,7 +97,7 @@
 - 接好之后删掉 `rig.js`、`rigdata.js`、`rigged()`，把 `TRY_GUARD` 改回 `null`。
 - 其余九位等她看过金星这一套再说。
 
-**(2) 精力 + 60/40 算法。** 设计发给她了，她没有逐条回；代码还没写。
+**(2) 精力 + 60/40 算法。** 12-10 写进代码了（分支 `claude/project-thread-8qhnpz`，PR 进 `dev`，等她过审）：引擎 `[stream:energy]`（`energyCard` `effortOf` `EFFORT_DO` `STAY_DAY` `ENERGY_BAR` `energyWords`），页面 `pourDown/pourMove/pourUp`，场景 `energyFill()`，看图 `node test/energy.js`。没给精力的旧卡照旧算法。精力按 0.05 一档取整进种子。下面是当时的设计：
 - 界面：主推"按住心情灌精力"——按住，精力条往上灌，松手即所剩；只点一下的，条子空着等按；松手后可上下拖着改。条子长相跟心情走（平静＝珍珠，很好＝金箔，想庆祝＝香槟气泡，躁＝火苗，累＝暮色里的灯油，低落＝雨滴）。备选是蜡烛、七盏灯。
 - 打分：总分 100 = 用户 60（心情 + 精力）+ 盘 40（行运 25 + 本命 15）。精力越低，在那 60 里占得越多：`energyShare(e) = 0.5 + 0.4 * clamp(1 - e / 0.4)`。
 - 每个去处标"费劲程度"1–5（爬山、跑步、攀岩、蹦迪、游乐园 5；KTV、游泳、晚宴、现场演出 4；逛展、花市 2；书店、SPA、按摩、看电影 1；在家 1）；吃喝从风格标签推（bold、adventurous 往上，comforting、quiet 往下）。

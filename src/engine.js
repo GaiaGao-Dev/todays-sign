@@ -673,7 +673,7 @@
   // Alcohol only in the evening or late, for adults 21+, never when the mood is low.
   function alcoholRule(ages, R, mood, part) {
     if (part !== 'dinner' && part !== 'late') return 'time';
-    for (var i = 0; i < ages.length; i++) if (ages[i] < 21) return 'age';
+    for (var i = 0; i < ages.length; i++) if (!(ages[i] >= 21)) return 'age'; // an age not known counts as under 21
     if (R && R.alcohol) return 'choice';
     if (mood === 'low') return 'mood';
     return null; // allowed
@@ -756,7 +756,12 @@
         return true;
       });
     }
-    var picks = pickThree(pool, ctx.part, at, MOODS[mood].styles, seed, { doPool: doPool, stayBoost: stayBoost, share: mood === 'celebrating' ? 0.5 : -1.5, cocktailW: { great: 5, celebrating: 5, restless: 5, calm: 3, tired: 1.5, low: 0 }[mood] });
+    var cocktailW = { great: 5, celebrating: 5, restless: 5, calm: 3, tired: 1.5, low: 0 }[mood], energy = energyLevel(input.energy);
+    if (energy !== null) { // energy given: the 60 / 40 score (stream:energy); without it the card is what it always was
+      var ec = energyCard({ p: p, ctx: ctx, at: at, mood: mood, energy: energy, pool: pool, doPool: doPool, seed: seed + '|e' + energy, cocktailW: cocktailW });
+      return { kind: 'solo', system: at.system, ctx: ctx, person: p, attrs: at, mood: mood, age: a, gender: input.gender || '', noAlcohol: noAlc, venue: venue, picks: ec.picks, seed: seed + '|e' + energy, energy: ec.energy };
+    }
+    var picks = pickThree(pool, ctx.part, at, MOODS[mood].styles, seed, { doPool: doPool, stayBoost: stayBoost, share: mood === 'celebrating' ? 0.5 : -1.5, cocktailW: cocktailW });
     return { kind: 'solo', system: at.system, ctx: ctx, person: p, attrs: at, mood: mood, age: a, gender: input.gender || '', noAlcohol: noAlc, venue: venue, picks: picks, seed: seed };
   }
 
@@ -839,7 +844,7 @@
     var eatL = { morning: ['Eat', '早上吃'], lunch: ['Eat', '中午吃'], afternoon: ['Snack', '下午吃'], dinner: ['Eat', '晚上吃'], late: ['Late bite', '夜宵'] }[part];
     var drL = table ? ['This round', '这一轮喝'] : ['Drink', '喝'];
     function row(key, label, it) { if (it) rows.push({ key: key, label: label, title: zh ? it.zh : it.en, note: zh ? it.nZh : it.nEn, item: it }); }
-    if (pk.go) row('go', pk.go.kind === 'stay' ? (zh ? '今晚' : 'Tonight') : goL, pk.go);
+    if (pk.go) row('go', pk.go.kind === 'stay' ? (night ? (zh ? '今晚' : 'Tonight') : (zh ? '今天' : 'Today')) : goL, pk.go);
     if (part === 'late') { row('drink', zh ? drL[1] : drL[0], pk.drink); row('eat', zh ? eatL[1] : eatL[0], pk.eat); }
     else { row('eat', zh ? eatL[1] : eatL[0], pk.eat); row('drink', zh ? drL[1] : drL[0], pk.drink); }
     return rows;
@@ -923,6 +928,7 @@
     out.allergy = zh ? '过敏请和店员确认' : 'Allergies? Check with staff.';
     out.noAlcohol = card.noAlcohol === 'age' ? (zh ? '未满 21 岁，不出酒' : 'Under 21: no alcohol on this card') : card.noAlcohol === 'mood' ? (zh ? '心情低落的日子不出酒' : 'Low days get no alcohol') : '';
     out.date = dateWords(ctx, zh);
+    if (card.energy) out.energy = energyWords(card, zh);
     return out;
   }
   function composition(card, zh) { // "two Waters, one Fire and one Wood"
@@ -1602,6 +1608,150 @@
     return { rel: fill(PAIR_REL[pr.rel]), topic: fill(pr.rel === 'apart' ? PAIR_APART[pr.pick] : PAIR_TOPIC[pr.house][pr.rel]), lead: fill(PAIR_LEAD[pr.lead]), sayA: va ? va.house[7][k] : null, sayB: vb ? vb.house[7][k] : null };
   }
 
+  // ---- [stream:energy] ----
+  // What is left in you today. The person gives a mood and, by holding it, how much energy is left (0 empty .. 1 full).
+  // Every candidate is scored out of 100: what the person said 60 (mood + energy), the chart 40 (today's sky 25 + the natal chart 15).
+  // Energy weighs more the lower it is: at 0.4 or above the 60 splits 30 / 30; at nothing, energy has 54 of it.
+  // Below the scoring, two overrides: at 0.15 or less the outing is staying in; at 0.4 or less only outings that take little (effort 2 or less).
+  // The vetoes (diet, alcohol by hour, age, choice and low mood) stay outside the score: what they forbid is never scored at all.
+  var EFFORT_DO = { // 1 sit still .. 5 wears you out; distance counts: far is effortful
+    'a-amusement': 5, 'a-hike': 5, 'a-climb': 5, 'a-run': 5, 'a-dance': 5,
+    'a-karaoke': 4, 'a-swim': 4, 'a-dinner-party': 4, 'a-live-show': 4,
+    'a-flea': 3, 'a-water-walk': 3, 'a-picnic': 3, 'a-arcade': 3, 'a-thrift': 3, 'a-ferry': 3, 'a-night-market': 3, 'a-bowling': 3, 'a-speakeasy': 3,
+    'a-flower-market': 2, 'a-museum': 2, 'a-pottery': 2, 'a-botanical': 2, 'a-aquarium': 2, 'a-farmers-market': 2, 'a-gallery': 2, 'a-bake': 2, 'a-cocktail-bar': 2,
+    'a-jazz': 2, 'a-comedy': 2, 'a-rooftop': 2, 'a-wine-bar': 2, 'a-bridge-walk': 2, 'a-night-garden': 2,
+    'a-bookstore': 1, 'a-matinee': 1, 'a-blowout': 1, 'a-manicure': 1, 'a-sunbath': 1, 'a-spa': 1, 'a-late-movie': 1, 'a-bathhouse': 1, 'a-massage': 1, 'a-facial': 1, 'a-plant-shop': 1
+  };
+  var EFFORT_EAT = { 'g-omakase': 3 }; // where the manner says too little
+  function effortOf(it) {
+    if (it.kind === 'stay') return 1;
+    if (it.kind === 'do') return EFFORT_DO[it.id] || 3;
+    if (EFFORT_EAT[it.id]) return EFFORT_EAT[it.id];
+    var e = 2, s = it.styles; // what you eat and drink: from its manner
+    if (s.indexOf('bold') >= 0) e++; if (s.indexOf('adventurous') >= 0) e++; if (s.indexOf('share') >= 0) e++;
+    if (s.indexOf('comforting') >= 0) e--; if (s.indexOf('quiet') >= 0) e--;
+    if (s.indexOf('signature') >= 0) e++; // somebody's signature dish is in their restaurant, not in your kitchen
+    if (it.cat === 'cocktail') e++; // a drink means going out for it
+    return Math.max(1, Math.min(5, e));
+  }
+  // Staying in, by day (the evening ones are in DO); offered only when the energy has run out.
+  var STAY_DAY = [
+    ['s-day-wood', ['Stay in', 'Open the windows, water the plants.'], ['宜歇逼', '开窗通通风，给植物浇个水。'], 'wood', 'earth', 'green'],
+    ['s-day-fire', ['Stay in', 'Sit where the sun comes in.'], ['宜歇逼', '找个晒得到太阳的地方坐着。'], 'fire', 'fire', 'red'],
+    ['s-day-earth', ['Stay in', 'Something warm to eat, then a nap.'], ['宜歇逼', '吃点热的，吃完睡一觉。'], 'earth', 'earth', 'yellow'],
+    ['s-day-metal', ['Stay in', 'Tidy one drawer. Only one.'], ['宜歇逼', '收拾一个抽屉，就一个。'], 'metal', 'air', 'white'],
+    ['s-day-water', ['Stay in', 'A hot shower, then back under the covers.'], ['宜歇逼', '冲个热水澡，再钻回被窝。'], 'water', 'water', 'dark']
+  ].map(function (r) { var o = S_(r[0], r[1], r[2], r[3], r[4], r[5]); o.parts = [M, L, A]; return o; });
+  var ENERGY_W = { user: 60, sky: 25, natal: 15 };
+  var ENERGY_FLOOR = 0.15, ENERGY_LOW = 0.4;
+  // The bar the energy is poured into wears the mood.
+  var ENERGY_BAR = {
+    calm: { look: 'pearl', en: 'a string of pearls', zh: '一串珍珠' }, great: { look: 'leaf', en: 'gold leaf', zh: '金箔' },
+    celebrating: { look: 'bubbles', en: 'champagne bubbles', zh: '香槟气泡' }, restless: { look: 'flame', en: 'a flame', zh: '火苗' },
+    tired: { look: 'oil', en: 'lamp oil at dusk', zh: '暮色里的灯油' }, low: { look: 'rain', en: 'raindrops', zh: '雨滴' }
+  };
+  var ENERGY_MOOD_SAY = {
+    calm: ['Quiet and clean, like you are today.', '安安静静的，合你今天这份平静。'], great: ['A good day gets the signature.', '状态好，就配招牌的。'],
+    celebrating: ['Made for celebrating. Better with people.', '适合庆祝，人多更好。'], restless: ['Somewhere to spend the restlessness.', '给这股躁劲找个出口。'],
+    tired: ['Soft and warm, for a tired day.', '软的、暖的，给累的日子。'], low: ['Something that holds you up a little.', '能稍微接住你一点的。']
+  };
+  var COLOR_EL = { green: 'wood', red: 'fire', yellow: 'earth', white: 'metal', dark: 'water' };
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function parent(el) { return ELS[mod(elIndex(el) + 4, 5)]; } // the element that feeds this one
+  function energyLevel(e) { return typeof e === 'number' && isFinite(e) ? Math.round(clamp01(e) * 20) / 20 : null; } // kept in twentieths, so a hair's move of the finger does not change the card
+  function energyShare(e) { return 0.5 + 0.4 * clamp01(1 - e / ENERGY_LOW); } // energy's part of the 60
+  function overlap(a, b, n) { var c = 0; for (var i = 0; i < a.length; i++) if (b.indexOf(a[i]) >= 0) c++; return Math.min(1, c / n); }
+  // Today's sky leans the day outward or inward: what today's planets do to the houses of self, short trips, pleasure, travel and friends.
+  function skyPush(p, ctx) {
+    var tr = transitsOf(p, ctx), s = 0;
+    [1, 3, 5, 9, 11].forEach(function (h) { s += tr[h].score; });
+    return Math.max(-1, Math.min(1, s / 4));
+  }
+  function energyParts(it, slot, q) {
+    var eff = (effortOf(it) - 1) / 4, at = q.at, el = it.el || COLOR_EL[it.color[0]], lever = 0;
+    var mood = overlap(MOODS[q.mood].styles, it.styles, Math.min(2, MOODS[q.mood].styles.length));
+    var energy = 1 - Math.abs(eff - q.energy);
+    if (slot === 'eat') lever = it.flavor[0] === at.flavor ? 1 : it.flavor.indexOf(at.flavor) > 0 ? 0.6 : 0;
+    else if (slot === 'drink') lever = it.color[0] === at.luckyTag ? 1 : it.color.indexOf(at.luckyTag) >= 0 ? 0.7 : 0;
+    else lever = (at.system === 'west' ? it.wel : it.el) === at.luckyEl ? 1 : 0;
+    var lean = 0.5 + 0.5 * q.push * (eff * 2 - 1); // an outward sky likes effort, an inward one likes rest
+    var sky = 0.45 * lever + 0.25 * overlap(at.styles, it.styles, 2) + 0.3 * lean;
+    var natal = 0.5 * overlap(at.chapterStyles || [], it.styles, 2) + 0.5 * (q.p.lacking.indexOf(el) >= 0 ? 1 : el === parent(q.p.dmEl) ? 0.6 : 0);
+    var sh = energyShare(q.energy);
+    return { mood: ENERGY_W.user * (1 - sh) * mood, energy: ENERGY_W.user * sh * energy, sky: ENERGY_W.sky * sky, natal: ENERGY_W.natal * natal };
+  }
+  function energyBest(list, slot, q, seed, cats) {
+    if (!list.length) return null;
+    var maxCat = 0, k; if (cats) for (k in cats) maxCat = Math.max(maxCat, cats[k]);
+    var scored = list.map(function (it) {
+      var pt = energyParts(it, slot, q), s = pt.mood + pt.energy + pt.sky + pt.natal;
+      if (cats) s *= 0.8 + 0.2 * (cats[it.cat] || 0) / maxCat; // the hour still says which kind: a dessert at teatime only if it beats the snacks
+      return { it: it, s: s, pt: pt };
+    });
+    var avg = { mood: 0, energy: 0, sky: 0, natal: 0 };
+    scored.forEach(function (x) { for (var j in avg) avg[j] += x.pt[j] / scored.length; });
+    var top = Math.max.apply(null, scored.map(function (x) { return x.s; }));
+    var near = scored.filter(function (x) { return x.s >= top - 3; }).sort(function (a, b) { return a.it.id < b.it.id ? -1 : 1; });
+    var got = near[hash(seed) % near.length];
+    var leads = Object.keys(avg).sort(function (a, b) { return (got.pt[b] - avg[b]) - (got.pt[a] - avg[a]); }); // what made this one stand out from the rest, most first
+    return { it: got.it, score: Math.round(got.s * 10) / 10, parts: got.pt, lead: leads[0], leads: leads };
+  }
+  function lowEffort(list, max) { var k = list.filter(function (it) { return effortOf(it) <= max; }); return k.length ? k : list; }
+  function energyCard(q) { // q: { p, ctx, at, mood, energy, pool, doPool, seed, cocktailW, noAlc }
+    var part = q.ctx.part, e = q.energy, over = e <= ENERGY_FLOOR ? 'home' : e <= ENERGY_LOW ? 'near' : null, k;
+    q.push = skyPush(q.p, q.ctx);
+    var eatCats = EAT_BY_PART[part], drinkCats = {};
+    for (k in DRINK_BY_PART[part]) drinkCats[k] = DRINK_BY_PART[part][k];
+    if (drinkCats.cocktail) drinkCats.cocktail = q.cocktailW || 3;
+    var eats = q.pool.filter(function (it) { return it.kind === 'eat' && it.cat in eatCats; });
+    var drinks = q.pool.filter(function (it) { return it.kind === 'drink' && it.cat in drinkCats && (drinkCats[it.cat] > 0); });
+    if (over === 'home') { eats = lowEffort(eats, 2); drinks = lowEffort(drinks, 2); }
+    var go = null;
+    if (q.doPool) {
+      var gos = q.doPool;
+      if (over === 'home') gos = DO.concat(STAY_DAY).filter(function (it) { return it.kind === 'stay' && it.parts.indexOf(part) >= 0; });
+      else if (over === 'near') gos = lowEffort(gos.filter(function (it) { return it.kind !== 'stay' || e <= 0.3; }), 2);
+      go = energyBest(gos, 'go', q, q.seed + '|do', null);
+    }
+    var eat = energyBest(eats, 'eat', q, q.seed + '|eat', eatCats), drink = energyBest(drinks, 'drink', q, q.seed + '|drink', drinkCats);
+    var picks = { go: go && go.it, eat: eat && eat.it, drink: drink && drink.it };
+    return { picks: picks, energy: { level: e, over: over, share: energyShare(e), push: Math.round(q.push * 100) / 100, bar: ENERGY_BAR[q.mood],
+      why: { go: go && { lead: go.lead, leads: go.leads, score: go.score, parts: go.parts }, eat: eat && { lead: eat.lead, leads: eat.leads, score: eat.score, parts: eat.parts }, drink: drink && { lead: drink.lead, leads: drink.leads, score: drink.score, parts: drink.parts } } } };
+  }
+  // Why each pick, in a line, said by what it listened to most. Both languages.
+  function energyWords(card, zh) {
+    var E = card.energy; if (!E) return null;
+    var at = card.attrs, p = card.person, out = {}, i = zh ? 1 : 0;
+    var luckyName = (BAZI_LUCKY[at.luckyEl] || {})[zh ? 'zh' : 'en'] || (zh ? EL_ZH[at.luckyEl] : EL_EN[at.luckyEl]);
+    var fl = FLAVOR[at.flavor] ? FLAVOR[at.flavor][zh ? 'zh' : 'en'] : '';
+    out.level = zh ? '还剩 ' + Math.round(E.level * 100) + '% 的力气' : Math.round(E.level * 100) + '% energy left';
+    out.override = E.over === 'home' ? [['Running on empty: stay home today.', '力气见底了，今天哪也别去。']][0][i]
+      : E.over === 'near' ? ['Not much left: only near and easy.', '力气不多，只挑近的、省劲的。'][i] : '';
+    out.bar = E.bar ? E.bar[zh ? 'zh' : 'en'] : '';
+    var used = {};
+    function line(slot, w, it) { // the first of what it listened to whose line is not already on the card
+      if (!w || !it) return '';
+      if (slot === 'go' && E.over === 'home') return ['Stay home. That counts as a plan.', '在家待着，这也算安排。'][i];
+      for (var j = 0; j < w.leads.length; j++) { var t = say(slot, w.leads[j], it); if (!used[t]) { used[t] = 1; return t; } }
+      return say(slot, w.lead, it);
+    }
+    function say(slot, lead, it) {
+      var eff = effortOf(it), lack = p.lacking.indexOf(it.el || COLOR_EL[it.color[0]]) >= 0;
+      if (lead === 'energy') return E.level <= ENERGY_LOW ? ['Takes little out of you. That’s the point.', '不费劲，今天要的就是这个。'][i]
+        : E.level >= 0.75 && eff >= 4 ? ['You have it in you today. Spend it.', '今天还有劲，花掉它。'][i] : ['Matches what you have left.', '跟你剩的力气对得上。'][i];
+      if (lead === 'mood') return ENERGY_MOOD_SAY[card.mood][i];
+      if (lead === 'sky') {
+        if (slot === 'eat' && fl) return zh ? '今天这日子宜吃' + fl + '的。' : 'Today calls for something ' + fl + '.';
+        if (slot === 'drink') return zh ? '今天的幸运色是' + luckyName + '。' : 'Today’s lucky colour is ' + luckyName + '.';
+        if ((at.system === 'west' ? it.wel : it.el) === at.luckyEl) return zh ? '今天宜' + EL_ZH[at.luckyEl] + '，这一样就属' + EL_ZH[at.luckyEl] + '。' : 'Today wants ' + EL_EN[at.luckyEl] + ', and this is ' + EL_EN[at.luckyEl] + '.';
+        return E.push > 0.2 && eff >= 3 ? ['Today’s planets pull you out of the house.', '今天的行运往外推你。'][i] : E.push < -0.2 && eff <= 2 ? ['Today’s planets keep you close to home.', '今天的行运让你别跑远。'][i] : ['Today’s sky favours this one.', '今天的天象偏向它。'][i];
+      }
+      return lack ? (zh ? '你命里' + EL_ZH[it.el || COLOR_EL[it.color[0]]] + '少，补一点。' : 'Your chart is short of ' + EL_EN[it.el || COLOR_EL[it.color[0]]] + '. A little of it.') : ['It goes with your years right now.', '合你这几年的运。'][i];
+    }
+    out.go = line('go', E.why.go, card.picks.go); out.eat = line('eat', E.why.eat, card.picks.eat); out.drink = line('drink', E.why.drink, card.picks.drink);
+    return out;
+  }
+
   // ---- [exports:guardian] ----
   api.guardianOfDay = guardianOfDay; api.guardianWords = guardianWords; api.GUARD_SAY = GUARD_SAY; api.GUARD_TONE = GUARD_TONE; api.GUARD_VOICE = GUARD_VOICE; api.wearOfDay = wearOfDay; api.WEAR_SAY = WEAR_SAY; api.GUARD_COLOR = GUARD_COLOR;
   // ---- [exports:transit] ----
@@ -1621,6 +1771,10 @@
 
 
   // ---- [exports:plate] ----
+
+
+  // ---- [exports:energy] ----
+  api.effortOf = effortOf; api.energyShare = energyShare; api.energyLevel = energyLevel; api.energyWords = energyWords; api.ENERGY_BAR = ENERGY_BAR; api.ENERGY_W = ENERGY_W; api.EFFORT_DO = EFFORT_DO; api.STAY_DAY = STAY_DAY;
 
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSEngine = api;

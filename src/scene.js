@@ -1020,6 +1020,51 @@
     if (!still) { var n = Math.floor(t / 0.85), k = t / 0.85 - n, p = onFrame(h01(n * 3.17 + 1)), e = Math.sin(k * Math.PI); spark(ctx, b.x + p[0] * b.w, b.y + p[1] * b.h, b.w * 0.09 * e, [255, 244, 214], 0.9 * e * a, 0); } // a pearl on the frame catches the light: one at a time, never the same one twice running
     archClip(ctx, b); if (!still) sheen(ctx, b, t, a); ctx.globalCompositeOperation = 'source-over'; WINFX[key](ctx, b, t, a, still); ctx.restore(); // what is in the window is drawn on it, as the window is drawn
   }
+  /* ---------- the energy poured into the mood's window ---------- */
+  // Light rising in the arch of the window held, to the level of what is left. Each mood fills it with its own matter:
+  // pearls strung row on row, crumpled gold leaf, champagne bubbles climbing, a flame standing on the level, lamp oil
+  // with a wick's glow, rain falling into still water. Light is added, never painted over; a gold wire marks the level.
+  var FILL_COL = { pearl: [246, 236, 214], leaf: [236, 196, 110], bubbles: [250, 226, 160], flame: [255, 150, 60], oil: [232, 168, 82], rain: [150, 186, 236] };
+  function energyFill(ctx, c, m, t, al, still, u) {
+    var e = m.energy === null ? 0 : m.energy, look = m.look, col = FILL_COL[look] || GILT, i, j, n;
+    var x0 = c.x + 0.07 * c.w, x1 = c.x + 0.93 * c.w, yb = c.y + 0.975 * c.h, top = c.y + 0.04 * c.h, lv = lerp(yb, top, e), w = x1 - x0;
+    ctx.save(); archClip(ctx, c); ctx.clip();
+    ctx.globalCompositeOperation = 'lighter';
+    if (m.armed || m.energy !== null) { ctx.fillStyle = rgb(col, 0.05 * al); ctx.fillRect(c.x, c.y, c.w, c.h); } // the empty vessel shows faintly, waiting
+    if (e > 0.004) {
+      var g = ctx.createLinearGradient(0, lv, 0, yb); g.addColorStop(0, rgb(col, 0.2 * al)); g.addColorStop(1, rgb(col, 0.06 * al));
+      ctx.fillStyle = g; ctx.fillRect(c.x, lv, c.w, yb - lv);
+      var r = 2.6 * u;
+      if (look === 'pearl') { // rows of pearls, each with its own small highlight
+        for (j = 0, n = 0; yb - r - j * r * 1.8 > lv - r * 0.4; j++) for (i = 0; x0 + r + i * r * 2.1 + (j % 2) * r < x1; i++) { var px = x0 + r + i * r * 2.1 + (j % 2) * r, py = yb - r - j * r * 1.8;
+          ctx.strokeStyle = rgb(col, 0.4 * al); ctx.lineWidth = 0.6 * u; ctx.beginPath(); ctx.arc(px, py, r * 0.8, 0, TAU); ctx.stroke(); ctx.fillStyle = rgb([255, 255, 255], 0.45 * al); ctx.beginPath(); ctx.arc(px - r * 0.3, py - r * 0.3, r * 0.22, 0, TAU); ctx.fill(); }
+      } else if (look === 'leaf') { // flakes of gold leaf, catching the light one at a time
+        for (i = 0; i < 26; i++) { var fx = x0 + h01(i * 3.1) * w, fy = lerp(lv + 2 * u, yb, h01(i * 7.7)), s = (2 + 3 * h01(i * 1.3)) * u, tw = still ? 0.6 : 0.4 + 0.6 * Math.abs(Math.sin(t * 1.7 + i));
+          ctx.fillStyle = rgb([255, 222, 140], 0.45 * tw * al); ctx.beginPath(); ctx.moveTo(fx, fy - s); ctx.lineTo(fx + s * 0.9, fy - s * 0.2); ctx.lineTo(fx + s * 0.3, fy + s * 0.8); ctx.lineTo(fx - s * 0.8, fy + s * 0.3); ctx.closePath(); ctx.fill(); }
+      } else if (look === 'bubbles') { // bubbles climbing from the foot and gone at the level
+        for (i = 0; i < 22; i++) { var bx = x0 + (0.1 + 0.8 * h01(i * 5.3)) * w, sp = 0.35 + 0.5 * h01(i * 2.9), k = still ? h01(i * 9.1) : (t * sp + h01(i * 9.1)) % 1, by = lerp(yb, lv, k), br = (0.8 + 1.4 * h01(i * 4.4)) * u;
+          ctx.strokeStyle = rgb([255, 244, 210], 0.6 * al * (1 - k * 0.5)); ctx.lineWidth = 0.7 * u; ctx.beginPath(); ctx.arc(bx + Math.sin(t * 3 + i) * u * (still ? 0 : 0.8), by, br, 0, TAU); ctx.stroke(); }
+      } else if (look === 'flame') { // tongues of flame standing on the level
+        for (i = 0; i < 5; i++) { var fx2 = x0 + (i + 0.5) / 5 * w, fh = (10 + 8 * h01(i * 2.2)) * u * (still ? 1 : 0.75 + 0.25 * Math.sin(t * 9 + i * 1.7)), fw = w / 6;
+          var fg = ctx.createLinearGradient(0, lv - fh, 0, lv + 4 * u); fg.addColorStop(0, rgb([255, 220, 120], 0)); fg.addColorStop(1, rgb(col, 0.5 * al)); ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.moveTo(fx2 - fw, lv + 3 * u); ctx.quadraticCurveTo(fx2 - fw * 0.6, lv - fh * 0.4, fx2, lv - fh); ctx.quadraticCurveTo(fx2 + fw * 0.6, lv - fh * 0.4, fx2 + fw, lv + 3 * u); ctx.closePath(); ctx.fill(); }
+      } else if (look === 'oil') { // lamp oil: a heavy calm surface, and a wick's glow on it
+        var og = ctx.createRadialGradient(c.x + c.w / 2, lv, 0, c.x + c.w / 2, lv, 14 * u); og.addColorStop(0, rgb([255, 214, 140], 0.55 * al * (still ? 1 : 0.85 + 0.15 * Math.sin(t * 2.3)))); og.addColorStop(1, rgb(col, 0)); ctx.fillStyle = og; ctx.fillRect(c.x, lv - 14 * u, c.w, 28 * u);
+      } else if (look === 'rain') { // drops falling into the water, rings where they land
+        for (i = 0; i < 7; i++) { var rx = x0 + (0.1 + 0.8 * h01(i * 6.1)) * w, rk = still ? h01(i * 3.3) : (t * 0.9 + h01(i * 3.3)) % 1, ry = lerp(top, lv, rk);
+          if (ry < lv - 2 * u) { ctx.strokeStyle = rgb([200, 220, 255], 0.55 * al); ctx.lineWidth = 0.8 * u; ctx.beginPath(); ctx.moveTo(rx, ry - 4 * u); ctx.lineTo(rx, ry); ctx.stroke(); }
+          var ring = (rk + 0.5) % 1; ctx.strokeStyle = rgb([200, 220, 255], 0.4 * al * (1 - ring)); ctx.beginPath(); ctx.ellipse(rx, lv, ring * 6 * u, ring * 1.6 * u, 0, 0, TAU); ctx.stroke(); }
+      }
+    }
+    ctx.restore();
+    if (e > 0.004 || m.armed || m.energy !== null) { // the level, in gold wire, with a bead at each end
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgb(GILT, 0.9 * al); ctx.lineWidth = 0.9 * u;
+      ctx.beginPath(); ctx.moveTo(x0, lv); ctx.lineTo(x1, lv); ctx.stroke();
+      ctx.fillStyle = rgb(GILT, al); [x0, x1].forEach(function (x) { ctx.beginPath(); ctx.arc(x, lv, 1.6 * u, 0, TAU); ctx.fill(); });
+      if (m.pouring && !still) spark(ctx, c.x + c.w / 2, lv, 6 * u, [255, 244, 214], 0.8 * al, t * 2);
+      ctx.restore();
+    }
+  }
   function moodLayout(L, m) {
     var u = L.u, gap = 110 * u, cy = L.h * 0.43, list = [];
     for (var i = 0; i < m.list.length; i++) { var d = i - m.pos, f = lerp(1.62, 0.94, Math.min(1, Math.abs(d))), w = G.CAP.w * u * f, h = G.CAP.h * u * f; list.push({ x: L.cx + d * gap - w / 2, y: cy - h / 2 + (1 - Math.min(1, Math.abs(d))) * -6 * u, w: w, h: h, d: d, on: 1 - Math.min(1, Math.abs(d)) }); }
@@ -1063,6 +1108,7 @@
       for (var by = c.y - 14 * u; by > 0; by -= 22 * u) { ctx.fillStyle = rgb(GILT, 0.85); ctx.beginPath(); ctx.arc(c.x + c.w / 2, by, 1.5 * u, 0, TAU); ctx.fill(); }
       ctx.drawImage(bm, c.x, c.y, c.w, c.h);
     });
+    if (m.energy !== undefined && (m.energy !== null || m.armed)) { energyFill(ctx, M.list[near], m, st.t, m.a * (1 - Math.min(1, Math.abs(near - m.pos) * 2)), !!st.reduced, u); ctx.globalAlpha = m.a; } // the energy, in the window held
     if (st.moodBead) { var cw = M.list[near]; beadFloat(ctx, L, st, L.cx + (root.TSGuardian && root.TSGuardian.sheet('win-' + m.list[near].key) ? 46 * u : cw.w * 0.5 - 3 * u), cw.y + 5 * u, m.a, M.cy - (m.titleZ && m.titleE ? 149 : 160) * u); ctx.globalAlpha = m.a; }
     var cur = m.list[near], on = 1 - Math.min(1, Math.abs(near - m.pos) * 2), ly = M.cy + (root.TSGuardian && root.TSGuardian.sheet('win-' + cur.key) ? 174 : 158) * u; // the painted windows hang longer
     ctx.globalAlpha = m.a * on;
