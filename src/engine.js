@@ -682,6 +682,7 @@
   /* ---------- scoring ---------- */
   var TEMP_NEAR = { hot: 'warm', warm: 'hot', cool: 'cold', cold: 'cool' };
   function score(item, w) {
+    if (w.taste) return tasteOf(item, w).total; /* the personal card: sixty for what they said, forty for the chart ([stream:energy]). What follows is the older sum, which the card for a table still goes by */
     var s = 0, i, n;
     if (w.el && (w.west ? item.wel : item.el) === w.el) s += (w.elW || 5);
     if (w.flavor && item.flavor.length) {
@@ -710,23 +711,24 @@
     return near[hash(seed) % near.length].it;
   }
   function pickThree(pool, part, at, moodStyles, seed, opt) {
-    var base = { styles: at.styles, chapter: at.chapterStyles || [], mood: moodStyles, west: at.system === 'west', share: opt.share };
+    var base = { styles: at.styles, chapter: at.chapterStyles || [], mood: moodStyles, west: at.system === 'west', share: opt.share, taste: opt.taste, energy: opt.energy, lean: opt.lean };
     function w(extra) { var o = {}; for (var k in base) o[k] = base[k]; for (var j in extra) o[j] = extra[j]; return o; }
     var eatCats = EAT_BY_PART[part], drinkCats = {}, k;
     for (k in DRINK_BY_PART[part]) drinkCats[k] = DRINK_BY_PART[part][k];
     if (drinkCats.cocktail) drinkCats.cocktail = opt.cocktailW || 3;
-    // each slot keeps its lever: the flavour for food, the lucky colour for the drink, the lucky element for the outing
-    var eat = best(pool.filter(function (it) { return it.kind === 'eat' && it.cat in eatCats; }),
-      w({ flavor: at.flavor, flavorW: 5, temp: at.temp, color: at.color, cats: eatCats }), seed + '|eat', 1.6,
-      function (it) { return it.flavor.indexOf(at.flavor) >= 0; });
-    var drink = best(pool.filter(function (it) { return it.kind === 'drink' && it.cat in drinkCats; }),
-      w({ flavor: at.luckyFlavor, flavorW: 2.5, color: at.luckyTag, colorW: 4.5, cats: drinkCats }), seed + '|drink', 1.6,
-      function (it) { return it.color.indexOf(at.luckyTag) >= 0; });
-    var go = null;
-    var mix = at.system === 'mix';
-    if (opt.doPool) go = best(opt.doPool, w({ el: at.luckyEl, elW: mix ? 2 : 5, boost: opt.stayBoost ? { stay: opt.stayBoost } : null }), seed + '|do', 2.2,
-      mix ? function (it) { return (it.kind === 'stay' && opt.stayBoost) || it.styles.some(function (s) { return at.styles.indexOf(s) >= 0; }); }
-        : function (it) { return (at.system === 'west' ? it.wel : it.el) === at.luckyEl; });
+    // each slot keeps its lever: the flavour for food, the lucky colour for the drink, the lucky element for the outing.
+    // On the personal card (opt.taste) the lever is weighed with everything else and is not a gate; the card for a table still lets through only what carries it.
+    var gate = !opt.taste, mix = at.system === 'mix';
+    var wEat = w({ flavor: at.flavor, flavorW: 5, temp: at.temp, color: at.color, cats: eatCats });
+    var eat = best(pool.filter(function (it) { return it.kind === 'eat' && it.cat in eatCats; }), wEat, seed + '|eat', gate ? 1.6 : MARGIN.eat,
+      gate && function (it) { return it.flavor.indexOf(at.flavor) >= 0; });
+    var wDrink = w({ flavor: at.luckyFlavor, flavorW: 2.5, color: at.luckyTag, colorW: 4.5, cats: drinkCats });
+    var drink = best(pool.filter(function (it) { return it.kind === 'drink' && it.cat in drinkCats; }), wDrink, seed + '|drink', gate ? 1.6 : MARGIN.drink,
+      gate && function (it) { return it.color.indexOf(at.luckyTag) >= 0; });
+    var go = null, wGo = w({ el: at.luckyEl, elW: mix ? 2 : 5, boost: opt.stayBoost ? { stay: opt.stayBoost } : null });
+    if (opt.doPool) go = best(opt.doPool, wGo, seed + '|do', gate ? 2.2 : MARGIN.go,
+      gate && function (it) { return (at.system === 'west' ? it.wel : it.el) === at.luckyEl; });
+    if (opt.lead) { opt.lead.go = go ? leadOf(go, wGo) : null; opt.lead.eat = eat ? leadOf(eat, wEat) : null; opt.lead.drink = drink ? leadOf(drink, wDrink) : null; } // which had most say in each pick
     return { go: go, eat: eat, drink: drink };
   }
 
@@ -756,8 +758,9 @@
         return true;
       });
     }
-    var picks = pickThree(pool, ctx.part, at, MOODS[mood].styles, seed, { doPool: doPool, stayBoost: stayBoost, share: mood === 'celebrating' ? 0.5 : -1.5, cocktailW: { great: 5, celebrating: 5, restless: 5, calm: 3, tired: 1.5, low: 0 }[mood] });
-    return { kind: 'solo', system: at.system, ctx: ctx, person: p, attrs: at, mood: mood, age: a, gender: input.gender || '', noAlcohol: noAlc, venue: venue, picks: picks, seed: seed };
+    var e = energyOf(input.energy), few = energyOutings(e, ctx.part, doPool), lead = {}; /* what they have left ([stream:energy]): null when they were not asked; with little left, only the outings there is energy for */
+    var picks = pickThree(pool, ctx.part, at, MOODS[mood].styles, seed, { doPool: few.pool, stayBoost: stayBoost, share: mood === 'celebrating' ? 0.5 : -1.5, cocktailW: { great: 5, celebrating: 5, restless: 5, calm: 3, tired: 1.5, low: 0 }[mood], taste: true, energy: e, lean: leanOfDay(p, ctx, input.natal), lead: lead });
+    return { kind: 'solo', system: at.system, ctx: ctx, person: p, attrs: at, mood: mood, age: a, gender: input.gender || '', noAlcohol: noAlc, venue: venue, picks: picks, seed: seed, energy: e, stayIn: !!(picks.go && few.stayIn), near: !!(picks.go && few.near), lead: lead };
   }
 
   /* ---------- the table card (group) ---------- */
@@ -839,7 +842,7 @@
     var eatL = { morning: ['Eat', '早上吃'], lunch: ['Eat', '中午吃'], afternoon: ['Snack', '下午吃'], dinner: ['Eat', '晚上吃'], late: ['Late bite', '夜宵'] }[part];
     var drL = table ? ['This round', '这一轮喝'] : ['Drink', '喝'];
     function row(key, label, it) { if (it) rows.push({ key: key, label: label, title: zh ? it.zh : it.en, note: zh ? it.nZh : it.nEn, item: it }); }
-    if (pk.go) row('go', pk.go.kind === 'stay' ? (zh ? '今晚' : 'Tonight') : goL, pk.go);
+    if (pk.go) row('go', pk.go.kind === 'stay' ? (night ? (zh ? '今晚' : 'Tonight') : (zh ? '今天' : 'Today')) : goL, pk.go); /* with nothing left in them, staying in is said by day too */
     if (part === 'late') { row('drink', zh ? drL[1] : drL[0], pk.drink); row('eat', zh ? eatL[1] : eatL[0], pk.eat); }
     else { row('eat', zh ? eatL[1] : eatL[0], pk.eat); row('drink', zh ? drL[1] : drL[0], pk.drink); }
     return rows;
@@ -916,6 +919,7 @@
     out.lucky = luckyWords(card, zh);
     out.luckyLabel = zh ? '今日幸运色' : 'Lucky color today';
     if (out.reasons) out.reasons.drink = zh ? '喝今天的幸运色' + out.lucky.name + '。' + out.lucky.why : 'Drink today’s lucky color, ' + out.lucky.name + '. ' + out.lucky.why;
+    if (out.reasons && card.lead) out.reasons = heardReasons(card, zh, out.reasons); /* a reason claims the chart only where the chart had most say and the pick carries it ([stream:energy]) */
     var pt = card.picks.drink && card.picks.drink.partner || card.picks.eat && card.picks.eat.partner;
     out.partner = pt ? (zh ? '含合作推荐 · 示例' : 'Includes a partner pick · demo') : '';
     out.footer = card.venue ? VENUE.en + (zh ? ' · ' + VENUE.noteZh : ' · ' + VENUE.noteEn) : '';
@@ -1305,6 +1309,110 @@
   // ---- [stream:plate] ----
 
 
+  // ---- [stream:energy] ----
+  /* What they have left. Beside the mood, the personal card is given a second answer: how much is left in the person today, from 0 (nothing) to 1 (all of
+     it). A pick is then weighed out of a hundred (WEIGHT). Sixty is what they said: how well the thing fits the mood, and how well the effort it takes
+     fits what they have left; the less is left, the more of the sixty the energy takes (energyShare: half and half when there is plenty, nine tenths when
+     there is nothing; with no answer about energy the sixty is all mood). Forty is the chart: fifteen for the chart they were born with (the styles the
+     card already read from it), twenty-five for today (the slot's lever: the day's flavour for the dish, the lucky colour for the drink, the lucky element
+     for the outing; and how today's transits lean). A lever is weighed here. It is no longer a gate: diet, alcohol and the time of day still are, and are
+     never weighed. What is not taste (the kind of thing for the time of day, a partner's item, the pull toward home on a tired evening) is added on top as
+     it was, in the new units. With little left there is nowhere far to go, and with nothing left nowhere at all (energyOutings). The card for a table is
+     not one person's two answers, and is scored as it always was (score(), under its first line). */
+  var WEIGHT = { user: 60, natal: 15, today: 25 }; // of a hundred: what they said, the chart they were born with, the chart today
+  var PRIOR = 6; // one of the old units is six of the new: a perfect fit used to come to about fifteen and now comes to a hundred
+  var MARGIN = { eat: 9.6, drink: 9.6, go: 13.2 }; // how far under the best a thing may stand and still be chosen from: 1.6, 1.6 and 2.2 of the old units
+  var ENERGY = { stay: 0.15, near: 0.4, easy: 2 }; // with `stay` left or less: stay in. With `near` left or less: nowhere far, which is nothing that takes more than `easy`
+  var EFFORT = { // what an outing takes out of a person: 1 a chair, 5 a hill. Staying in is 1 (effortOf)
+    'a-amusement': 5, 'a-flower-market': 2, 'a-museum': 2, 'a-flea': 3, 'a-hike': 5, 'a-water-walk': 2, 'a-pottery': 2, 'a-picnic': 3, 'a-bookstore': 1, 'a-arcade': 3, 'a-botanical': 2,
+    'a-climb': 5, 'a-aquarium': 2, 'a-thrift': 3, 'a-matinee': 1, 'a-farmers-market': 2, 'a-run': 5, 'a-gallery': 2, 'a-ferry': 2, 'a-blowout': 1, 'a-manicure': 1, 'a-sunbath': 1,
+    'a-bake': 2, 'a-swim': 4, 'a-spa': 1, 'a-cocktail-bar': 2, 'a-karaoke': 4, 'a-jazz': 2, 'a-night-market': 3, 'a-late-movie': 1, 'a-comedy': 3, 'a-rooftop': 3, 'a-bathhouse': 1,
+    'a-dance': 5, 'a-massage': 1, 'a-facial': 1, 'a-wine-bar': 2, 'a-bowling': 3, 'a-bridge-walk': 2, 'a-dinner-party': 4, 'a-live-show': 4, 'a-night-garden': 2, 'a-plant-shop': 1, 'a-speakeasy': 3
+  };
+  var EFFORT_STYLE = { bold: 1, adventurous: 1, share: 0.7, playful: 0.5, signature: 0.3, classic: 0, indulgent: -0.2, clean: -0.4, comforting: -1, quiet: -1 }; // a dish or a drink has no number of its own: it starts at 3 and its tags move it
+  var TR_STYLE = { // how a house leans the day, by how it stands today (g kind, t hard, h today's Moon is in it): the kinds of thing it asks for, and those it warns off
+    1: { g: { signature: 0.6, bold: 0.5 }, t: { quiet: 0.4 } }, 2: { g: { signature: 0.8, indulgent: 0.5 }, t: { signature: -1, indulgent: -0.6 } }, 3: { g: { playful: 0.5 } },
+    4: { g: { comforting: 0.8 }, t: { comforting: 0.5, quiet: 0.5 }, h: { comforting: 0.6 } }, 5: { g: { playful: 1, indulgent: 0.6 }, t: { indulgent: -1, playful: -0.4 } }, 6: { g: { bold: 0.5 }, t: { clean: 1, comforting: 0.6 } },
+    7: { g: { share: 1 }, t: { share: -1 } }, 8: { g: { indulgent: 0.5 }, t: { classic: 0.4 } }, 9: { g: { adventurous: 1 }, t: { adventurous: -0.6 } },
+    10: { g: { classic: 0.6, signature: 0.5 }, t: { comforting: 0.4 } }, 11: { g: { share: 0.8, playful: 0.5 }, t: { share: -0.6 } }, 12: { g: { quiet: 0.6 }, t: { quiet: 1 }, h: { quiet: 0.8 } }
+  };
+  var HEARD = { // the reason on a picture card that went by what they said, not by the chart. {M}: the mood as they gave it; {N}: how many of five are left
+    mood: ['This one listens to you today: {M}.', '今天这张主要听你的：{M}。'],
+    both: ['This one listens to you today: {M}, {N} of 5 left.', '今天这张主要听你的：{M}，还剩 {N} 格劲。'],
+    stay: ['You are running on empty: stay in today.', '劲见底了，今天哪也别去。'],
+    near: ['Not much left in you: something near and easy.', '劲不多，挑了近的、省劲的。']
+  };
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function energyOf(x) { // the answer as it is used: a number from 0 to 1, or null where none was given (what is not a number is no answer)
+    var e = typeof x === 'number' ? x : typeof x === 'string' && x.trim() !== '' ? +x : NaN;
+    return isFinite(e) ? clamp01(e) : null;
+  }
+  function energyShare(e) { e = energyOf(e); return e === null ? 0 : 0.5 + 0.4 * clamp01(1 - e / 0.4); } // how much of the sixty the energy takes from the mood
+  function effortOf(item) { // 1 to 5
+    if (item.kind === 'stay') return 1;
+    if (item.kind === 'do' && EFFORT[item.id]) return EFFORT[item.id];
+    var s = 3, i; for (i = 0; i < item.styles.length; i++) s += EFFORT_STYLE[item.styles[i]] || 0; // a dish or a drink; and an outing nobody has given a number yet
+    return s < 1 ? 1 : s > 5 ? 5 : s;
+  }
+  function carried(item, list) { var n = 0, i; for (i = 0; i < list.length && n < 2; i++) if (item.styles.indexOf(list[i]) >= 0) n++; return n; } // how many of these styles the thing carries: two at most count
+  function leverOf(item, w) { // what the slot's lever gives this thing and the most it could give anything: element, flavour, temperature, colour, each in the amount score() gives it
+    var got = 0, most = 0, fw, cw;
+    if (w.el) { most += (w.elW || 5); if ((w.west ? item.wel : item.el) === w.el) got += (w.elW || 5); }
+    if (w.flavor) { fw = w.flavorW || 5; most += fw; if (item.flavor[0] === w.flavor) got += fw; else if (item.flavor.indexOf(w.flavor) > 0) got += fw * 0.6; }
+    if (w.temp) { most += 1.5; if (item.temp === w.temp) got += 1.5; else if (TEMP_NEAR[item.temp] === w.temp) got += 0.5; }
+    if (w.color) { cw = w.colorW || 1; most += cw; if (item.color.indexOf(w.color) >= 0) got += cw * (item.color[0] === w.color ? 1 : 0.7); }
+    return { got: got, most: most };
+  }
+  function tasteOf(item, w) { // user, natal, today: each 0 to 1. taste: of a hundred. priors: what is added that is not taste. total: what a thing is chosen by
+    var e = energyOf(w.energy), es = energyShare(e), mood = w.mood || [], fit = mood.length ? carried(item, mood) / Math.min(2, mood.length) : 0.5, lv = leverOf(item, w), lean = 0.5, i, sum;
+    if (item.share && w.share) fit += w.share < 0 ? -0.5 : 0.25; // a thing made for company: wrong when the mood is not for company, right when it is
+    fit = clamp01(fit);
+    var user = e === null ? fit : (1 - es) * fit + es * (1 - Math.abs(effortOf(item) - (1 + 4 * e)) / 4);
+    var natal = 0.65 * carried(item, w.styles || []) / 2 + 0.35 * carried(item, w.chapter || []) / 2;
+    if (w.lean) { for (i = 0, sum = 0; i < item.styles.length; i++) sum += w.lean[item.styles[i]] || 0; lean = clamp01(0.5 + sum / 3); }
+    var today = 0.6 * (lv.most ? lv.got / lv.most : 0.5) + 0.4 * lean;
+    var taste = WEIGHT.user * user + WEIGHT.natal * natal + WEIGHT.today * today;
+    var priors = PRIOR * ((item.partner ? 0.6 : 0) + (w.cats ? w.cats[item.cat] || 0 : 0) + (w.boost ? w.boost[item.cat] || 0 : 0));
+    return { user: user, natal: natal, today: today, taste: taste, priors: priors, total: taste + priors };
+  }
+  function leadOf(item, w) { var t = tasteOf(item, w); return WEIGHT.user * t.user >= WEIGHT.natal * t.natal + WEIGHT.today * t.today ? 'user' : 'chart'; } // which had most say in a pick: what they said, or the chart
+  function leanOfDay(p, ctx, natal) { // how today's transits lean, summed for each tag; null when they cannot be had, and then nothing leans either way
+    var T, home, out = {}, h, row, k;
+    try { T = transitsOf(p, ctx, natal || planets(p.jd)); home = mod(ctx.moonSign - p.sunSign, 12) + 1; } catch (err) { return null; }
+    if (!T || T.length < 13) return null;
+    for (h = 1; h <= 12; h++) { // the house today's Moon is in is read as the bead reads it: as hers ('h'), whatever else is passing; every other house by its tone
+      row = T[h] && TR_STYLE[h] ? TR_STYLE[h][h === home ? 'h' : T[h].tone] : null;
+      if (row) for (k in row) out[k] = (out[k] || 0) + row[k];
+    }
+    return out;
+  }
+  function energyOutings(e, part, pool) { // pool: the outings that the time of day, the alcohol rule and the mood have let through. Gives back the ones there is energy for
+    var out = { pool: pool, stayIn: false, near: false }, stays, here, all, easy, least;
+    if (e === null || e > ENERGY.near || !pool) return out;
+    stays = DO.filter(function (it) { return it.kind === 'stay'; }); here = stays.filter(function (it) { return it.parts.indexOf(part) >= 0; });
+    if (e <= ENERGY.stay && stays.length) { out.pool = here.length ? here : stays; out.stayIn = true; return out; } // staying in is listed for the evening; with nothing left it is said at any hour
+    all = pool.filter(function (it) { return it.kind !== 'stay'; }).concat(here); // with little left, staying in is open whatever the mood, at the hours it is listed for
+    easy = e > ENERGY.stay ? all.filter(function (it) { return effortOf(it) <= ENERGY.easy; }) : [];
+    if (!easy.length) { least = Math.min.apply(null, all.map(function (it) { return effortOf(it); })); easy = all.filter(function (it) { return effortOf(it) === least; }); } // should the list ever hold no staying in, or nothing easy at that hour: whatever takes least
+    out.pool = easy; out.near = true;
+    return out;
+  }
+  function carriesLever(card, slot) { // does the pick carry what the chart's reason for its slot says of it
+    var it = card.picks[slot], at = card.attrs;
+    if (!it) return false;
+    if (slot === 'eat') return it.flavor.indexOf(at.flavor) >= 0;
+    if (slot === 'drink') return it.color.indexOf(at.luckyTag) >= 0;
+    return card.system === 'mix' ? it.styles.some(function (s) { return at.styles.indexOf(s) >= 0; }) : (card.system === 'west' ? it.wel : it.el) === at.luckyEl; // the outing: the Moon's house where the zodiac leads, the lucky element otherwise
+  }
+  function heardReasons(card, zh, reasons) { // the chart's reason for a slot stands only where the chart had most say AND the pick carries what the reason claims; otherwise the card says whom it listened to
+    var i = zh ? 1 : 0, e = card.energy === undefined ? null : card.energy, m = MOODS[card.mood] || MOODS.calm, out = {};
+    var heard = (e === null ? HEARD.mood : HEARD.both)[i].replace('{M}', zh ? m.zh : m.en.toLowerCase()).replace('{N}', e === null ? '' : Math.round(1 + 4 * e));
+    ['go', 'eat', 'drink'].forEach(function (k) { out[k] = card.lead[k] === 'chart' && carriesLever(card, k) ? reasons[k] : heard; });
+    if (card.stayIn) out.go = HEARD.stay[i]; else if (card.near) out.go = HEARD.near[i];
+    return out;
+  }
+
+
   // ---- [stream:guardian] ----
   /* The guardian of the day. A person's own ten bodies (where each stood on the day they were born) are their ten guardians, and each keeps the house
      it was born into: that never changes, and no two birthdays share all ten. Each card day ONE of them is on duty: the one today's Moon stands in the
@@ -1622,6 +1730,10 @@
 
   // ---- [exports:plate] ----
 
+
+  // ---- [exports:energy] ----
+  api.effortOf = effortOf; api.EFFORT = EFFORT; api.WEIGHT = WEIGHT; api.energyShare = energyShare; api.TR_STYLE = TR_STYLE;
+  api.EFFORT_STYLE = EFFORT_STYLE; api.tasteOf = tasteOf;
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSEngine = api;
 })(typeof window !== 'undefined' ? window : this);

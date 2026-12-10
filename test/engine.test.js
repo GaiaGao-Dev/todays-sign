@@ -136,12 +136,12 @@ ok(alcAllowedSeen > 50, 'alcohol does appear when allowed (' + alcAllowedSeen + 
 const names = (card) => ['go', 'eat', 'drink'].map((k) => card.picks[k] ? card.picks[k].id : '-').join(' / ');
 let seen = { go: {}, eat: {}, drink: {} };
 for (let i = 0; i < 60; i++) {
-  const cc = E.drawCard({ y: 1996, m: 1, d: 1, gender: 'f', mood: 'great', system: 'bazi' }, new Date(2026, 10, 1 + i, 20, 0));
+  const cc = E.drawCard({ y: 1996, m: 1, d: 1, gender: 'f', mood: 'great', energy: 0.5, system: 'bazi' }, new Date(2026, 10, 1 + i, 20, 0)); // both answers, the same every evening: with the levers weighed and no longer gates, the mood alone no longer turns the pool over day by day ([tests:energy] counts that case)
   ['go', 'eat', 'drink'].forEach((k) => { seen[k][cc.picks[k].id] = 1; });
 }
-ok(Object.keys(seen.go).length >= 8, 'one person, 60 evenings: at least 8 different things to do (' + Object.keys(seen.go).length + ')');
-ok(Object.keys(seen.eat).length >= 8, 'one person, 60 evenings: at least 8 different dinners (' + Object.keys(seen.eat).length + ')');
-ok(Object.keys(seen.drink).length >= 6, 'one person, 60 evenings: at least 6 different drinks (' + Object.keys(seen.drink).length + ')');
+ok(Object.keys(seen.go).length >= 8, 'one person, the same two answers, 60 evenings: at least 8 different things to do (' + Object.keys(seen.go).length + ')');
+ok(Object.keys(seen.eat).length >= 8, 'one person, the same two answers, 60 evenings: at least 8 different dinners (' + Object.keys(seen.eat).length + ')');
+ok(Object.keys(seen.drink).length >= 6, 'one person, the same two answers, 60 evenings: at least 6 different drinks (' + Object.keys(seen.drink).length + ')');
 
 // --- a tired, low evening leans to staying in; daytime never does
 let stay = 0, total = 0;
@@ -162,21 +162,21 @@ ok(stay / total > 0.3, 'low evenings often say stay in (' + stay + '/' + total +
     const ws = E.drawCard({ y: b[0], m: b[1], d: b[2], gender: 'f', mood: 'great', system: 'west' }, new Date(2026, 10, dday, hr, 0));
     cnt++; hs[cc.attrs.house] = 1;
     if (cc.attrs.house !== ws.attrs.house || cc.attrs.luckyEl !== bz.attrs.luckyEl || cc.attrs.flavor !== bz.attrs.flavor) leverOk = false;
-    if (!cc.picks.go.styles.some((s) => E.HOUSES[cc.attrs.house].styles.indexOf(s) >= 0)) leverOk = false;
-    if (cc.picks.eat.flavor.indexOf(cc.attrs.flavor) < 0) flavOk = false;
-    if (cc.picks.drink.color.indexOf(cc.attrs.luckyTag) < 0) colOk = false;
+    const w = E.words(cc, 'zh'); // a lever is weighed now, not a gate: a pick need not carry it, but the card may only say it does when it does
+    if (!w.reasons || !w.reasons.go || !w.reasons.eat || !w.reasons.drink || !w.todayEl) { leverOk = false; continue; }
+    if (!cc.picks.go.styles.some((s) => E.HOUSES[cc.attrs.house].styles.indexOf(s) >= 0) && w.reasons.go === E.HOUSES[cc.attrs.house].zh) leverOk = false;
+    if (cc.picks.eat.flavor.indexOf(cc.attrs.flavor) < 0 && w.reasons.eat.indexOf('吃' + E.FLAVOR[cc.attrs.flavor].zh + '的') >= 0) flavOk = false;
+    if (cc.picks.drink.color.indexOf(cc.attrs.luckyTag) < 0 && w.reasons.drink.indexOf('幸运色') >= 0) colOk = false;
     if (cc.picks.go.kind === 'stay' && !(hr === 20 && (cc.attrs.house === 4 || cc.attrs.house === 12))) stayN++;
-    const w = E.words(cc, 'zh');
-    if (!w.reasons || !w.reasons.go || !w.reasons.eat || !w.reasons.drink || !w.todayEl) leverOk = false;
   }
-  ok(leverOk, 'mix: house from the zodiac, colour and flavour from the five elements, outing matches the house');
-  ok(flavOk, 'mix: the dish carries the day flavour');
-  ok(colOk, 'mix: the drink carries the lucky colour');
+  ok(leverOk, 'mix: house from the zodiac, colour and flavour from the five elements; the outing is said to match the house only when it does');
+  ok(flavOk, 'mix: the dish is said to carry the day flavour only when it does');
+  ok(colOk, 'mix: the drink is said to carry the lucky colour only when it does');
   eq(Object.keys(hs).length, 12, 'mix: a month walks the Moon through all twelve houses');
   eq(stayN, 0, 'mix: in a great mood, staying in only comes up on evenings when the Moon is in the house of home or retreat (' + stayN + '/' + cnt + ')');
   let seenGo = {};
-  for (let i = 0; i < 60; i++) seenGo[E.drawCard({ y: 1996, m: 1, d: 1, gender: 'f', mood: 'great', system: 'mix' }, new Date(2026, 10, 1 + i, 20, 0)).picks.go.id] = 1;
-  ok(Object.keys(seenGo).length >= 8, 'mix: one person, 60 evenings, at least 8 different outings (' + Object.keys(seenGo).length + ')');
+  for (let i = 0; i < 60; i++) seenGo[E.drawCard({ y: 1996, m: 1, d: 1, gender: 'f', mood: 'great', energy: 0.5, system: 'mix' }, new Date(2026, 10, 1 + i, 20, 0)).picks.go.id] = 1;
+  ok(Object.keys(seenGo).length >= 8, 'mix: one person, the same two answers, 60 evenings, at least 8 different outings (' + Object.keys(seenGo).length + ')');
 }
 
 // --- table card
@@ -441,6 +441,133 @@ show('table, evening', E.drawTable(table, evening));
 
 
 // ---- [tests:plate] ----
+
+
+// ---- [tests:energy] ----
+(function () { // what they have left: the second answer. Sixty for what they said, forty for the chart; with little left, nowhere far, and with nothing left, nowhere
+  const TAGS = ['bold', 'playful', 'share', 'quiet', 'classic', 'adventurous', 'clean', 'comforting', 'indulgent', 'signature'];
+  const me = { y: 1995, m: 6, d: 15, gender: 'f', system: 'mix', where: 'anywhere' }, HOURS = [9, 13, 16, 20, 23]; // the made-up person; one hour in each time of day
+  const when = (d, hr) => new Date(2026, 11, 9 + d, hr, 0), card = (extra, d, hr) => E.drawCard(Object.assign({}, me, extra), when(d, hr));
+  const ids = (c) => ['go', 'eat', 'drink'].map((k) => (c.picks[k] ? c.picks[k].id : '-')).join('/'), near0 = (a, b) => Math.abs(a - b) < 1e-9;
+
+  // effort
+  const outings = E.DO.filter((it) => it.kind === 'do'), stays = E.DO.filter((it) => it.kind === 'stay');
+  eq(outings.filter((it) => !(E.EFFORT[it.id] >= 1 && E.EFFORT[it.id] <= 5 && E.EFFORT[it.id] % 1 === 0)).map((it) => it.id).join(' '), '', 'energy: every outing has an effort of its own, a whole number from 1 to 5');
+  eq(Object.keys(E.EFFORT).filter((id) => !outings.some((it) => it.id === id)).join(' '), '', 'energy: no effort is kept for an outing that is not in the list');
+  ok(outings.length === 44 && outings.every((it) => E.effortOf(it) === E.EFFORT[it.id]) && stays.length === 5 && stays.every((it) => E.effortOf(it) === 1), 'energy: an outing takes what the table says, and staying in takes 1');
+  eq(Object.keys(E.EFFORT_STYLE).sort().join(), TAGS.slice().sort().join(), 'energy: each of the ten tags moves the effort of a dish or a drink, and nothing else does');
+  ok(E.GEN.concat(E.MENU).every((it) => { const x = E.effortOf(it); return x >= 1 && x <= 5; }), 'energy: every dish and drink has an effort from 1 to 5');
+  const byId = (id) => E.GEN.filter((it) => it.id === id)[0];
+  ok(E.effortOf(byId('g-hot-pot')) === 5 && E.effortOf(byId('g-congee')) === 1 && near0(E.effortOf(byId('g-bagel')), 3.3) && near0(E.effortOf(byId('g-black-coffee')), 2), 'energy: a dish starts at 3 and its tags move it: hot pot 5 (share, bold, playful, held at the top), congee 1, a bagel 3.3, black coffee 2');
+  ok(E.effortOf({ id: 'a-not-yet', kind: 'do', styles: ['bold', 'clean'] }) === 3.6, 'energy: an outing nobody has given a number yet gets one from its tags, as a dish does');
+
+  // the weights
+  eq(E.WEIGHT.user + E.WEIGHT.natal + E.WEIGHT.today, 100, 'energy: the weights sum to 100');
+  ok(E.WEIGHT.user === 60 && E.WEIGHT.natal + E.WEIGHT.today === 40, 'energy: what they said counts 60, the chart 40');
+  ok(E.energyShare(null) === 0 && E.energyShare(undefined) === 0 && near0(E.energyShare(1), 0.5) && near0(E.energyShare(0.4), 0.5) && near0(E.energyShare(0.2), 0.7) && near0(E.energyShare(0), 0.9), 'energy: its share of the sixty is nothing when it was not given, half when there is plenty, nine tenths when there is nothing left');
+  ok([0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 1].every((e, i, a) => i === 0 || E.energyShare(e) <= E.energyShare(a[i - 1]) + 1e-12), 'energy: the less is left, the more of the sixty it takes');
+  { // the sum itself, on a thing made up for the purpose
+    const it = { id: 'x', kind: 'eat', cat: 'dinner', styles: ['quiet', 'clean'], flavor: ['salty'], color: ['dark'], temp: 'hot', has: [] };
+    const all = { taste: true, mood: ['quiet', 'clean'], styles: ['quiet', 'clean'], chapter: ['clean', 'quiet'], flavor: 'salty', flavorW: 5, temp: 'hot', color: 'dark', lean: { quiet: 2 }, energy: null };
+    const t = E.tasteOf(it, all);
+    ok(near0(t.user, 1) && near0(t.natal, 1) && near0(t.today, 1) && near0(t.taste, 100) && t.priors === 0 && near0(t.total, 100), 'energy: a thing that fits the mood, the chart and the day in everything comes to a hundred');
+    const none = E.tasteOf(it, { taste: true, mood: ['bold'], styles: ['bold'], chapter: [], flavor: 'sour', lean: { quiet: -2 }, energy: null });
+    ok(none.user === 0 && none.natal === 0 && none.today === 0 && none.taste === 0, 'energy: and one that fits in nothing comes to nothing');
+    const plain = E.tasteOf(it, { taste: true, mood: [], styles: [], chapter: [], energy: null });
+    ok(near0(plain.user, 0.5) && near0(plain.today, 0.5) && near0(plain.taste, 60 * 0.5 + 25 * 0.5), 'energy: a mood with no styles, a slot with no lever and a day with no transits each count as half');
+    const low = E.tasteOf(it, Object.assign({}, all, { energy: 0.25 })); // effort 1.6 against the 2 they have: fits 0.9; the energy takes 0.65 of the sixty
+    ok(near0(low.user, 0.35 * 1 + 0.65 * 0.9), 'energy: what they said is the mood and the energy together, the energy weighing more the less of it there is (' + low.user + ')');
+    const pr = E.tasteOf(Object.assign({}, it, { partner: true }), Object.assign({}, all, { cats: { dinner: 1 }, boost: { dinner: 3 } }));
+    ok(near0(pr.priors, 6 * (0.6 + 1 + 3)) && near0(pr.taste, 100), 'energy: the time of day, a partner and the pull toward home are added on top, six to one of the old units, and are no part of the hundred');
+    const sh = Object.assign({}, it, { share: true, styles: ['quiet'] }), alone = E.tasteOf(sh, { taste: true, mood: ['quiet', 'clean'], styles: [], chapter: [], share: -1.5, energy: null }), company = E.tasteOf(sh, { taste: true, mood: ['quiet', 'clean'], styles: [], chapter: [], share: 0.5, energy: null });
+    ok(near0(alone.user, 0) && near0(company.user, 0.75), 'energy: a thing made for company loses when the mood is not for company and gains when it is');
+  }
+  const tones = {}; let trBad = [];
+  for (let h = 1; h <= 12; h++) { if (!E.TR_STYLE[h]) { trBad.push('house ' + h); continue; } Object.keys(E.TR_STYLE[h]).forEach((k) => { tones[k] = 1; if ('gth'.indexOf(k) < 0) trBad.push(h + k); Object.keys(E.TR_STYLE[h][k]).forEach((tag) => { const v = E.TR_STYLE[h][k][tag]; if (TAGS.indexOf(tag) < 0 || !(Math.abs(v) > 0 && Math.abs(v) <= 1)) trBad.push(h + k + tag); }); }); }
+  eq(trBad.join(' '), '', 'energy: every house leans the day toward tags that exist, by its tone (kind, hard, or the Moon in it)'); eq(Object.keys(tones).sort().join(''), 'ght', 'energy: all three tones lean');
+
+  // no energy given: older callers
+  const c0 = card({ mood: 'calm' }, 0, 20), cN = card({ mood: 'calm', energy: null }, 0, 20);
+  ok(c0.energy === null && cN.energy === null && c0.stayIn === false && c0.near === false && ids(c0) === ids(cN) && c0.picks.go && c0.picks.eat && c0.picks.drink, 'energy: with no energy given nothing breaks: the card is whole, card.energy === null, and it is neither a stay-in nor a near one by rule');
+  ok(['x', '', NaN, {}, true, Infinity].every((v) => { const c = card({ mood: 'calm', energy: v }, 0, 20); return c.energy === null && ids(c) === ids(c0); }), 'energy: what is not a number is no answer');
+  ok(card({ mood: 'calm', energy: 7 }, 0, 20).energy === 1 && card({ mood: 'calm', energy: -3 }, 0, 20).energy === 0 && card({ mood: 'calm', energy: '0.5' }, 0, 20).energy === 0.5, 'energy: it is kept between 0 and 1');
+  ok(['user', 'chart'].indexOf(c0.lead.go) >= 0 && ['user', 'chart'].indexOf(c0.lead.eat) >= 0 && ['user', 'chart'].indexOf(c0.lead.drink) >= 0, 'energy: the card says which had most say in each pick');
+
+  // with nothing left: stay in. With little left: nowhere far
+  const stayBad = [], nearBad = [], someBad = [], leadBad = []; let nStay = 0, dayStay = 0;
+  for (const sys of systems) for (const b of [[1995, 6, 15], [2010, 6, 1], [1979, 12, 25], [2004, 2, 29]]) for (let d = 0; d < 8; d++) for (const hr of HOURS) for (const mood of moods) {
+    const inp = { y: b[0], m: b[1], d: b[2], gender: 'f', mood, system: sys, where: 'anywhere' }, tag = [sys, b.join('-'), d, hr, mood].join(' ');
+    const a = E.drawCard(Object.assign({ energy: 0.1 }, inp), when(d, hr)); nStay++; if (hr < 17) dayStay++;
+    if (!a.picks.go || a.picks.go.kind !== 'stay' || a.stayIn !== true || a.near !== false) stayBad.push(tag);
+    const n = E.drawCard(Object.assign({ energy: 0.3 }, inp), when(d, hr));
+    if (!n.picks.go || E.effortOf(n.picks.go) > 2 || n.near !== true || n.stayIn !== false) nearBad.push(tag + ' ' + (n.picks.go && n.picks.go.id));
+    const f = E.drawCard(Object.assign({ energy: 0.7 }, inp), when(d, hr));
+    if (f.stayIn || f.near || !f.picks.go) someBad.push(tag);
+    [a, n, f].forEach((c) => { ['go', 'eat', 'drink'].forEach((k) => { if (!c.picks[k] || ['user', 'chart'].indexOf(c.lead[k]) < 0) leadBad.push(tag + ' ' + k); }); });
+  }
+  eq(stayBad.length, 0, 'energy: with 0.1 left the outing is to stay in, on every day, at every time of day, in every mood (' + nStay + ' cards, ' + dayStay + ' of them by day); first: ' + stayBad.slice(0, 3).join(' | '));
+  eq(nearBad.length, 0, 'energy: with 0.3 left the outing takes 2 or less and the card says near; first: ' + nearBad.slice(0, 3).join(' | '));
+  eq(someBad.length, 0, 'energy: with 0.7 left the card is neither; first: ' + someBad.slice(0, 3).join(' | '));
+  eq(leadBad.length, 0, 'energy: every pick is said to have gone by them or by the chart; first: ' + leadBad.slice(0, 3).join(' | '));
+  { // the two lines, exactly
+    const at15 = card({ mood: 'great', energy: 0.15 }, 1, 13), at16 = card({ mood: 'great', energy: 0.16 }, 1, 13), at40 = card({ mood: 'great', energy: 0.4 }, 1, 13), at41 = card({ mood: 'great', energy: 0.41 }, 1, 13);
+    ok(at15.stayIn && !at15.near && at15.picks.go.kind === 'stay' && !at16.stayIn && at16.near && at40.near && E.effortOf(at40.picks.go) <= 2 && !at41.near && !at41.stayIn, 'energy: the lines are at 0.15 and at 0.4, and each is on the low side');
+    const day = card({ mood: 'great', energy: 0.1 }, 1, 9), night = card({ mood: 'great', energy: 0.1 }, 1, 20);
+    ok(E.words(day, 'zh').rows[0].label === '今天' && E.words(day, 'en').rows[0].label === 'Today' && E.words(night, 'zh').rows[0].label === '今晚' && E.words(night, 'en').rows[0].label === 'Tonight', 'energy: staying in is said for today by day, and for tonight at night');
+    const venue = card({ mood: 'calm', energy: 0.1, where: 'venue' }, 1, 20);
+    ok(venue.picks.go === null && venue.lead.go === null && !venue.stayIn && !venue.near && venue.picks.eat && venue.picks.drink && [E.words(venue, 'zh'), E.words(venue, 'en')].every((w) => !/undefined|NaN/.test(JSON.stringify(w)) && w.rows.length === 2 && ['go', 'eat', 'drink'].every((k) => w.reasons[k].indexOf('{') < 0)), 'energy: at a venue there is no outing to keep them from, and nothing breaks');
+  }
+
+  // the more is left, the more the outing takes
+  const mean = {}, meanFood = {};
+  [0.3, 0.6, 1].forEach((e) => { let s = 0, sf = 0, n = 0; for (let d = 0; d < 30; d++) for (const hr of HOURS) for (const mood of moods) { const c = card({ mood, energy: e }, d, hr); s += E.effortOf(c.picks.go); sf += E.effortOf(c.picks.eat) + E.effortOf(c.picks.drink); n++; } mean[e] = s / n; meanFood[e] = sf / (2 * n); mean.n = n; });
+  ok(mean.n >= 200 && mean[0.3] < mean[0.6] && mean[0.6] < mean[1], 'energy: over ' + mean.n + ' cards each, the outing takes more the more is left: ' + mean[0.3].toFixed(2) + ' at 0.3, ' + mean[0.6].toFixed(2) + ' at 0.6, ' + mean[1].toFixed(2) + ' at 1.0');
+  ok(meanFood[0.3] < meanFood[0.6] && meanFood[0.6] < meanFood[1], 'energy: and so do the dish and the drink: ' + meanFood[0.3].toFixed(2) + ', ' + meanFood[0.6].toFixed(2) + ', ' + meanFood[1].toFixed(2));
+
+  // fixed once turned; the rules that are gates stay gates at every energy
+  let same = true, alcBad = [], dietBad = [], alcSeen = 0, cards = 0;
+  for (const e of [undefined, 0.1, 0.3, 0.8]) for (const sys of systems) for (const wh of wheres) for (const part of parts) for (const mood of moods) for (const b of [[1995, 6, 15], [2010, 6, 1], [2006, 3, 3]]) for (const R of [{}, { alcohol: true }, { vegan: true, gluten: true, nuts: true, spicy: true, pork: true, seafood: true }]) {
+    const inp = { y: b[0], m: b[1], d: b[2], gender: 'f', mood, system: sys, where: wh, part, restrictions: R, energy: e }, c1 = E.drawCard(inp, evening), c2 = E.drawCard(inp, evening); cards++;
+    if (ids(c1) !== ids(c2) || JSON.stringify(c1.lead) !== JSON.stringify(c2.lead) || c1.stayIn !== c2.stayIn || c1.near !== c2.near || c1.energy !== c2.energy || JSON.stringify(E.words(c1, 'zh')) !== JSON.stringify(E.words(c2, 'zh'))) same = false;
+    const alc = hasAlc(c1), tag = [e, sys, wh, part, mood, b.join('-'), JSON.stringify(R)].join(' ');
+    if (alc && (part !== 'dinner' && part !== 'late' || c1.age < 21 || mood === 'low' || R.alcohol)) alcBad.push(tag); if (alc) alcSeen++;
+    ['eat', 'drink'].forEach((k) => { if (!c1.picks[k] || E.blocked(c1.picks[k], R)) dietBad.push(tag + ' ' + k); });
+  }
+  ok(same, 'energy: the same person, day, time of day, mood and energy always give the same card (' + cards + ' cards, each drawn twice)');
+  eq(alcBad.length, 0, 'energy: at every energy, no alcohol before evening, under 21, on a low day, or for someone who does not drink; first: ' + alcBad.slice(0, 3).join(' | '));
+  ok(alcSeen > 50, 'energy: and alcohol does appear where it is allowed (' + alcSeen + ' of ' + cards + ')');
+  eq(dietBad.length, 0, 'energy: at every energy, no dish or drink breaks what they do not eat, and none is missing; first: ' + dietBad.slice(0, 3).join(' | '));
+
+  // reasons: the card says whom it listened to, and claims the chart only where the chart led and the pick carries it
+  const said = { heard: 0, chart: 0, stay: 0, near: 0 }, rBad = []; let nR = 0;
+  for (const e of [undefined, 0.1, 0.3, 0.5, 1]) for (let d = 0; d < 20; d++) for (const hr of HOURS) for (const mood of moods) {
+    const c = card({ mood, energy: e }, d, hr), z = E.words(c, 'zh'), w = E.words(c, 'en'), tag = [e, d, hr, mood].join(' '), M = E.MOODS[mood], n = e === undefined ? 0 : Math.round(1 + 4 * e); nR++;
+    const heardZ = '今天这张主要听你的：' + M.zh + (e === undefined ? '。' : '，还剩 ' + n + ' 格劲。'), heardE = 'This one listens to you today: ' + M.en.toLowerCase() + (e === undefined ? '.' : ', ' + n + ' of 5 left.');
+    ['go', 'eat', 'drink'].forEach((k) => {
+      const rz = z.reasons && z.reasons[k], re = w.reasons && w.reasons[k], it = c.picks[k];
+      if (!rz || !re || /[{}]|undefined|NaN/.test(rz + re)) { rBad.push(tag + ' ' + k + ' is not whole'); return; }
+      const carries = k === 'eat' ? it.flavor.indexOf(c.attrs.flavor) >= 0 : k === 'drink' ? it.color.indexOf(c.attrs.luckyTag) >= 0 : it.styles.some((s) => c.attrs.styles.indexOf(s) >= 0);
+      if (k === 'go' && c.stayIn) { said.stay++; if (rz !== '劲见底了，今天哪也别去。' || re !== 'You are running on empty: stay in today.') rBad.push(tag + ' stay'); }
+      else if (k === 'go' && c.near) { said.near++; if (rz !== '劲不多，挑了近的、省劲的。' || re !== 'Not much left in you: something near and easy.') rBad.push(tag + ' near'); }
+      else if (c.lead[k] === 'chart' && carries) { said.chart++; if (rz === heardZ || re === heardE || rz.indexOf('听你的') >= 0) rBad.push(tag + ' ' + k + ' should speak for the chart'); if (k === 'eat' && rz.indexOf('吃' + E.FLAVOR[c.attrs.flavor].zh + '的') < 0 || k === 'drink' && rz.indexOf('幸运色') < 0 || k === 'go' && rz !== E.HOUSES[c.attrs.house].zh) rBad.push(tag + ' ' + k + ' is not the chart’s own reason'); }
+      else { said.heard++; if (rz !== heardZ || re !== heardE) rBad.push(tag + ' ' + k + ' should say it listened: ' + rz + ' / ' + re); }
+    });
+  }
+  eq(rBad.length, 0, 'energy: every reason is whole in both languages; it is the chart’s only where the chart had most say and the pick carries what is claimed, and otherwise names the mood and how much is left; first: ' + rBad.slice(0, 3).join(' | '));
+  ok(said.heard > 100 && said.chart > 100 && said.stay === nR / 5 && said.near === nR / 5, 'energy: all four kinds of reason turn up ' + JSON.stringify(said));
+
+  // the chart's forty still shows: the dish has the day's flavour more often than one drawn blind from the same hour would
+  { let hit = 0, blind = 0, n = 0; const EATS = { morning: ['breakfast'], lunch: ['lunch'], afternoon: ['snack', 'dessert'], dinner: ['dinner'], late: ['latebite', 'dessert', 'snack'] };
+    for (const b of births) for (let d = 0; d < 30; d++) for (const hr of HOURS) { const c = E.drawCard({ y: b[0], m: b[1], d: b[2], gender: 'f', mood: moods[(d + hr) % moods.length], energy: 0.2 + 0.1 * (d % 9), system: 'mix' }, when(d, hr)), pool = E.GEN.filter((it) => it.kind === 'eat' && it.parts.indexOf(c.ctx.part) >= 0 && EATS[c.ctx.part].indexOf(it.cat) >= 0);
+      n++; if (c.picks.eat.flavor.indexOf(c.attrs.flavor) >= 0) hit++; blind += pool.filter((it) => it.flavor.indexOf(c.attrs.flavor) >= 0).length / pool.length; }
+    ok(hit > 1.3 * blind, 'energy: the day’s flavour is weighed, not dropped: ' + hit + ' of ' + n + ' dishes carry it, where a blind draw would give ' + blind.toFixed(0)); }
+
+  // the mood alone (no energy given), the same every evening: the levers no longer turn the pool over, so one mood shows fewer things than it did. Counted here so that it is seen
+  { const seenA = { go: {}, eat: {}, drink: {} };
+    for (let i = 0; i < 60; i++) { const c = E.drawCard({ y: 1996, m: 1, d: 1, gender: 'f', mood: 'great', system: 'bazi' }, new Date(2026, 10, 1 + i, 20, 0)); ['go', 'eat', 'drink'].forEach((k) => { seenA[k][c.picks[k].id] = 1; }); }
+    const nA = ['go', 'eat', 'drink'].map((k) => Object.keys(seenA[k]).length);
+    ok(nA[0] >= 4 && nA[1] >= 4 && nA[2] >= 3, 'energy: with the mood alone, the same every evening, 60 evenings still bring a few different things (' + nA.join('/') + ' outings/dinners/drinks; it was 12/10/8 while the levers were gates)'); }
+})();
 
 
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
