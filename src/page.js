@@ -89,7 +89,7 @@
     D.todayEl = E.ELS.indexOf(E.STEMS[c.pillar.stem].el); D.youEl = D.person ? E.ELS.indexOf(D.person.dmEl) : -1;
     D.todayW = c.moonSign % 4; D.youW = D.person ? D.person.sunSign % 4 : -1; D.look = D.open ? S.opened.mood : null;
     var nj = n.getTime() / 86400000 + 2440587.5; D.bz = null; D.timed = false;
-    D.sky = E.aspectOfDay(c.jd); D.skyWords = E.aspectWords(D.sky); // the sky of the card day: the same from its first hour to its last
+    D.sky = E.aspectOfDay(c.jd); D.transit = E.planets(c.jd); /* the planets as they stand on the card day: shown on the rim while the bead is read */ D.skyWords = E.aspectWords(D.sky); // the sky of the card day: the same from its first hour to its last
     if (D.b) { // the moment of birth: the clock time given, in the time zone given; without a time, noon
       var tm = /^(\d{2}):(\d{2})$/.exec(S.btime || ''), hour = tm ? +tm[1] + (+tm[2]) / 60 : null, tz = S.btz === 'here' || S.btz === '' || isNaN(+S.btz) ? -new Date(D.b[0], D.b[1] - 1, D.b[2], 12).getTimezoneOffset() / 60 : +S.btz;
       var bj = E.jdn(D.b[0], D.b[1], D.b[2]) - 0.5 + ((hour === null ? 12 : hour) - tz) / 24, pl = E.pillarsAt(bj, D.b[0], D.b[1], D.b[2], hour), lk = E.luck(pl, S.gender, bj, D.b[0]), cur = -1, np = E.pillarsAt(nj, c.y, c.m, c.d, null);
@@ -230,10 +230,10 @@
     if (V.hour !== null) { var h = E.mod(V.hour, 24), pt = E.DAYPARTS[E.context(st).part]; tm = { big: two(Math.floor(h)) + ' : ' + two(Math.floor((h - Math.floor(h)) * 60)), small: both(pt.zh, pt.en.toUpperCase()), hour: h, hint: both('左右拖动', 'DRAG SIDEWAYS') }; }
     return {
       t: t, lang: S.lang, geo: geo, sky: st, reduced: reduced, capUnits: Z() && N() ? 178 : 134,
-      ground: ground, look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, planets: D.planets, aspect: D.sky, selSky: !!V.selSky, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
+      ground: ground, look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, planets: D.planets, transit: D.person ? D.transit : null, aspect: D.sky, selSky: !!V.selSky, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
       bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, reveals: V.kinds,
       moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
-      dm: D.person ? D.person.dm : -1, bead: beadShown() && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null } : null,
+      dm: D.person ? D.person.dm : -1, bead: beadShown() && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null, sky: V.bead.sky || null } : null,
       moodBead: V.mood && D.bead ? { say: V.bead.moodSay } : null,
       duty: V.duty && D.bead && D.bead.guard ? dutyState() : null,
       travel: easeOut(V.travel), pos: V.pos, open: D.open, picks: D.picks, labels: labels(), date: D.date, ign: V.ign, t0: V.t0, sheen: sheen(t), fonts: fontsReady, person: !!D.person,
@@ -383,8 +383,9 @@
     }
     if (b.react !== null && t - b.react > 2) b.react = null;
     var reading = !!(b.say && b.say.body && b.say.fig && !b.say.card && beadShown() && (b.say.out === null || t < b.say.out));
-    if (reading) { if (!b.niche) b.niche = { t0: t, out: null }; else if (b.niche.out !== null) { b.niche.out = null; b.niche.t0 = Math.min(b.niche.t0, t - 2); } if (b.niche.t1 !== undefined && b.niche.t1 !== b.say.t0) b.niche.p0 = { tone: b.niche.tone, t1: b.niche.t1, sg: b.niche.sg || 1, house: b.niche.house }; /* what she was answering before this: she passes from that into this without a start */ b.niche.sg = Math.max(-1, Math.min(1, Math.cos(b.a) * 3)); b.niche.who = b.say.fig; b.niche.tone = b.say.tone; b.niche.house = b.say.house; b.niche.pair = b.say.pair || null; b.niche.t1 = b.say.t0; b.niche.rgb = E.GUARD_COLOR[b.say.fig] ? E.GUARD_COLOR[b.say.fig][2] : null; }
-    else if (b.niche) { if (b.niche.out === null) b.niche.out = t; else if (t - b.niche.out > 0.7) b.niche = null; } // she steps back, the leaves close, the door is gone
+    if (reading) { if (!b.niche) b.niche = { t0: t, out: null }; else if (b.niche.out !== null) { b.niche.out = null; b.niche.t0 = Math.min(b.niche.t0, t - 2); } if (b.niche.t1 !== undefined && b.niche.t1 !== b.say.t0) b.niche.p0 = { tone: b.niche.tone, t1: b.niche.t1, sg: b.niche.sg || 1, house: b.niche.house }; /* what she was answering before this: she passes from that into this without a start */ b.niche.sg = Math.max(-1, Math.min(1, Math.cos(b.a) * 3)); b.niche.who = b.say.fig; b.niche.tone = b.say.tone; b.niche.house = b.say.house; b.niche.lead = D.bead.list[b.say.house] ? D.bead.list[b.say.house].lead : null; b.niche.pair = b.say.pair || null; b.niche.t1 = b.say.t0; b.niche.rgb = E.GUARD_COLOR[b.say.fig] ? E.GUARD_COLOR[b.say.fig][2] : null; }
+    else if (b.niche) { if (b.niche.out === null) b.niche.out = t; else if (t - b.niche.out > 0.7) b.niche = null; }
+    if (b.sky) { if (grab || b.niche) b.sky.until = undefined; else if (b.sky.until === undefined) b.sky.until = t + 5; else if (t - b.sky.until > 0.7) b.sky = null; } // today's planets stay on the rim while the bead is held or she is out, and five seconds more // she steps back, the leaves close, the door is gone
     if (b.say && b.say.out !== null && t > b.say.out + 0.4) b.say = null;
     if (b.ring !== null && t - b.ring > 1.2) b.ring = null;
   }
@@ -393,7 +394,7 @@
     var lines = D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null; beadSay(beadLine(D.bead.soft ? D.bead.say.soft : lines[b.taps[i]++ % lines.length]), 3.8); buzz(6);
   }
   function beadGrab() {
-    var b = V.bead, h = beadHouseOf(b.sign); b.demo = null; b.next = null; b.cross = []; b.fastUntil = 0; b.t0 = clock; b.to = b.a; b.seen |= 1 << (h - 1);
+    var b = V.bead, h = beadHouseOf(b.sign); if (!b.sky) b.sky = { t0: clock }; else b.sky.until = undefined; /* a touch turns the chart to today's sky */ b.demo = null; b.next = null; b.cross = []; b.fastUntil = 0; b.t0 = clock; b.to = b.a; b.seen |= 1 << (h - 1);
     beadSay(beadHouseLine(h), 0, true); buzz(8); clearNote();
   }
   function beadMove(p) {
