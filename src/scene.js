@@ -1361,7 +1361,8 @@
     else if (pr.rel === 'hard' && !still && r > 0 && r < 0.9) { var fl = eW(r / 0.9, 0, 1); glow(ctx, cx, my, R * 0.5, [255, 120, 90], 0.5 * fl * A); spark(ctx, cx, my - R * 0.05, R * 0.5 * fl, [255, 220, 200], fl * A, 0.4); }
     ctx.restore();
   }
-  function nicheReady(st) { var bd = st.bead, n = bd && bd.niche, T = root.TSGuardian; return !!(n && T && T.sheet('fx-door-frame') && T.sheet('fx-door-leaves') && (T.plain ? T.plain(n.who) : T.sheet(n.who))); }
+  function staged(who) { var Pp = root.TSPuppet; return !!(Pp && Pp.has(who) && root.TS_PUPPET !== false); } // one who has a paper theatre is shown in it, and needs no painted door
+  function nicheReady(st) { var bd = st.bead, n = bd && bd.niche, T = root.TSGuardian; if (n && staged(n.who)) return true; return !!(n && T && T.sheet('fx-door-frame') && T.sheet('fx-door-leaves') && (T.plain ? T.plain(n.who) : T.sheet(n.who))); }
   function niche(ctx, L, st, lightUp) {
     if (!nicheReady(st) || (st.mood && st.mood.a > 0.3) || st.peek > 0.3 || (st.bzAnim && st.bzAnim.on)) return false;
     var bd = st.bead, n = bd.niche, T = root.TSGuardian, fr = T.sheet('fx-door-frame'), lv = T.sheet('fx-door-leaves'), sh = T.plain ? T.plain(n.who) : T.sheet(n.who);
@@ -1370,6 +1371,13 @@
     var come = still ? 1 : smooth(0, 0.22, c), peak = still ? 0 : Math.max(0, 1 - Math.abs(c - 0.26) / 0.06), open = (still ? 1 : easeOut(clamp((c - 0.25) / 0.42, 0, 1))) * (1 - smooth(0, 0.7, shut)), set = still ? 1 : easeOut(clamp((c - 0.25) / 0.65, 0, 1)), ts = still ? 0 : st12(t), i;
     ctx.save();
     var dk = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.03); dk.addColorStop(0, rgb(INK, 0.9 * come * al)); dk.addColorStop(0.82, rgb(INK, 0.74 * come * al)); dk.addColorStop(1, rgb(INK, 0)); ctx.fillStyle = dk; ctx.beginPath(); ctx.arc(cx, cy, R * 1.03, 0, TAU); ctx.fill(); // the middle of the wheel darkens to receive it
+    if (staged(n.who)) { // the paper theatre: the wheel's middle darkens, a peak of light, and the stage is there, a little too large, and settles
+      var th = still || c >= 0.26, t1h = Math.max(n.t1 === undefined ? n.t0 : n.t1, n.t0 + 0.9), gone = n.p0 ? { house: n.p0.house, since: t - t1h } : null;
+      if (th) root.TSPuppet.draw(ctx, n.who, cx, cy, R * (1 + 0.05 * (1 - set)), t, { ink: root.TS_INK || 'night', house: n.house, tone: n.tone || 'm', ang: bd.a, since: still ? 9 : t - t1h, gone: gone, still: still, al: al * (1 - smooth(0, 0.8, shut)) });
+      if (!still && peak > 0.01 && n.out === null) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, cx, cy, R * 1.15, [255, 250, 230], 0.85 * peak * al); ctx.globalCompositeOperation = 'source-over'; }
+      else if (!still && !th) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, cx, cy, R * 0.5 * come, [255, 246, 220], 0.5 * come * al); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.restore(); return true;
+    }
     var s0 = 0.95 + 0.05 * come; ctx.translate(cx, cy); ctx.scale(s0, s0); ctx.translate(-cx, -cy);
     ctx.save(); doorPath(ctx, dx, dy, dw, dh); ctx.clip(); // through the doorway: dark, her own light in it, and the two leaves swung in against the sides
     ctx.globalAlpha = come * al; ctx.fillStyle = 'rgb(9,9,20)'; ctx.fillRect(dx, dy, dw, dh); glow(ctx, cx, dy + dh * 0.44, dw * 0.62, col, 0.55 * open * al); glow(ctx, cx, dy + dh * 0.44, dw * 0.3, [255, 250, 230], 0.3 * open * al);

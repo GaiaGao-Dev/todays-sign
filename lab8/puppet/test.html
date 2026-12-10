@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#3a1420"><canvas id="c"></canvas>
+<script src="../../src/puppet.js"></script>
+<script>
+window.render = function (opts) { var cv = document.getElementById('c'), W = opts.W, H = opts.H; cv.width = W; cv.height = H; var ctx = cv.getContext('2d'); ctx.fillStyle = '#3a1420'; ctx.fillRect(0, 0, W, H); (opts.items || []).forEach(function (it) { TSPuppet.draw(ctx, 'venus', it.x, it.y, it.R, it.t || 0, it.o || {}); }); return true; };
+</script>

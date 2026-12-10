@@ -30,9 +30,9 @@ only when she says so: until then everything is committed on `dev`.
 ## Shape of the code
 
 Plain scripts, concatenated in this order (see `build.py`):
-`engine, artdata, hanzi, paint, food, places, card, looks, dusk, bazi, glass, guardian, rigdata, rig, scene, page`. Each
+`engine, artdata, hanzi, paint, food, places, card, looks, dusk, bazi, glass, guardian, clips, puppet, scene, page`. Each
 attaches one object to `window` (`TSEngine`, `TSArtData`, `TSHanzi`, `TSPaint`, `TSFood`, `TSCard`, `TSBazi`, `TSGlass`,
-`TSGuardian`, `TSRigData`, `TSRig`, `TSScene`). No modules, no build step
+`TSGuardian`, `TSClips`, `TSPuppet`, `TSScene`). No modules, no build step
 beyond concatenation, no dependencies at run time except web fonts.
 
 - **engine.js** has no drawing in it and runs under Node. A port to another platform starts here: `context(date)`,
@@ -118,8 +118,11 @@ beyond concatenation, no dependencies at run time except web fonts.
   `GUARD_VOICE`). In `scene.js` that is `niche()`, `soloLive()` and `pairLive()` (two, for the card for two:
   `pairOfDay()`), the thing each house keeps is `propLive()` (cut from `docs/fx/props.webp` by `FXC.props`). Their
   pictures are loaded by `guardian.js`, which also lays the card's own gold leaf into them (`gild()`). How they are
-  to MOVE is being changed (short clips from an image-to-video model: `MEMORY.md`, sections 6 and 7); `rig.js`,
-  `rigdata.js` and `rigged()` are a way of moving them that was refused and will go.
+  to MOVE has been changed three times (`MEMORY.md`, sections 6 and 7). As it stands: a guardian who has a paper
+  theatre (`puppet.js`: flat shapes in a handful of inks, pinned at the joints, drawn in a disc of radius 500, every
+  frame a function of time) is shown in it in the middle of the wheel (`staged()` and the first branch of `niche()`
+  in the scene); only Venus has one. Films of her (`clips.js`, `clipped()`) were refused and are no longer played for
+  her; the painted figure moved as one soft sheet (`liveFigure()`) is what the other nine still use.
 - Coming in, the page shows today's Moon and three lucky things, a colour, a direction and a number (`todayLuck()` in
   the engine, `duty()` and `moonFace()` in the scene). No guardian is shown there.
 - New functions in the engine are kept under marks of their own (`[stream:…]`, `[exports:…]`, `[tests:…]`): `STREAMS.md`.
