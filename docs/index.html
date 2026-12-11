@@ -1498,8 +1498,8 @@ select option { color: #111; }
     10: { g: { classic: 0.6, signature: 0.5 }, t: { comforting: 0.4 } }, 11: { g: { share: 0.8, playful: 0.5 }, t: { share: -0.6 } }, 12: { g: { quiet: 0.6 }, t: { quiet: 1 }, h: { quiet: 0.8 } }
   };
   var HEARD = { // the reason on a picture card that went by what they said, not by the chart. {M}: the mood as they gave it; {N}: how many of five are left
-    mood: ['This one listens to you today: {M}.', '今天这张主要听你的：{M}。'],
-    both: ['This one listens to you today: {M}, {N} of 5 left.', '今天这张主要听你的：{M}，还剩 {N} 格劲。'],
+    mood: ['You said {M}.', '你说{M}。'],
+    both: ['You said {M}, {N} of 5 left.', '你说{M}，还剩 {N} 格劲。'],
     stay: ['You are running on empty: stay in today.', '劲见底了，今天哪也别去。'],
     near: ['Not much left in you: something near and easy.', '劲不多，挑了近的、省劲的。']
   };
@@ -1565,10 +1565,28 @@ select option { color: #111; }
     if (slot === 'drink') return it.color.indexOf(at.luckyTag) >= 0;
     return card.system === 'mix' ? it.styles.some(function (s) { return at.styles.indexOf(s) >= 0; }) : (card.system === 'west' ? it.wel : it.el) === at.luckyEl; // the outing: the Moon's house where the zodiac leads, the lucky element otherwise
   }
-  function heardReasons(card, zh, reasons) { // the chart's reason for a slot stands only where the chart had most say AND the pick carries what the reason claims; otherwise the card says whom it listened to
+  // What a card that went by what they said can truly say of its pick: the tags the pick shares with the mood they gave (that is why it fitted), or,
+  // where it shares none, what it takes out of a person. [en, zh]: each follows "This place / dish / drink is" and "这地方 / 这道 / 这杯"; a third and fourth word, where given, are said of a dish or a drink in place of the first two.
+  var WHY_STYLE = { quiet: ['quiet', '安静', 'simple', '简单、不花哨'], clean: ['light and clean', '清爽'], comforting: ['comforting', '暖和、不折腾'], bold: ['bold', '带劲'], adventurous: ['something new', '新鲜、没试过'], playful: ['playful', '好玩'],
+    share: ['good with company', '适合有人一起'], indulgent: ['a treat', '是犒劳'], signature: ['a house favourite', '是招牌'], classic: ['a classic', '经典、不出错'] };
+  var WHY_EFFORT = [null, ['no effort at all', '一点不费劲'], ['easy', '省劲'], null, ['worth the effort', '值得花点劲'], ['worth the trip', '值得跑一趟']]; // of an outing, by what it takes (1 to 5); three is not worth a word
+  var WHY_THING = { go: ['This place is ', '这地方'], stay: ['Staying in is ', '在家'], eat: ['This dish is ', '这道'], drink: ['This drink is ', '这杯'] };
+  function whyOf(card, k) { // the tags and the effort a heard reason may claim of the pick in slot k: [{ tag } or { effort }], two at most
+    var it = card.picks[k], m = MOODS[card.mood] || MOODS.calm, out = [], i, ef;
+    if (!it) return out;
+    for (i = 0; i < m.styles.length && out.length < 2; i++) if (it.styles && it.styles.indexOf(m.styles[i]) >= 0 && WHY_STYLE[m.styles[i]]) out.push({ tag: m.styles[i] });
+    if (k === 'go' && out.length < 2) { ef = Math.round(effortOf(it)); if (WHY_EFFORT[ef]) out.push({ effort: ef }); }
+    if (!out.length && it.styles) for (i = 0; i < it.styles.length && !out.length; i++) if (WHY_STYLE[it.styles[i]]) out.push({ tag: it.styles[i] }); // it shares nothing with the mood: its own first word
+    return out;
+  }
+  function heardReasons(card, zh, reasons) { // the chart's reason for a slot stands only where the chart had most say AND the pick carries what the reason claims; otherwise the card says whom it listened to, and what of the pick answers that
     var i = zh ? 1 : 0, e = card.energy === undefined ? null : card.energy, m = MOODS[card.mood] || MOODS.calm, out = {};
     var heard = (e === null ? HEARD.mood : HEARD.both)[i].replace('{M}', zh ? m.zh : m.en.toLowerCase()).replace('{N}', e === null ? '' : Math.round(1 + 4 * e));
-    ['go', 'eat', 'drink'].forEach(function (k) { out[k] = card.lead[k] === 'chart' && carriesLever(card, k) ? reasons[k] : heard; });
+    ['go', 'eat', 'drink'].forEach(function (k) {
+      if (card.lead[k] === 'chart' && carriesLever(card, k)) { out[k] = reasons[k]; return; }
+      var why = whyOf(card, k).map(function (w) { var x = w.tag ? WHY_STYLE[w.tag] : WHY_EFFORT[w.effort]; return k !== 'go' && x.length > 2 ? x[2 + i] : x[i]; }), it = card.picks[k], th = WHY_THING[k === 'go' && it && it.kind === 'stay' ? 'stay' : k][i];
+      out[k] = why.length ? heard + (zh ? th + why.join('、') + '。' : ' ' + th + why.join(' and ') + '.') : heard;
+    });
     if (card.stayIn) out.go = HEARD.stay[i]; else if (card.near) out.go = HEARD.near[i];
     return out;
   }
@@ -1894,7 +1912,7 @@ select option { color: #111; }
 
   // ---- [exports:energy] ----
   api.effortOf = effortOf; api.EFFORT = EFFORT; api.WEIGHT = WEIGHT; api.energyShare = energyShare; api.TR_STYLE = TR_STYLE;
-  api.EFFORT_STYLE = EFFORT_STYLE; api.tasteOf = tasteOf;
+  api.EFFORT_STYLE = EFFORT_STYLE; api.tasteOf = tasteOf; api.WHY_STYLE = WHY_STYLE; api.WHY_EFFORT = WHY_EFFORT; api.effortOf = api.effortOf || effortOf;
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSEngine = api;
 })(typeof window !== 'undefined' ? window : this);

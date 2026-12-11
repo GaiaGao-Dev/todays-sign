@@ -542,19 +542,25 @@ show('table, evening', E.drawTable(table, evening));
   const said = { heard: 0, chart: 0, stay: 0, near: 0 }, rBad = []; let nR = 0;
   for (const e of [undefined, 0.1, 0.3, 0.5, 1]) for (let d = 0; d < 20; d++) for (const hr of HOURS) for (const mood of moods) {
     const c = card({ mood, energy: e }, d, hr), z = E.words(c, 'zh'), w = E.words(c, 'en'), tag = [e, d, hr, mood].join(' '), M = E.MOODS[mood], n = e === undefined ? 0 : Math.round(1 + 4 * e); nR++;
-    const heardZ = '今天这张主要听你的：' + M.zh + (e === undefined ? '。' : '，还剩 ' + n + ' 格劲。'), heardE = 'This one listens to you today: ' + M.en.toLowerCase() + (e === undefined ? '.' : ', ' + n + ' of 5 left.');
+    const heardZ = '你说' + M.zh + (e === undefined ? '。' : '，还剩 ' + n + ' 格劲。'), heardE = 'You said ' + M.en.toLowerCase() + (e === undefined ? '.' : ', ' + n + ' of 5 left.');
     ['go', 'eat', 'drink'].forEach((k) => {
       const rz = z.reasons && z.reasons[k], re = w.reasons && w.reasons[k], it = c.picks[k];
       if (!rz || !re || /[{}]|undefined|NaN/.test(rz + re)) { rBad.push(tag + ' ' + k + ' is not whole'); return; }
       const carries = k === 'eat' ? it.flavor.indexOf(c.attrs.flavor) >= 0 : k === 'drink' ? it.color.indexOf(c.attrs.luckyTag) >= 0 : it.styles.some((s) => c.attrs.styles.indexOf(s) >= 0);
       if (k === 'go' && c.stayIn) { said.stay++; if (rz !== '劲见底了，今天哪也别去。' || re !== 'You are running on empty: stay in today.') rBad.push(tag + ' stay'); }
       else if (k === 'go' && c.near) { said.near++; if (rz !== '劲不多，挑了近的、省劲的。' || re !== 'Not much left in you: something near and easy.') rBad.push(tag + ' near'); }
-      else if (c.lead[k] === 'chart' && carries) { said.chart++; if (rz === heardZ || re === heardE || rz.indexOf('听你的') >= 0) rBad.push(tag + ' ' + k + ' should speak for the chart'); if (k === 'eat' && rz.indexOf('吃' + E.FLAVOR[c.attrs.flavor].zh + '的') < 0 || k === 'drink' && rz.indexOf('幸运色') < 0 || k === 'go' && rz !== E.HOUSES[c.attrs.house].zh) rBad.push(tag + ' ' + k + ' is not the chart’s own reason'); }
-      else { said.heard++; if (rz !== heardZ || re !== heardE) rBad.push(tag + ' ' + k + ' should say it listened: ' + rz + ' / ' + re); }
+      else if (c.lead[k] === 'chart' && carries) { said.chart++; if (rz.indexOf(heardZ) === 0 || re.indexOf(heardE) === 0 || rz.indexOf('你说') === 0) rBad.push(tag + ' ' + k + ' should speak for the chart'); if (k === 'eat' && rz.indexOf('吃' + E.FLAVOR[c.attrs.flavor].zh + '的') < 0 || k === 'drink' && rz.indexOf('幸运色') < 0 || k === 'go' && rz !== E.HOUSES[c.attrs.house].zh) rBad.push(tag + ' ' + k + ' is not the chart’s own reason'); }
+      else { said.heard++; if (rz.indexOf(heardZ) !== 0 || re.indexOf(heardE) !== 0) rBad.push(tag + ' ' + k + ' should say it listened: ' + rz + ' / ' + re);
+        // and what it goes on to say of the pick must be true of the pick: a tag it carries, or (of an outing) what it takes
+        const restZ = rz.slice(heardZ.length), restE = re.slice(heardE.length); let claims = 0;
+        for (const t in E.WHY_STYLE) { const W = E.WHY_STYLE[t], food = k !== 'go' && W.length > 2, inZ = restZ.indexOf(W[food ? 3 : 1]) >= 0, inE = restE.indexOf(W[food ? 2 : 0]) >= 0; if (inZ !== inE) rBad.push(tag + ' ' + k + ' says ' + t + ' in one language only'); if (inZ) { claims++; if (it.styles.indexOf(t) < 0) rBad.push(tag + ' ' + k + ' claims ' + t + ' of ' + it.id); } }
+        E.WHY_EFFORT.forEach((w, ef) => { if (w && restZ.indexOf(w[1]) >= 0) { claims++; if (k !== 'go' || Math.round(E.effortOf(it)) !== ef) rBad.push(tag + ' ' + k + ' claims effort ' + ef + ' of ' + it.id); } });
+        if (restZ && !claims) rBad.push(tag + ' ' + k + ' says something of the pick that is no tag of it: ' + restZ); if (claims) said.told = (said.told || 0) + 1; }
     });
   }
   eq(rBad.length, 0, 'energy: every reason is whole in both languages; it is the chart’s only where the chart had most say and the pick carries what is claimed, and otherwise names the mood and how much is left; first: ' + rBad.slice(0, 3).join(' | '));
   ok(said.heard > 100 && said.chart > 100 && said.stay === nR / 5 && said.near === nR / 5, 'energy: all four kinds of reason turn up ' + JSON.stringify(said));
+  ok(said.told > 0.9 * said.heard, 'energy: a card that went by what they said also says what of the pick answers it (' + said.told + ' of ' + said.heard + ')');
 
   // the chart's forty still shows: the dish has the day's flavour more often than one drawn blind from the same hour would
   { let hit = 0, blind = 0, n = 0; const EATS = { morning: ['breakfast'], lunch: ['lunch'], afternoon: ['snack', 'dessert'], dinner: ['dinner'], late: ['latebite', 'dessert', 'snack'] };
