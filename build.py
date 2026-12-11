@@ -10,6 +10,15 @@ FONTS = ('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&famil
 SITE = 'https://gaiagao-dev.github.io/todays-sign/'
 DESC = 'A card for today: your chart, your four pillars under the gold leaf, and where to go, what to eat and what to drink.'
 
+def term_icons():
+    """The solar terms that have a picture of their own in docs/terms/ (<id>.webp, or <id>.png), as a JavaScript object from id to file name.
+    The page asks only for these, so a term whose picture has not come costs no failed request. The ids are those of TERMS in src/engine.js."""
+    d = root / 'docs' / 'terms'; found = {}
+    for ext in ('.webp', '.png'):
+        for f in sorted(d.iterdir()) if d.is_dir() else []:
+            if f.suffix.lower() == ext and f.stem.isascii() and f.stem.replace('-', '').replace('_', '').isalnum(): found.setdefault(f.stem.lower(), f.name)
+    return '{' + ', '.join('"%s": "%s"' % kv for kv in sorted(found.items())) + '}'
+
 def page():
     js = '\n'.join('<script>\n' + read(n) + '\n</script>' for n in SCRIPTS)
     return f'''<!DOCTYPE html>
@@ -40,6 +49,7 @@ def page():
 </head>
 <body>
 {read('page.html')}
+<script>window.TS_TERM_ICONS = {term_icons()};</script>
 {js}
 </body>
 </html>
@@ -57,6 +67,7 @@ def demo(out):
     (out / 'index.html').write_text(html, encoding='utf-8')
     for name in ('fx', 'guardian', 'guardian2', 'mood'): shutil.copytree(root / 'docs' / name, out / name, dirs_exist_ok=True)
     for name in ('icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'): shutil.copy(root / 'docs' / name, out / name)
+    if (root / 'docs' / 'terms').is_dir(): shutil.copytree(root / 'docs' / 'terms', out / 'terms', dirs_exist_ok=True)   # the pictures of the solar terms, once they have come
     print('built the demo in', out, len(html.encode('utf-8')), 'bytes of page,', sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) // 1024, 'KB in all')
 
 if __name__ == '__main__':

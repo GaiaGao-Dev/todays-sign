@@ -61,5 +61,6 @@
   function sheet(name) { return SHEET[name] || null; }
   function has(name) { return !!SRC[name]; }
   SRC['fx-door-frame'] = ['fx/door-frame.webp', 0, 640, 0]; SRC['fx-door-leaves'] = ['fx/door-leaves.webp', 0, 640, 0]; SRC['fx-props'] = ['fx/props.webp', 0, 420, 0]; // the door in the middle of the wheel (niche() in scene.js)
+  Object.keys(root.TS_TERM_ICONS || {}).forEach(function (id) { SRC['term-' + id] = ['terms/' + root.TS_TERM_ICONS[id], 0, 360, 0]; }); // the owner's pictures of the 24 solar terms (docs/terms/<id>.webp or .png), shown as the day begins (termRoundel() in scene.js). Only those build.py found there are known here, so a term without a picture is never asked for
   root.TSGuardian = { want: want, sheet: sheet, plain: function (name) { return PLAIN[name] || null; }, meta: function (name) { return META[name] || null; }, has: has, gild: gild, figures: FIGURES }; // figures: the guardians painted so far
 })(typeof window !== 'undefined' ? window : this);

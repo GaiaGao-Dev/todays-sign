@@ -121,6 +121,8 @@
       });
       D.lucky = { zh: wz.lucky.name, en: we.lucky.name };
     }
+    D.opens = E.todayOpens(c, null); /* what the page opens on: the Moon, the solar term, and what is special in the sky on the card day. [weather] the null is where a report of real weather would be handed in: see weatherNotes() in the engine */
+    if (window.TSGuardian && window.TS_TERM_ICONS && window.TS_TERM_ICONS[D.opens.term.id]) window.TSGuardian.want('term-' + D.opens.term.id); // the term's own picture, if one has come (docs/terms/): sent for ahead of the moment it is shown
   }
   function here() { return clamp(Math.round(V.to), 0, 3); }
   function caption() {
@@ -230,10 +232,12 @@
   function energyTick(m, t, dt) { // what the second question adds up from frame to frame, since a speed that changes cannot be read off the clock: how far the Sun's rays have turned (faster the nearer the star is to it), and the metal's own time (m.flow: it runs slow when little is left and fast when much is). Steps of the star that have died away are dropped
     if (reduced) return; m.sunA = (m.sunA || 0) + dt * Sc.sunSpin(m.e); m.flow = (m.flow || 0) + dt * Sc.flowRate(m.e); while (m.hist && m.hist.length && t - m.hist[0][0] > 3.2) m.hist.shift();
   }
-  function dutyState() { // what is shown as the day begins: the Moon as she is today, and the day's lucky colour, quarter and number
-    var t = E.todayLuck(D.person, D.ctx), z = Z(), pc = Math.round(t.phase.lit * 100), nm = t.phase.en.replace(/^[a-z]/, function (c) { return c.toUpperCase(); });
-    return { t0: V.duty.t0, skip: V.duty.skip, moon: { elong: t.phase.elong, lit: t.phase.lit }, rgb: [226, 232, 250], tag: both('今日月相', 'THE MOON TODAY'), name: both(t.phase.zh, nm), post: z ? '亮面 ' + pc + '%' : pc + '% lit',
-      items: [{ kind: 'colour', label: z ? '幸运色' : 'COLOUR', value: z ? t.colour.zh : t.colour.en, rgb: t.colour.rgb }, { kind: 'dir', label: z ? '幸运方位' : 'DIRECTION', value: z ? t.dir.zh : t.dir.en, note: z ? t.dir.noteZh : t.dir.noteEn, angle: t.dir.angle }, { kind: 'num', label: z ? '幸运数字' : 'NUMBER', value: String(t.num) }], hint: both('点一下继续', 'TAP TO GO ON') };
+  function dutyLen() { var o = D.opens; return Sc.DUTY + (o ? 1.4 * o.notes.length : 0) + (Z() && N() ? 1 : 0); } // how long the opening stays if it is let be: longer when there is more to read
+  function dutyState() { // what the page opens on: the Moon as she is today, the solar term, and what is special in the sky. (The lucky colour, quarter and number wait for a card of their own: todayLuck() in the engine.)
+    var o = D.opens, m = o.moon, tm = o.term, w = E.termWords(tm), z = Z(), two2 = Z() && N(), pc = Math.round(m.lit * 100);
+    return { t0: V.duty.t0, skip: V.duty.skip, len: dutyLen(), moon: { elong: m.elong, lit: m.lit }, rgb: [226, 232, 250], tag: both('今日月相', 'THE MOON TODAY'), name: both(m.zh, cap1(m.en)), post: z ? '亮面 ' + pc + '%' : pc + '% lit',
+      term: { id: tm.id, idx: tm.idx, zh: tm.zh, season: tm.season, begins: tm.begins, icon: !!(window.TS_TERM_ICONS && window.TS_TERM_ICONS[tm.id]), tag: both('节气', 'SOLAR TERM'), name: both(w.zh, w.en), l1: z ? w.lineZh : w.lineEn, l2: two2 ? w.lineEn : '' },
+      notes: o.notes.map(function (x) { return { kind: x.kind, body: x.body || null, dir: x.dir || null, l1: z ? x.zh : x.en, l2: two2 ? x.en : '' }; }), noteTag: both('今日天象', 'THE SKY TODAY'), hint: both('点一下继续', 'TAP TO GO ON') };
   }
   function labels() { // the two or three letters at the foot of each picture card
     return SLOTS.map(function (k, i) { var r = D.rows[k], stay = !!(r && r.item.kind === 'stay'); return [Z() ? (stay ? '歇' : SHORT[i][0]) : '', N() ? (stay ? 'STAY IN' : SHORT[i][1]) : '']; });
@@ -376,7 +380,7 @@
     b.on = reduced || Math.abs(tgt - b.on) < 0.004 ? tgt : b.on + (tgt - b.on) * Math.min(1, dt * 10);
     if (!grab && b.demo === null && b.a !== b.to) { var da = E.mod(b.to - b.a + Math.PI, 2 * Math.PI) - Math.PI; b.a = reduced || Math.abs(da) < 0.002 ? b.to : b.a + da * Math.min(1, dt * 8); } // let go, it comes to rest in the sign it was left in
     if (D.bead.guard && V.dutyKey !== b.day && !drag && beadShown() && faceUp0(t) && (V.t0 === null || t - V.t0 > 2.7)) { V.dutyKey = b.day; V.duty = { t0: t + 0.05, skip: null }; } // the day begins with the one on duty: once for each day and person, each time the page is opened
-    if (V.duty && (t - V.duty.t0 > Sc.DUTY || (V.duty.skip !== null && t - V.duty.skip > 0.3))) V.duty = null;
+    if (V.duty && (t - V.duty.t0 > dutyLen() || (V.duty.skip !== null && t - V.duty.skip > 0.3))) V.duty = null;
     if (V.duty) return; // while she is shown the bead says nothing
     var dutyDue = !!(D.bead.guard && V.dutyKey !== b.day); // she has not been shown yet today: the bead's own first words wait for her
     if (!b.shown && !dutyDue && !drag && beadShown() && faceUp0(t) && (V.t0 === null || t - V.t0 > 3.4)) { // the first sight of it
@@ -561,6 +565,7 @@
   function label() { // what a screen reader is told the picture says
     var C = D.capFront, s = [both('今日签', 'Today’s Sign'), D.date, C.kick, C.hz, C.he, C.bz, C.be];
     SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) s.push([both(r.lz, r.le), Z() ? r.tz : '', N() ? r.te : ''].filter(Boolean).join(' ') + '. ' + [Z() ? r.nz : '', N() ? r.ne : ''].filter(Boolean).join(' ')); });
+    if (D.opens) { var ow = E.termWords(D.opens.term); s.push(both(D.opens.moon.zh, cap1(D.opens.moon.en)), both(ow.zh, ow.en) + ': ' + both(ow.lineZh, ow.lineEn)); D.opens.notes.forEach(function (x) { s.push([Z() ? x.zh : '', N() ? x.en : ''].filter(Boolean).join(' ')); }); } // the Moon, the solar term and the sky of the day, as the opening shows them
     return s.filter(Boolean).join('. ');
   }
   function sync() {
@@ -582,6 +587,7 @@
     Object.keys(E.DAYPARTS).forEach(function (k) { bits.push(E.DAYPARTS[k].zh, E.DAYPARTS[k].en.toUpperCase()); });
     Object.keys(E.MOODS).forEach(function (k) { bits.push(E.MOODS[k].zh, E.MOODS[k].en); });
     SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) bits.push(r.lz, r.le, r.tz, r.te, r.nz, r.ne, r.rz, r.re); });
+    if (D.opens) { var ow = E.termWords(D.opens.term); bits.push('今日月相 THE MOON TODAY 亮面 lit 节气 SOLAR TERM 今日天象 THE SKY TODAY 点一下继续 TAP TO GO ON', D.opens.moon.zh, cap1(D.opens.moon.en), ow.zh, ow.en, ow.lineZh, ow.lineEn); D.opens.notes.forEach(function (x) { bits.push(x.zh, x.en); }); } // what the page opens on
     bits.push('甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥年月日时大运流今未填上性别，才排得出绣锦命帖长按金箔回来');
     var s = bits.filter(Boolean).join(' '), w = $('fontwarm');
     if (w.getAttribute('data-s') !== s) { w.setAttribute('data-s', s); Array.prototype.forEach.call(w.children, function (el) { el.textContent = s; }); }

@@ -1699,12 +1699,14 @@
     if (n.pair) pairLive(ctx, st, n, stage); else soloLive(ctx, st, n, stage); // who comes out of it, and how she moves, is above
     ctx.restore(); return true;
   }
-  /* ---------- the one on duty, shown as the day begins ----------
-     Each day one of the person's own ten keeps the day (guardianOfDay in the engine), and the whole day is said in her voice. Before the bead says anything
-     she is shown: the room darkens, her own star on the wheel gathers light, a peak one or two frames long, and she is there, thrown large over the card as
-     light (never solid), a glory behind her head, standing in the colour of the day. Under her: who she is, where she lives, her greeting, what to wear.
-     A touch lets it go. With motion reduced she is simply there. One not yet painted is shown as her star. */
-  var DUTY = 5.6;
+  /* ---------- as the day begins ----------
+     What the page opens on (her word of 11 December 2026): the Moon as she is today, the solar term the day is in, and whatever is special in the sky
+     (todayOpens() in the engine; the three lucky things that stood here wait for a card of their own). The room darkens, light is drawn in to where the
+     Moon will be, a peak a frame or two long, and when it clears she is there, a little too large and too bright, and settles. Then the term lands under
+     her after a small peak of its own, and then each note of the sky after its own: one thing at a time, none put together in front of the eye. A touch
+     lets it all go; left alone it goes by itself after DUTY seconds (the page allows more on a day with notes: d.len). With motion reduced it is simply
+     there. (The names are from when the guardian on duty was shown here; she comes now when the bead is turned.) */
+  var DUTY = 7, OPEN_SPR = {}, OPEN_LAY = { key: '' }, HANF = '"Noto Serif SC","Songti SC",serif';
   // The Moon as she is today, in the painting's own materials: the dark of her in night enamel, the lit part in pearl, a hair of gold where light ends, a
   // gold wire and a ring of small pearls round her. elong: how far she stands from the Sun (0 new, 90 first quarter, 180 full, 270 last quarter).
   function moonFace(ctx, x, y, r, elong, a, u) {
@@ -1723,13 +1725,67 @@
     for (i = 0; i < 36; i++) { var an = i * TAU / 36, px = (r + 6 * u) * Math.cos(an), py = (r + 6 * u) * Math.sin(an), pr = (i % 3 === 0 ? 1.9 : 1.2) * u; ctx.fillStyle = 'rgb(240,234,220)'; ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(px - pr * 0.3, py - pr * 0.3, pr * 0.35, 0, TAU); ctx.fill(); } // a string of pearls round her
     ctx.restore();
   }
-  // As the day begins: the Moon as she is today, and under her the day's three lucky things: its colour, its quarter, its number. (The one on duty is not
-  // shown here: she comes when the bead is turned and the door opens.) The room darkens, light gathers where the Moon will be, a peak, and when it clears
-  // she is there, a little too large and too bright, and settles; the three land after her, one at a time. A tap sends it all away.
+  // A solar term until its own picture has come (docs/terms/<id>.webp; guardian.js fetches the ones build.py found): a roundel in the card's manner. The
+  // year is a string of twenty-four beads on a wire, one for each term, the March equinox at the left and the year running round by the top as the Sun
+  // climbs (the June solstice above, the December one below); the eight that open a season or halve one are larger; the term the day is in is a pearl.
+  // Inside, an enamel disc in the colour of the season (spring wood, summer fire, autumn metal, winter water), the term's two characters set in it in gold.
+  // When her picture is there it takes the place of the disc and the characters, and the string of beads stays round it.
+  function termRoundel(tm, st) { // tm: { id, idx (which of the 24), zh, season, icon (whether a picture of it was found when the page was built) }
+    var T = root.TSGuardian, pic = tm.icon && T ? T.sheet('term-' + tm.id) : null, key = ['term', tm.id, pic ? 'p' : 'w', st.fonts ? 1 : 0].join('|'), s = OPEN_SPR[key]; if (s) return s;
+    var U = K.U, R = 9 * U, pad = 2.4 * U, w = Math.ceil(2 * (R + pad)), c = canvasOf(w, w), g = c.getContext('2d'), x = w / 2, y = w / 2, i, a, at = PI + tm.idx * TAU / 24;
+    K.wire(g, K.circle(x, y, R), 1, 0.9);
+    for (i = 0; i < 24; i++) if (i !== tm.idx) { a = PI + i * TAU / 24; K.bead(g, x + R * Math.cos(a), y + R * Math.sin(a), (i % 6 === 0 ? 0.56 : i % 3 === 0 ? 0.42 : 0.29) * U, 1); }
+    var px = x + R * Math.cos(at), py = y + R * Math.sin(at), pr = 0.82 * U, rg = g.createRadialGradient(px - pr * 0.35, py - pr * 0.4, 0, px, py, pr); // the pearl
+    g.fillStyle = 'rgba(12,7,3,0.5)'; g.beginPath(); g.arc(px + 0.5, py + 0.8, pr + 0.4, 0, TAU); g.fill(); rg.addColorStop(0, '#FFFFFF'); rg.addColorStop(0.55, '#F3EEDF'); rg.addColorStop(1, '#B5AE98'); g.fillStyle = rg; g.beginPath(); g.arc(px, py, pr, 0, TAU); g.fill(); K.wire(g, K.circle(px, py, pr * 1.5), 0.6, 0.95, true);
+    if (pic) { var bw = 1.62 * R, k = Math.min(bw / pic.width, bw / pic.height), pw = pic.width * k, ph = pic.height * k; g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 0.9 * U; g.shadowOffsetY = 0.4 * U; g.imageSmoothingQuality = 'high'; g.drawImage(pic, x - pw / 2, y - ph / 2, pw, ph); g.restore(); }
+    else {
+      var rd = 0.8 * R, fs = Math.round(rd * 0.66), ch = Array.from(tm.zh || '').slice(0, 2); K.disc(g, x, y, rd, K.ENAMEL[tm.season] || K.ENAMEL.none, {});
+      g.font = '700 ' + fs + 'px "Noto Serif SC","Songti SC",serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      ch.forEach(function (q, j) { var yy = y + (ch.length > 1 ? (j - 0.5) * fs * 1.04 : 0) + fs * 0.05; g.fillStyle = 'rgba(8,5,2,0.62)'; g.fillText(q, x + 0.9, yy + 1.3); g.fillStyle = K.goldFill(g, x - fs * 0.5, yy - fs * 0.5, x + fs * 0.5, yy + fs * 0.5); g.fillText(q, x, yy); }); // set as the card sets a character on a charm: a dark line beneath, the gold
+    }
+    return (OPEN_SPR[key] = { img: c, half: w / 2, R: R, at: at });
+  }
+  // The small sign a note of the sky is known by, in the card's own enamel and wire: the full Moon a disc of pearl, the new Moon a dark one, an eclipse of
+  // the Moon a copper one, of the Sun a dark one with the Sun's light standing out round it, a shower a star with its tail, a planet its own medallion with
+  // a hair of an arrow over it, turned back or forward.
+  function noteSign(n) {
+    var key = ['sign', n.kind, n.body || '', n.dir || ''].join('|'), s = OPEN_SPR[key]; if (s) return s;
+    var U = K.U, r = 3.6 * U, pad = 2.8 * U, w = Math.ceil(2 * (r + pad)), c = canvasOf(w, w), g = c.getContext('2d'), x = w / 2, y = w / 2, i, a, p;
+    if (n.kind === 'eclipse-sun') { p = new Path2D(); for (i = 0; i < 16; i++) { a = i * TAU / 16; var r1 = (i % 2 ? 1.34 : 1.6) * r; p.moveTo(x + 1.12 * r * Math.cos(a), y + 1.12 * r * Math.sin(a)); p.lineTo(x + r1 * Math.cos(a), y + r1 * Math.sin(a)); } K.wire(g, p, 0.9, 1); }
+    if (n.kind === 'full') K.disc(g, x, y, r, ['#8A8674', '#E9E4D3', '#FFFFFF'], { pearl: true });
+    else if (n.kind === 'new' || n.kind === 'eclipse-sun') K.disc(g, x, y, r, ['#020308', '#0D1124', '#8E96B0'], {});
+    else if (n.kind === 'eclipse-moon') K.disc(g, x, y, r, ['#3A0C08', '#A6442C', '#FFB8A0'], { pearl: true });
+    else if (n.kind === 'meteors') {
+      K.disc(g, x, y, r, K.ENAMEL.water, {}); var hx = x - 0.26 * r, hy = y + 0.22 * r, dx = 0.78, dy = -0.62; p = new Path2D();
+      [[0, 0.98], [0.13, 0.72], [-0.13, 0.72]].forEach(function (q) { p.moveTo(hx + (dx * 0.2 - dy * q[0]) * r, hy + (dy * 0.2 + dx * q[0]) * r); p.lineTo(hx + (dx * q[1] - dy * q[0]) * r, hy + (dy * q[1] + dx * q[0]) * r); }); K.wire(g, p, 0.8, 0.9, true);
+      var st4 = K.star4(hx, hy, 0.38 * r, 0.24); g.fillStyle = K.goldFill(g, hx - 0.3 * r, hy - 0.3 * r, hx + 0.3 * r, hy + 0.3 * r); g.fill(st4); g.lineWidth = 0.5; g.strokeStyle = 'rgba(60,34,8,0.8)'; g.stroke(st4);
+    } else {
+      var body = K.PLANET[n.body] ? n.body : 'mercury', back = n.dir !== 'direct', th = rad(back ? -150 : -30), rho = 1.4 * r, ex = x + rho * Math.cos(th), ey = y + rho * Math.sin(th), tx = back ? Math.sin(th) : -Math.sin(th), ty = back ? -Math.cos(th) : Math.cos(th), hl = 0.42 * r;
+      K.disc(g, x, y, r, K.PLANET[body], { glyph: body, glyphSize: body === 'sun' ? 0.42 : 0.52 });
+      p = new Path2D(); p.arc(x, y, rho, rad(-150), rad(-30)); [2.5, -2.5].forEach(function (q) { p.moveTo(ex, ey); p.lineTo(ex + hl * (tx * Math.cos(q) - ty * Math.sin(q)), ey + hl * (tx * Math.sin(q) + ty * Math.cos(q))); }); K.wire(g, p, 0.9, 1); // which way it goes: back, or forward again
+    }
+    return (OPEN_SPR[key] = { img: c, half: w / 2, r: r });
+  }
   function duty(ctx, L, st) {
-    var d = st.duty; if (!d || st.t < d.t0) return; var still = !!st.reduced, c = still ? 9 : st.t - d.t0, out = (d.skip !== null && d.skip !== undefined ? 1 - smooth(0, 0.25, st.t - d.skip) : 1) * (1 - smooth(DUTY - 0.5, DUTY, st.t - d.t0)); if (out <= 0.004) return;
-    var u = L.u, T = root.TSGuardian, rays = T ? T.sheet('fx-rays') : null, G0 = 0.34, gather = smooth(0, G0, c), peak = still ? 0 : Math.max(0, 1 - Math.abs(c - G0 - 0.03) / 0.07), there = c >= G0, set = easeOut(clamp((c - G0) / 0.65, 0, 1)), col = d.rgb || [226, 232, 250];
-    var mx = L.cx, my = L.h * 0.25, mr = Math.min(L.w * 0.185, L.h * 0.095), lit = d.moon ? d.moon.lit : 0.5, i, tt = still ? 0 : st.t;
+    var d = st.duty; if (!d) return;
+    var u = L.u, still = !!st.reduced, T = root.TSGuardian, rays = T ? T.sheet('fx-rays') : null, tm = d.term || null, notes = d.notes || [], col = d.rgb || [226, 232, 250], i;
+    var tspr = tm ? termRoundel(tm, st) : null, sspr = notes.map(noteSign); // what lands under the Moon is cut here, before the clock starts: never in the middle of the movement
+    var wmax = Math.min(L.w - 40 * u, 330 * u), dpx = Math.min(2, root.devicePixelRatio || 1), R = 31 * u, RO = R + 5 * u, rs = 11 * u, crown = tm && tm.begins ? 9 * u : 0;
+    function fontOf(s, size, weight, han) { return (isZh(s) ? weight + ' ' + size * u : 'italic ' + weight + ' ' + (size + 1) * u) + 'px ' + (han && isZh(s) ? HANF : SERIF); } // han: a line that carries figures is set in the Chinese face when it is Chinese (Cormorant's old-style figures read badly beside characters)
+    function cut(s, size, weight, most) { if (!s) return []; ctx.font = fontOf(s, size, weight, true); return wrapEven(ctx, s, wmax, most); }
+    // The words are measured once, and from them where everything stands under the foot of the Moon's rays (so that no frame of the movement does the counting)
+    var lk = [L.w, L.h, st.fonts ? 1 : 0, d.name, tm ? tm.name + '|' + tm.l1 + '|' + tm.l2 + '|' + crown : '', notes.map(function (n) { return n.l1 + '|' + n.l2; }).join('|')].join('|'), Y = OPEN_LAY.key === lk ? OPEN_LAY : null;
+    if (!Y) { Y = OPEN_LAY = { key: lk, tag: 16 * u, name: 54 * u, post: 78 * u, tl1: [], tl2: [], notes: [] }; var y = Y.post;
+      if (tm) { Y.tc = y + 25 * u + crown + RO; Y.ttag = Y.tc + RO + crown + 21 * u; Y.tname = Y.ttag + 31 * u; Y.tl1 = cut(tm.l1, 13, '500', 2); Y.tl2 = cut(tm.l2, 12, '500', 2); Y.tl = Y.tname + 21 * u; y = Y.tname + (Y.tl1.length ? 21 * u + (Y.tl1.length - 1) * 17 * u : 0) + Y.tl2.length * 16.5 * u; }
+      if (notes.length) { Y.ntag = y + 33 * u; y = Y.ntag; notes.forEach(function (n, k) { var o = { l1: cut(n.l1, 13.5, '500', 4), l2: cut(n.l2, 12, '500', 5) }; o.c = y + (k ? 21 : 17) * u + rs + 2 * u; o.ly = o.c + rs + 4 * u + 19 * u; y = o.ly + (o.l1.length - 1) * 18 * u + o.l2.length * 16.5 * u; Y.notes.push(o); }); }
+      Y.end = y; }
+    if (st.t < d.t0) return;
+    var len = d.len || DUTY, skipped = d.skip !== null && d.skip !== undefined, c = still ? 9 : st.t - d.t0;
+    var out = still ? (skipped || st.t - d.t0 >= len ? 0 : 1) : (skipped ? 1 - smooth(0, 0.25, st.t - d.skip) : 1) * (1 - smooth(len - 0.5, len, st.t - d.t0)); if (out <= 0.004) return;
+    var mr = Math.min(L.w * 0.185, L.h * 0.095), my = L.h * 0.25, foot = L.h - 54 * u, over = my + mr * 2.12 + Y.end - foot; // the Moon gives up room when there is much to say: first she goes up, then she is made smaller
+    if (over > 0) { my = Math.max(my - over, 22 * u + mr * 2.12); over = my + mr * 2.12 + Y.end - foot; if (over > 0) { mr = Math.max(mr * 0.5, (foot - 22 * u - Y.end) / 4.24); my = 22 * u + mr * 2.12; } }
+    else my += Math.min(34 * u, -over * 0.3); // and with room to spare the whole of it stands a little lower
+    var mx = L.cx, base = my + mr * 2.12, lit = d.moon ? d.moon.lit : 0.5, tt = still ? 0 : st.t, G0 = 0.34, gather = smooth(0, G0, c), peak = still ? 0 : Math.max(0, 1 - Math.abs(c - G0 - 0.03) / 0.07), there = c >= G0, set = easeOut(clamp((c - G0) / 0.65, 0, 1));
     ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = rgb(INK, (0.86 + 0.12 * (there ? set : 0)) * gather * out); ctx.fillRect(0, 0, L.w, L.h); // the room darkens, nearly to black once she is there
     ctx.globalCompositeOperation = 'lighter';
     if (!there) { for (i = 0; i < 16; i++) { var an = i * TAU / 16 + 0.2, r1 = (70 - 50 * gather) * u, r0 = r1 + (26 + 20 * h01(i * 3.1)) * u * (1 - gather * 0.5); hair(ctx, mx + r0 * Math.cos(an), my + r0 * Math.sin(an), mx + r1 * Math.cos(an), my + r1 * Math.sin(an), col, 0, 0.85 * gather * out, Math.max(0.6, 0.9 * u)); } glow(ctx, mx, my, (10 + 26 * gather) * u, [255, 250, 230], 0.8 * gather * out); } // light is drawn in to where she will be
@@ -1737,31 +1793,52 @@
     if (there) {
       var sc = 1 + 0.08 * (1 - set), hot = 1 - set, br = still ? 0 : Math.sin(tt * 1.1);
       glow(ctx, mx, my, mr * (2.5 + 0.12 * br), col, (0.16 + 0.34 * lit + 0.25 * hot) * out); glow(ctx, mx, my, mr * 1.5, [255, 250, 236], (0.1 + 0.24 * lit) * out);
-      if (rays) for (i = 0; i < 24; i++) { var a2 = i * TAU / 24 + (still ? 0 : tt * 0.05), long = i % 2 === 1, wv = still ? 0.5 : 0.5 + 0.5 * Math.sin(tt * 1.6 - i * 0.52), len = mr * (long ? 0.95 : 0.6) * (0.84 + 0.16 * wv) * (0.4 + 0.6 * set), rr = mr * 1.16; // a glory round her: the painted rays, turning slowly, a swell running round them
-        piece(ctx, rays, FXC.rays[long ? [0, 2, 4][((i - 1) / 2) % 3] : (i % 4 === 0 ? 1 : 3)], { x: mx + rr * Math.cos(a2), y: my + rr * Math.sin(a2), h: len, rot: a2 + Math.PI / 2, a: (0.5 + 0.4 * lit) * out * set }); }
+      if (rays) for (i = 0; i < 24; i++) { var a2 = i * TAU / 24 + (still ? 0 : tt * 0.05), long = i % 2 === 1, wv = still ? 0.5 : 0.5 + 0.5 * Math.sin(tt * 1.6 - i * 0.52), ln = mr * (long ? 0.95 : 0.6) * (0.84 + 0.16 * wv) * (0.4 + 0.6 * set), rr = mr * 1.16; // a glory round her: the painted rays, turning slowly, a swell running round them
+        piece(ctx, rays, FXC.rays[long ? [0, 2, 4][((i - 1) / 2) % 3] : (i % 4 === 0 ? 1 : 3)], { x: mx + rr * Math.cos(a2), y: my + rr * Math.sin(a2), h: ln, rot: a2 + Math.PI / 2, a: (0.5 + 0.4 * lit) * out * set }); }
       ctx.globalCompositeOperation = 'source-over'; moonFace(ctx, mx, my, mr * sc, d.moon ? d.moon.elong : 90, out, u);
       if (hot > 0.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, mx, my, mr * 1.3, [255, 252, 240], 0.7 * hot * out); }
     }
-    ctx.globalCompositeOperation = 'source-over'; // the words under her: each is there at once, none assembled
-    var y = my + mr * 2.12 + 16 * u, wa = function (t0) { return (still ? 1 : smooth(t0, t0 + 0.22, c)) * out; }; // under the reach of her rays
-    var line = function (s, size, weight, colr, a, gap, gl) { if (!s || a <= 0.01) return; y += gap * u; var z = isZh(s), f = (z ? weight + ' ' + size * u : 'italic ' + weight + ' ' + (size + 1) * u) + 'px ' + SERIF; ctx.font = f; ctx.globalAlpha = a; ctx.shadowColor = rgb(col, 0.85); ctx.shadowBlur = (gl || 0) * u * Math.min(2, root.devicePixelRatio || 1); wrap2(ctx, s, L.w - 40 * u).forEach(function (q, j) { if (j) y += (size + 7) * u; txt(ctx, q, L.cx, y, { font: f, color: colr, sp: z ? 0.6 * u : 0 }); }); ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; };
-    ctx.globalAlpha = wa(G0 + 0.12); txt(ctx, d.tag, L.cx, y, { font: capsFont(d.tag, u, 10.5, 9.4, '700'), color: rgb(GILT, 0.95), sp: 2.2 * u });
-    line(d.name, 29, '600', rgb(IVORY), wa(G0 + 0.18), 38, 10); line(d.post, 13, '500', rgb(IVORY, 0.78), wa(G0 + 0.4), 24, 0);
-    var iy = y + 74 * u, gap = Math.min(L.w * 0.3, 112 * u), R0 = 21 * u; // the three lucky things: each in a gold wire, its name over it and what it is under it
-    (d.items || []).forEach(function (it, j) {
-      var t0 = G0 + 0.6 + j * 0.2, a = wa(t0), x = L.cx + (j - 1) * gap, pop = still ? 1 : 1 + 0.16 * (1 - easeOut(clamp((c - t0) / 0.55, 0, 1))), R = R0 * pop, q; if (a <= 0.01) return;
-      ctx.globalAlpha = a; txt(ctx, it.label, x, iy - R0 - 12 * u, { font: capsFont(it.label, u, 9.8, 8.6, '700'), color: rgb(GILT, 0.95), sp: 1.6 * u });
-      if (pop > 1.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, iy, R * 2, it.rgb || [255, 240, 200], 0.5 * (pop - 1) / 0.16 * a); ctx.globalCompositeOperation = 'source-over'; }
-      ctx.globalAlpha = a; ctx.fillStyle = 'rgba(12,12,26,0.86)'; ctx.beginPath(); ctx.arc(x, iy, R, 0, TAU); ctx.fill(); ctx.strokeStyle = rgb(GILT, 1); ctx.lineWidth = Math.max(0.9, 1.2 * u); ctx.stroke(); ctx.strokeStyle = rgb([120, 84, 30], 0.9); ctx.lineWidth = Math.max(0.5, 0.6 * u); ctx.beginPath(); ctx.arc(x, iy, R + 2.4 * u, 0, TAU); ctx.stroke();
-      if (it.kind === 'colour') { var qd = R * 0.6; inkFill(ctx, [x, iy - qd, x + qd, iy, x, iy + qd, x - qd, iy], it.rgb, a, GILT, Math.max(0.7, 0.9 * u)); hair(ctx, x - qd * 0.45, iy - qd * 0.1, x - qd * 0.05, iy - qd * 0.5, [255, 255, 255], 0.7 * a, 0, Math.max(0.6, 0.8 * u)); } // a lozenge of enamel in the colour itself
-      else if (it.kind === 'dir') { for (q = 0; q < 8; q++) { var aq = q * TAU / 8, r0 = R * (q % 2 ? 0.8 : 0.68); hair(ctx, x + r0 * Math.cos(aq), iy + r0 * Math.sin(aq), x + R * 0.94 * Math.cos(aq), iy + R * 0.94 * Math.sin(aq), GILT, 0.8 * a, 0, Math.max(0.5, 0.7 * u)); }
-        if (it.angle === null || it.angle === undefined) { ctx.strokeStyle = rgb(GILT, a); ctx.lineWidth = Math.max(0.6, 0.8 * u); ctx.beginPath(); ctx.arc(x, iy, R * 0.34, 0, TAU); ctx.stroke(); } // the middle: no needle, a ring round the pearl
-        else { var na = it.angle * Math.PI / 180, cs = Math.cos(na), sn = Math.sin(na), nl = R * 0.62, nw = R * 0.16; inkFill(ctx, [x + nl * cs, iy + nl * sn, x - nw * sn, iy + nw * cs, x - nl * 0.34 * cs, iy - nl * 0.34 * sn, x + nw * sn, iy - nw * cs], [214, 66, 46], a, GILT, Math.max(0.6, 0.8 * u)); } // a needle of red enamel, north at the top
-        ctx.fillStyle = rgb([240, 234, 220], a); ctx.beginPath(); ctx.arc(x, iy, 2.4 * u, 0, TAU); ctx.fill(); }
-      else { ctx.shadowColor = rgb([255, 214, 120], 0.8); ctx.shadowBlur = 6 * u; txt(ctx, it.value, x, iy + 7.5 * u, { font: '700 ' + 22 * u + 'px ' + SERIF, color: rgb([255, 236, 184], a) }); ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; }
-      if (it.kind !== 'num') { var zv = isZh(it.value); ctx.globalAlpha = a; txt(ctx, it.value, x, iy + R0 + 22 * u, { font: (zv ? '600 ' + 15.5 * u : 'italic 600 ' + 15 * u) + 'px ' + SERIF, color: rgb(IVORY, 0.96), sp: zv ? 0.6 * u : 0 }); if (it.note) txt(ctx, it.note, x, iy + R0 + 39 * u, { font: (isZh(it.note) ? '500 ' + 11.5 * u : 'italic 500 ' + 12 * u) + 'px ' + SERIF, color: rgb(IVORY, 0.7) }); }
-    });
-    if (d.hint && !still) { ctx.globalAlpha = wa(G0 + 2.0) * (0.45 + 0.35 * Math.sin(st.t * 2.1)); txt(ctx, d.hint, L.cx, L.h - 34 * u, { font: capsFont(d.hint, u, 9.6, 8.4, '700'), color: rgb(GILT), sp: 1.8 * u }); }
+    ctx.globalCompositeOperation = 'source-over'; // the words: each is there at once, none assembled
+    var wa = function (t0) { return (still ? 1 : smooth(t0, t0 + 0.22, c)) * out; };
+    function put(s, yy, size, weight, colr, a, gl, han) { if (!s || a <= 0.01) return; var z = isZh(s); ctx.globalAlpha = a; if (gl) { ctx.shadowColor = rgb(col, 0.85); ctx.shadowBlur = gl * u * dpx; } txt(ctx, s, L.cx, yy, { font: fontOf(s, size, weight, han), color: colr, sp: z ? 0.6 * u : 0 }); ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; }
+    function tag(s, yy, a) { // a few small capitals, a hair of gold and a bead either side, as the foot of a card has them
+      if (!s || a <= 0.01) return; ctx.globalAlpha = a; var w = txt(ctx, s, L.cx, yy, { font: capsFont(s, u, 10.5, 9.4, '700'), color: rgb(GILT, 0.95), sp: 2.2 * u }), yl = yy - 3.7 * u;
+      [-1, 1].forEach(function (sd) { var x0 = L.cx + sd * (w / 2 + 10 * u); hair(ctx, x0, yl, x0 + sd * 28 * u, yl, GILT, 0.8, 0, Math.max(0.6, 0.8 * u)); ctx.fillStyle = rgb(GILT, 0.95); ctx.beginPath(); ctx.arc(x0, yl, 1.15 * u, 0, TAU); ctx.fill(); });
+    }
+    function land(spr, x, y2, half, e, a, big) { // a thing that stands off: light under it while it is new, itself a little too large, and too bright by its own colours; then it settles
+      var h2 = still ? 0 : 1 - easeOut(clamp(e / 0.6, 0, 1)), hw = half * (1 + big * h2); ctx.globalAlpha = 1;
+      if (h2 > 0.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y2, half * 1.9, col, 0.4 * h2 * out); }
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; ctx.drawImage(spr, x - hw, y2 - hw, 2 * hw, 2 * hw);
+      if (h2 > 0.01) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6 * h2 * out; ctx.drawImage(spr, x - hw, y2 - hw, 2 * hw, 2 * hw); ctx.globalCompositeOperation = 'source-over'; }
+    }
+    function flash(x, y2, r, e) { // what comes before a thing lands: light drawn in for a moment, then a peak a frame or two long
+      if (still || e < -0.2 || e > 0.12) return; var g2 = e < 0 ? smooth(-0.18, 0, e) : 0, pk = Math.max(0, 1 - Math.abs(e - 0.03) / 0.07), q; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+      if (g2 > 0.01) { for (q = 0; q < 10; q++) { var aq = q * TAU / 10 + 0.3, ra = r * (2.3 - 1.5 * g2), rb = ra + r * (0.8 + 0.5 * h01(q * 5.3)) * (1 - 0.5 * g2); hair(ctx, x + rb * Math.cos(aq), y2 + rb * Math.sin(aq), x + ra * Math.cos(aq), y2 + ra * Math.sin(aq), col, 0, 0.8 * g2 * out, Math.max(0.6, 0.8 * u)); } glow(ctx, x, y2, r * (0.5 + 0.9 * g2), [255, 250, 230], 0.7 * g2 * out); }
+      if (pk > 0.01) { glow(ctx, x, y2, r * 3.1, [255, 252, 236], 0.78 * pk * out); spark(ctx, x, y2, r * 3, [255, 250, 232], pk * out, 0); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    tag(d.tag, base + Y.tag, wa(G0 + 0.12)); put(d.name, base + Y.name, 29, '600', rgb(IVORY), wa(G0 + 0.18), 10); put(d.post, base + Y.post, 13, '500', rgb(IVORY, 0.78), wa(G0 + 0.4), 0, true);
+    var T1 = G0 + 0.62, last = G0 + 0.4;
+    if (tm) { // the term: its roundel lands, then its name under it
+      var tx = L.cx, ty = base + Y.tc, e1 = still ? 9 : c - T1; flash(tx, ty, R, e1);
+      if (e1 >= 0) {
+        if (crown) { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; var cs = still ? 1 : easeOut(clamp(e1 / 0.6, 0, 1)); for (i = 0; i < 24; i++) { var ac = (i + 0.5) * TAU / 24, sw = still ? 0.7 : 0.6 + 0.4 * Math.sin(tt * 1.5 - i * 0.6), ra = RO * 1.1, rb = ra + RO * (i % 2 ? 0.2 : 0.4) * (0.5 + 0.5 * cs); hair(ctx, tx + ra * Math.cos(ac), ty + ra * Math.sin(ac), tx + rb * Math.cos(ac), ty + rb * Math.sin(ac), [255, 232, 170], 0.9 * sw * out, 0, Math.max(0.6, 0.8 * u)); } ctx.globalCompositeOperation = 'source-over'; } // the day it begins it wears a crown of fine rays
+        land(tspr.img, tx, ty, tspr.half * (R / tspr.R), e1, out, 0.12);
+        if (!still) { var ph = E.mod(st12(tt), 3.4), tw = ph < 0.5 ? Math.sin(ph / 0.5 * PI) : 0; if (tw > 0.02 && e1 > 0.7) { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; spark(ctx, tx + R * Math.cos(tspr.at), ty + R * Math.sin(tspr.at), 7 * u * tw, [255, 252, 240], 0.9 * tw * out, PI / 4); ctx.globalCompositeOperation = 'source-over'; } } // its pearl catches the light now and then
+      }
+      tag(tm.tag, base + Y.ttag, wa(T1 + 0.06)); put(tm.name, base + Y.tname, 21, '600', rgb(IVORY), wa(T1 + 0.12), 8);
+      Y.tl1.forEach(function (s, k) { put(s, base + Y.tl + k * 17 * u, 13, '500', tm.begins ? rgb([255, 236, 184]) : rgb(IVORY, 0.8), wa(T1 + 0.3), tm.begins ? 5 : 0, true); });
+      Y.tl2.forEach(function (s, k) { put(s, base + Y.tl + (Y.tl1.length - 1) * 17 * u + (k + 1) * 16.5 * u, 12, '500', tm.begins ? rgb([255, 236, 184], 0.85) : rgb(IVORY, 0.62), wa(T1 + 0.36), 0, true); });
+      last = T1 + 0.36;
+    }
+    var Tn = (tm ? T1 : G0 + 0.2) + 0.6; // the notes of the sky: each sign lands, then its words
+    if (notes.length) tag(d.noteTag, base + Y.ntag, wa(Tn - 0.08));
+    Y.notes.forEach(function (o, k) { var t0 = Tn + 0.42 * k, e = still ? 9 : c - t0, sp = sspr[k], nx = L.cx, ny = base + o.c; flash(nx, ny, rs * 1.7, e);
+      if (e >= 0) land(sp.img, nx, ny, sp.half * (rs / sp.r), e, out, 0.14);
+      o.l1.forEach(function (s, q) { put(s, base + o.ly + q * 18 * u, 13.5, '500', rgb(IVORY, 0.95), wa(t0 + 0.1), 0, true); });
+      o.l2.forEach(function (s, q) { put(s, base + o.ly + (o.l1.length - 1) * 18 * u + (q + 1) * 16.5 * u, 12, '500', rgb(IVORY, 0.66), wa(t0 + 0.22), 0, true); });
+      last = t0 + 0.22; });
+    if (d.hint) { ctx.globalAlpha = still ? 0.7 * out : wa(Math.max(G0 + 2.0, last + 0.9)) * (0.45 + 0.35 * Math.sin(st.t * 2.1)); txt(ctx, d.hint, L.cx, L.h - 34 * u, { font: capsFont(d.hint, u, 9.6, 8.4, '700'), color: rgb(GILT), sp: 1.8 * u }); }
     ctx.restore();
   }
   /* ---------- the firefly bead: a small light threaded on the rim of the chart ----------
