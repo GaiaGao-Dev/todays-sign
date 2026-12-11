@@ -1,22 +1,29 @@
 #!/usr/bin/env python3
 """energyfilm.py : the second question (how much is left in you), looked at exactly, with the clock stopped.
 
-  energyfilm.py grounds OUT.jpg [zh|en|both]   the screen for the five day masters side by side (calm, half, at rest)
+  energyfilm.py grounds OUT.jpg [zh|en|both] [mood]
+                                               the screen for the five day masters side by side (half, a moment at rest)
   energyfilm.py wheel OUT.jpg                  chart cards as they are / with TS_WHEEL_TONE, and the energy screens with it
   energyfilm.py film OUTDIR [wood|fire|earth|metal|water] [mood] [zh|en|both]
                                                every frame of the step at 24 a second: the first question with its button lit, the peak of light,
-                                               two seconds at rest, the star drawn down to 0.1 and up to 0.9, the amount given.
-                                               OUTDIR/f0000.jpg..., sheet.jpg (every sixth frame), in.jpg (every frame of the coming in),
-                                               bar-in.jpg bar-idle.jpg bar-drag.jpg bar-answer.jpg (the bar alone, large), film.mp4
-  energyfilm.py reduced OUT.jpg                the same moments with prefers-reduced-motion: states must switch at once, nothing may move by itself
+                                               two seconds at rest, the star drawn slowly down to 0.1, then quickly up to 0.9 and stopped dead, two
+                                               seconds at rest, the amount given.
+                                               OUTDIR/f0000.jpg... (the screen) and b0000.png... (the bar alone, twice the size it has on a phone),
+                                               sheet.jpg (every sixth frame), in.jpg (every frame of the coming in), slosh.jpg (every frame from the
+                                               stop on), rest.jpg and rest-high.jpg (every frame of a stretch at rest), bar-in.jpg bar-idle.jpg
+                                               bar-drag.jpg bar-answer.jpg (the bar alone, large), film.mp4, bar.mp4 (the bar alone: at rest, and the
+                                               quick drag with what follows it)
+  energyfilm.py reduced OUT.jpg                the same moments with prefers-reduced-motion: states must switch at once, nothing may move by itself,
+                                               and the wheels must still stand where the star puts them
   energyfilm.py cost [OUT.json] [BASE]         what one frame of the screen costs (390x844, device scale factor 3); BASE: another checkout to set beside it
   energyfilm.py contrast [zh|en|both]          how the words stand against each of the five rooms (WCAG ratios)
   energyfilm.py same BASE                      with TS_WHEEL_TONE unset, are all plates, backs and marbles, and the first question,
                                                pixel for pixel those of the checkout at BASE?
 
-Needs Playwright for Python, Pillow, numpy, ffmpeg (for film.mp4) and Chrome at /usr/bin/google-chrome. The page is docs/index.html of this
+Needs Playwright for Python, Pillow, numpy, ffmpeg (for the films) and Chrome at /usr/bin/google-chrome. The page is docs/index.html of this
 checkout: build first. The hooks used are window.__TS_HOLD (the page stops drawing by itself), __TS2.drawAt(t, overrides), __TS2.state(t),
-__TS2.V (what is on screen: V.mood), __TS2.setEnergy (the page's own way of moving the star) and window.__TS_NOW (pins the page's clock).
+__TS2.V (what is on screen: V.mood), __TS2.setEnergy (the page's own way of moving the star: it keeps the list of the star's steps, m.hist),
+__TS2.energyTick (its own way of adding up the metal's time, m.flow, and the Sun's turning) and window.__TS_NOW (pins the page's clock).
 Only made-up birthdays are used, one for each colour of day master.
 """
 import asyncio, io, json, pathlib, subprocess, sys
@@ -67,6 +74,7 @@ DRAW = """(o) => { const T = window.__TS2, V = T.V; window.__TS_HOLD = true;
   const m = V.mood || (V.mood = {}); m.pos = m.to = 2; m.a = m.aTo = o.a === undefined ? 1 : o.a; m.step = o.step === undefined ? 'energy' : o.step; m.moodKey = o.mood || 'calm';
   m.e = o.e === undefined ? 0.5 : o.e; m.touched = !!o.touched; m.st0 = o.t - (o.since === undefined ? 60 : o.since); m.go = o.go || null;
   m.lvT = o.word_t === undefined ? m.st0 : o.word_t; m.goT = o.go_t === undefined ? null : o.go_t; m.trail = o.trail || []; m.sunA = o.sun || 0;
+  m.hist = o.hist || []; m.flow = o.flow === undefined ? (o.since === undefined ? 60 : o.since) * window.TSScene.flowRate(m.e) : o.flow;
   T.drawAt(o.t, o.over || {}); return true; }"""
 
 
@@ -141,11 +149,21 @@ async def wheel(out):
 # ---- the film: every frame of the step, the clock stopped, 24 to the second ----
 FPS = 24
 PRE = 6                       # frames of the first question with its button lit, before the second comes
-T_IDLE, T_DOWN, T_REST, T_UP, T_HOLD, T_ANSWER = 3.0, 4.2, 4.5, 6.0, 6.55, 7.45   # seconds into the step: at rest until; drawn down to 0.1 by; resting until; drawn up to 0.9 by; the amount is given at; the film ends at
+T_IDLE, T_DOWN, T_REST, T_UP, T_HOLD, T_ANSWER = 2.7, 4.3, 4.7, 5.5, 7.6, 8.5   # seconds into the step: at rest until; drawn slowly down to 0.1 by; resting until; drawn quickly up to 0.9 by, and stopped dead; the amount is given at; the film ends at
 STALL = 0.3                   # the page makes the cards in the pause after the button is pressed (0.45 s in this headless Chrome): the frame that was up stays up, and the clock has gone on when the next one comes
+SUB = 3                       # the star is moved this many times to a frame, as a finger's 72 moves a second would: the metal's swing is read off these steps
+BAR = (0, 286, 390, 446)      # the words and the bar, in the page's own measure (390 wide): what the zoomed film shows
 
 
 def ease(p): p = max(0.0, min(1.0, p)); return p * p * (3 - 2 * p)
+
+
+def flick(p):
+    """A quick drag: up to speed in the first third, then steady, and stopped within the last eighth: a finger that comes to a dead stop."""
+    p = max(0.0, min(1.0, p)); a, z = 0.34, 0.12; area = 1 - a / 2 - z / 2
+    if p < a: return p * p / (2 * a) / area
+    if p < 1 - z: return (a / 2 + (p - a)) / area
+    return 1 - (1 - p) ** 2 / (2 * z) / area
 
 
 def star_at(since):
@@ -153,7 +171,7 @@ def star_at(since):
     if since < T_IDLE: return 0.5, False
     if since < T_DOWN: return 0.5 - 0.4 * ease((since - T_IDLE) / (T_DOWN - T_IDLE)), True
     if since < T_REST: return 0.1, False
-    if since < T_UP: return 0.1 + 0.8 * ease((since - T_REST) / (T_UP - T_REST)), True
+    if since < T_UP: return 0.1 + 0.8 * flick((since - T_REST) / (T_UP - T_REST)), True
     return 0.9, False
 
 
@@ -162,49 +180,59 @@ STEP = """(o) => { const T = window.__TS2, V = T.V, Sc = window.TSScene; window.
   const m = V.mood; m.a = m.aTo = o.a;
   if (o.phase === 'mood') { m.step = null; m.go = o.mood; }
   else {
-    if (m.step !== 'energy') { if (o.ready) Sc.readyEnergy(T.layout(), T.state(o.t), o.mood); m.go = null; m.step = 'energy'; m.moodKey = o.mood; m.e = 0.5; m.touched = false; m.trail = []; m.trailE = null; m.sunA = 0; m.goT = null; m.lv = 2; m.st0 = m.lvT = o.st0; }
-    if (o.grab) T.setEnergy(m, m.e, o.t, false);                                  // the finger takes hold: where the sparks are counted from
-    if (Math.abs(o.e - m.e) > 1e-9) T.setEnergy(m, o.e, o.t, o.drawn);          // the page's own way of moving the star: the words' moment and the sparks come from it
-    m.sunA += o.dt * Sc.sunSpin(m.e);                                            // as the page adds it up, frame by frame
+    if (m.step !== 'energy') { if (o.ready) Sc.readyEnergy(T.layout(), T.state(o.t), o.mood); m.go = null; m.step = 'energy'; m.moodKey = o.mood; m.e = 0.5; m.touched = false; m.trail = []; m.trailE = null; m.hist = []; m.flow = 0; m.sunA = 0; m.goT = null; m.lv = 2; m.st0 = m.lvT = o.st0; }
+    for (const s of o.moves) {                                                    // the page's own way of moving the star: the words' moment, the sparks and the list of its steps come from it
+      if (s.grab) T.setEnergy(m, m.e, s.t, false);                                // the finger takes hold: where the sparks are counted from
+      if (Math.abs(s.e - m.e) > 1e-9) T.setEnergy(m, s.e, s.t, s.drawn); }
+    const K = window.__film || (window.__film = { flow: 0, sunA: 0 }); if (o.since0) { K.flow = 0; K.sunA = 0; }
+    m.flow = K.flow; m.sunA = K.sunA; T.energyTick(m, o.t, o.dt); K.flow = m.flow; K.sunA = m.sunA;   // its own way of adding up what cannot be read off the clock; what the page's own clock has added meanwhile (it runs on while a frame is being photographed) is thrown away
     if (o.go && !m.go) { m.go = o.mood; m.goT = o.t; }
   }
-  T.drawAt(o.t, o.over || {}); return { e: m.e, trail: (m.trail || []).length, lv: m.lv }; }"""
+  T.drawAt(o.t, o.over || {}); return { e: m.e, trail: (m.trail || []).length, hist: (m.hist || []).length, flow: m.flow, lv: m.lv }; }"""
 
 
 async def film(outdir, el='water', mood='calm', lang='zh', reduced=False, width=540):
     out = pathlib.Path(outdir); out.mkdir(parents=True, exist_ok=True)
-    for f in out.glob('f*.jpg'): f.unlink()
+    for f in list(out.glob('f*.jpg')) + list(out.glob('b*.png')): f.unlink()
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--allow-file-access-from-files']); errs = []
         ctx, page = await open_page(b, BIRTH[el], lang, reduced=reduced, errs=errs)
         ramp = await page.evaluate("JSON.stringify(window.TSGlass.MOOD['%s'].ramp)" % mood)
-        n = PRE + round(T_ANSWER * FPS) + 1; st0 = T0 + PRE / FPS; log = []; k = 0; gone = 0.0; held = False
+        n = PRE + round(T_ANSWER * FPS) + 1; st0 = T0 + PRE / FPS; log = []; k = 0; gone = 0.0; held = False; was = False; begun = False
         for i in range(n):
             t = T0 + i / FPS + gone; since = t - st0; o = {'t': t, 'dt': 1 / FPS, 'mood': mood, 'begin': i == 0, 'a': 1, 'st0': st0, 'ready': True}
             if since < -1e-9: o['phase'] = 'mood'
             else:
-                e, drawn = star_at(since); o.update(phase='energy', e=e, drawn=drawn, go=since >= T_HOLD - 1e-9)
+                moves = []
+                for j in range(SUB):   # where the finger was at each of its moves since the last frame
+                    tj = t - (SUB - 1 - j) / (FPS * SUB); e, drawn = star_at(tj - st0); moves.append({'t': tj, 'e': e, 'drawn': drawn, 'grab': drawn and not was}); was = drawn
+                o.update(phase='energy', moves=moves, go=since >= T_HOLD - 1e-9, since0=not begun); begun = True
                 if held: after = since - go_at - STALL; o['a'] = max(0.02, 2.718281828 ** (-8 * after)); o['over'] = {'flash': {'t0': go_at + STALL + 0.03 - 1 / FPS + st0, 'ramp': json.loads(ramp), 'sunny': mood in ('great', 'celebrating', 'restless')}}   # the cards are made, the question goes and the ceremony begins
             r = await page.evaluate(STEP, o); log.append((k, round(since, 3), r)); shot = await page.screenshot(type='jpeg', quality=93)
-            (out / ('f%04d.jpg' % k)).write_bytes(shot); k += 1
+            bar = await page.screenshot(type='png', clip={'x': BAR[0], 'y': BAR[1], 'width': BAR[2] - BAR[0], 'height': BAR[3] - BAR[1]})
+            (out / ('f%04d.jpg' % k)).write_bytes(shot); (out / ('b%04d.png' % k)).write_bytes(bar); k += 1
             if o.get('go') and not held:   # the frame with the button lit and the star answering stays up while the page is busy
                 held = True; go_at = since
-                for _ in range(round(STALL * FPS) - 1): (out / ('f%04d.jpg' % k)).write_bytes(shot); k += 1
+                for _ in range(round(STALL * FPS) - 1): (out / ('f%04d.jpg' % k)).write_bytes(shot); (out / ('b%04d.png' % k)).write_bytes(bar); k += 1
                 gone = STALL - 1 / FPS
         n = k
         await b.close()
     print('frames:', n, '| step begins at frame', PRE, '| console:', sorted(set(errs))[:6] if errs else 'clean')
-    sheets(out, n); video(out, width)
+    sheets(out, n); video(out, width); zoom(out)
     return log
 
 
+def fid(since): return PRE + round(since * FPS)
+
+
 def sheets(out, n):
-    """sheet.jpg: every sixth frame. in.jpg: every frame of the first second and a quarter. bar-*.jpg: the bar alone, every other frame, large."""
+    """sheet.jpg: every sixth frame. in.jpg: every frame of the first second and a quarter. bar-*.jpg: the bar alone, large.
+    slosh.jpg: every frame of the half second and more after the star is stopped. rest.jpg: a second and a half of the bar at rest, every frame, as it lies in the film."""
     fr = lambda i: Image.open(out / ('f%04d.jpg' % i))
-    def grid(ids, cols, w, crop=None, name='sheet.jpg'):
+    def grid(ids, cols, w, crop=None, name='sheet.jpg', src=fr):
         ims = []
         for i in ids:
-            im = fr(i)
+            im = src(i)
             if crop: im = im.crop(crop)
             im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); d = ImageDraw.Draw(im); d.rectangle((0, 0, 58, 13), fill=(0, 0, 0)); d.text((3, 1), '%d  %.2fs' % (i, (i - PRE) / FPS), fill=(255, 236, 170)); ims.append(im)
         rows = (len(ims) + cols - 1) // cols; h = ims[0].height; sh = Image.new('RGB', (cols * (w + 3) - 3, rows * (h + 3) - 3), (0, 0, 0))
@@ -214,17 +242,41 @@ def sheets(out, n):
     grid(list(range(0, min(n, PRE + 30))), 9, 206, name='in.jpg')
     bar = (0, 560, 780, 960)   # the words and the bar, at device scale factor 2
     grid(list(range(0, min(n, PRE + 30))), 4, 468, crop=bar, name='bar-in.jpg')
-    a, z = PRE + round(T_IDLE * FPS) - 2, PRE + round(T_UP * FPS) + 8
-    grid(list(range(a, min(n, z), 2)), 4, 468, crop=bar, name='bar-drag.jpg')
-    grid(list(range(PRE + round(T_HOLD * FPS) - 3, n)), 4, 468, crop=bar, name='bar-answer.jpg')
-    grid(list(range(PRE + 26, PRE + round(T_IDLE * FPS), 3)), 4, 468, crop=bar, name='bar-idle.jpg')
+    grid(list(range(fid(T_IDLE) - 2, min(n, fid(T_UP) + 8), 2)), 4, 468, crop=bar, name='bar-drag.jpg')
+    grid(list(range(fid(T_HOLD) - 3, n)), 4, 468, crop=bar, name='bar-answer.jpg')
+    grid(list(range(PRE + 26, fid(T_IDLE), 3)), 4, 468, crop=bar, name='bar-idle.jpg')
+    bz = lambda i: Image.open(out / ('b%04d.png' % i)).convert('RGB')
+    only = (40, 130, 740, 250)  # the bar itself in the zoomed frame
+    grid(list(range(fid(T_UP) - 3, min(n, fid(T_UP) + 21))), 3, 700, crop=only, name='slosh.jpg', src=bz)
+    grid(list(range(fid(1.0), fid(2.5))), 3, 700, crop=only, name='rest.jpg', src=bz)
+    grid(list(range(fid(T_UP) + 22, min(n, fid(T_UP) + 46))), 3, 700, crop=only, name='rest-high.jpg', src=bz)
+
+
+def encode(pattern, dst, vf, start=None, frames=None):
+    """H.264, yuv420p, written under another name and given its own only when ffmpeg has finished well."""
+    tmp = dst.with_name(dst.stem + '.tmp.mp4'); cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS)]
+    if start is not None: cmd += ['-start_number', str(start)]
+    cmd += ['-i', str(pattern)]
+    if frames is not None: cmd += ['-frames:v', str(frames)]
+    cmd += ['-vf', vf, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'slow', '-movflags', '+faststart', str(tmp)]
+    r = subprocess.run(cmd)
+    if r.returncode == 0: tmp.replace(dst); print('wrote', dst)
+    else: print('!! ffmpeg failed with', r.returncode)
+    return r.returncode == 0
 
 
 def video(out, width=540):
-    tmp = out / 'film.tmp.mp4'; dst = out / 'film.mp4'
-    r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', str(out / 'f%04d.jpg'), '-vf', 'scale=%d:-2:flags=lanczos' % width, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-preset', 'slow', '-movflags', '+faststart', str(tmp)])
-    if r.returncode == 0: tmp.replace(dst); print('wrote', dst)
-    else: print('!! ffmpeg failed with', r.returncode)
+    return encode(out / 'f%04d.jpg', out / 'film.mp4', 'scale=%d:-2:flags=lanczos' % width)
+
+
+def zoom(out):
+    """bar.mp4: the bar alone at twice its size on a phone, two stretches end to end: at rest (from one second in until the star is taken), and from just before the quick drag to the end of the rest after it."""
+    a0, a1 = fid(0.9), fid(T_IDLE); b0, b1 = fid(T_REST) - 4, fid(T_HOLD); tmp = out / 'zoom'; tmp.mkdir(exist_ok=True)
+    for f in tmp.glob('z*.png'): f.unlink()
+    k = 0
+    for i in list(range(a0, a1)) + list(range(b0, b1)):
+        im = Image.open(out / ('b%04d.png' % i)).convert('RGB'); im = im.crop((0, 0, im.width - im.width % 2, im.height - im.height % 2)); im.save(tmp / ('z%04d.png' % k)); k += 1
+    return encode(tmp / 'z%04d.png', out / 'bar.mp4', 'format=yuv420p')
 
 
 # ---- what a frame costs ----
@@ -242,6 +294,8 @@ RUN = """(o) => { const T = window.__TS2, V = T.V, c = document.getElementById('
   const out = { en: [], fr: [], all: [] };
   for (let i = 0; i < o.n; i++) { const t = o.t + i / 60, since = o.since + i / 60; m.st0 = m.lvT = t - since; m.e = o.e0 + (o.e1 - o.e0) * i / o.n; m.sunA = since * 0.3;
     m.trail = o.sparks ? [0, 1, 2, 3, 4, 5, 6, 7].map(k => [m.e - 0.045 * k, t - 0.07 * k, 1]) : [];
+    const at = (k) => o.e0 + (o.e1 - o.e0) * Math.max(0, k) / o.n; m.flow = since * window.TSScene.flowRate(m.e);
+    m.hist = []; if (o.sparks) for (let k = Math.max(1, i - 150); k <= i; k++) m.hist.push([t - (i - k) / 60, at(k - 1), at(k)]);   // two and a half seconds of a finger's moves: the metal swings, the marks and the teeth light
     window.__EN = []; window.__FR = []; window.__ISO = !!o.iso; const a = performance.now(); T.drawAt(t, {}); if (o.flush) c.getImageData(0, 0, 1, 1); out.all.push(performance.now() - a); out.en.push(window.__EN[0]); out.fr.push(window.__FR[0]); }
   return out; }"""
 

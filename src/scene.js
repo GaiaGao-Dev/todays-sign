@@ -1059,8 +1059,19 @@
   // the colour of the day master, the bed and the star's enamel are cut from the same stone, and the arcs in the corners are the card's own wheel.
   // Nothing is worked out while it moves. Every piece is baked once (energySprites, energyRoom, cornerSprites: readyEnergy makes them in the pause
   // after the button is pressed) and a frame is those pieces laid down where the time says: st.t, against m.st0, when the question came.
+  //
+  // The metal is alive. It is molten, and the star is the stop that holds it in the bed: it has a top, which is never quite still (surface());
+  // bands of light and shade and a few flakes of leaf go along it toward the star, and now and then a bead of light runs its whole length; it
+  // breathes, and its glow on the wires and on the room breathes with it. Drawn along, it hangs back and then runs on (slosh()). How fast all of
+  // this goes, and how bright it is, is the amount itself: little left is slow, dim and heavy, much is bright and quick (flowRate()).
+  // The two wheels in the corners are geared to the bar: a whole run of the star turns them five twelfths of a turn, one tooth to each mark of
+  // the scale, the two against each other, as a rack would turn a wheel on either side of it (gearTurn(), corners()).
   var EN_RUN = 108, EN_LH = 120, EN_HH = 12, EN_SPR = {}, EN_METAL = { calm: [[52, 50, 44], [150, 146, 134], [222, 218, 204], [255, 252, 240]], celebrating: [[58, 22, 16], [176, 96, 62], [236, 170, 120], [255, 230, 196]], restless: [[50, 14, 6], [164, 66, 26], [232, 128, 62], [255, 208, 150]], tired: [[38, 24, 12], [128, 92, 44], [196, 152, 86], [240, 214, 160]], low: [[18, 24, 38], [88, 108, 138], [168, 188, 214], [236, 244, 255]] };
   var EN_IN = { moon: 0.12, sun: 0.21, knob: 0.3 }, EN_LEAF = 480, EN_ROOM = null, EN_CORNER = null, EN_LIGHT = null, EN_BED = null; // EN_IN: when each piece lands after the bar has come, in seconds. EN_LEAF: how far the leaf runs before it repeats, in the bar's measure
+  var EN_YT = -EN_HH + 1.3, EN_YB = EN_HH - 1.3, EN_GAP = 5, EN_STEP = 4, EN_BREATH = 1.5, EN_BEAD = 3.6, EN_YS = new Float32Array(64), EN_SL = new Float32Array(64), EN_TK = new Float64Array(41), EN_FX = new Float32Array(12), EN_FY = new Float32Array(12), EN_FL = new Float32Array(12); // the bed's own top and foot; how far below its top the metal lies at rest; the top of the metal is worked out every EN_STEP along it
+  var EN_FA = 216, EN_FS = 184, EN_FB = 152, EN_MELT = 0.72, EN_STUD = [[-108, -19.5], [108, -19.5], [140.5, 0], [108, 19.5], [-108, 19.5], [-140.5, 0]]; // how far each of the two sheets that go along the metal runs before it comes round; the six studs of the frame, in the order a light goes round them
+  var EN_OM = 10, EN_AL = 2.1, EN_C = 300, EN_GAIN = 0.5, EN_JUMP = 40; // the metal's swing: how fast (radians a second), how soon it dies (a second or so), how fast it runs along the bar, how much of it is seen, and the most one step of the star may throw it
+  var EN_GEAR = TAU * 5 / 12, EN_NT = 96, EN_T0 = rad(28.9), EN_DRIFT = 0.012, EN_ROLL = TAU * 1.25; // the wheels: how far a whole run of the star turns them; their teeth (eight to a sign, and forty pass for the forty marks of the scale); where the first tooth stands (on a line between two signs of the painted ring); how fast they turn by themselves; how far the star itself rolls over a whole run
   function capsule(hl, hh) { var p = new Path2D(); p.moveTo(-hl + hh, -hh); p.lineTo(hl - hh, -hh); p.arc(hl - hh, 0, hh, -PI / 2, PI / 2); p.lineTo(-hl + hh, hh); p.arc(-hl + hh, 0, hh, PI / 2, PI * 1.5); p.closePath(); return p; }
   function toneOf(ground, s, l) { var T = P.TONE[ground] || [185, 1, 1]; return P.toRgb(T[0], clamp(s * T[1], 0, 1), clamp(l * T[2], 0, 1)); } // the day master's colour, this rich and this light: as paint.js turns the ground to it
   function crescent(r, bx, by, br) { // a disc with a bite out of it, as one path, so that a wire can be run round it
@@ -1099,7 +1110,8 @@
     for (i = 0, o = 0; i < f.length; i++, o += 4) { M.ramp(C, clamp(0.52 + f[i] * 0.2, 0, 1), c3); d[o] = c3[0]; d[o + 1] = c3[1]; d[o + 2] = c3[2]; d[o + 3] = 255; } hx.putImageData(im, 0, 0);
     var leaf = canvasOf(2 * fw, fh), lg = leaf.getContext('2d'); lg.drawImage(half, 0, 0); lg.save(); lg.translate(2 * fw, 0); lg.scale(-1, 1); lg.drawImage(half, 0, 0); lg.restore(); // laid twice, the second time turned over: it can run on along the bar without a seam
     if (key === 'calm') { var pt = M.pearlTile(), pk = 2 * fw / (Math.round(2 * fw / (pt.width * 0.62)) * pt.width), pp = lg.createPattern(pt, 'repeat'); pp.setTransform(new DOMMatrix([pk, 0, 0, pk, 0, 0])); lg.fillStyle = pp; lg.fillRect(0, 0, 2 * fw, fh); } // a calm day lays pearl in the bed, not leaf: a whole number of its tiles to the run
-    var gl = lg.createLinearGradient(0, 0, 0, fh); gl.addColorStop(0, 'rgba(255,250,232,0.3)'); gl.addColorStop(0.42, 'rgba(255,250,232,0)'); gl.addColorStop(1, 'rgba(30,14,4,0.34)'); lg.fillStyle = gl; lg.fillRect(0, 0, 2 * fw, fh); // light on its back, shade along its foot
+    var soft = canvasOf(2 * fw / 6, fh / 4), sx = soft.getContext('2d'); sx.imageSmoothingQuality = 'high'; sx.drawImage(leaf, 0, 0, soft.width, soft.height); lg.imageSmoothingQuality = 'high'; lg.globalAlpha = EN_MELT; lg.drawImage(soft, 0, 0, 2 * fw, fh); lg.globalAlpha = 1; // it is molten: the creases of the leaf, the seams of the pearl, have run together, all but a memory of them
+    var gl = lg.createLinearGradient(0, 0, 0, fh); gl.addColorStop(0.12, 'rgba(255,250,232,0.3)'); gl.addColorStop(0.5, 'rgba(255,250,232,0)'); gl.addColorStop(1, 'rgba(30,14,4,0.38)'); lg.fillStyle = gl; lg.fillRect(0, 0, 2 * fw, fh); // light on its back, shade along its foot
     var sheen = sheet(72, 2 * EN_HH, function (g) { g.transform(1, 0, -0.55, 1, 0, 0); var sg = g.createLinearGradient(-20, 0, 20, 0); sg.addColorStop(0, 'rgba(255,244,214,0)'); sg.addColorStop(0.36, 'rgba(255,246,222,0.14)'); sg.addColorStop(0.5, 'rgba(255,252,240,0.62)'); sg.addColorStop(0.64, 'rgba(255,246,222,0.14)'); sg.addColorStop(1, 'rgba(255,244,214,0)'); g.fillStyle = sg; g.fillRect(-22, -EN_HH, 44, 2 * EN_HH); }); // the bar of light that crosses the metal, on the slant
     var lip = sheet(18, 2 * EN_HH, function (g) { g.translate(23, 0); var rg = g.createRadialGradient(0, 0, 19.2, 0, 0, 27); rg.addColorStop(0, 'rgba(255,252,238,0.95)'); rg.addColorStop(0.22, 'rgba(255,240,200,0.34)'); rg.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = rg; g.fillRect(-32, -EN_HH, 18, 2 * EN_HH); }); // light along the edge of the metal where it runs in under the star: an arc, as the star's ring is round
     var ring = sheet(60, 66, function (g) {
@@ -1112,7 +1124,29 @@
     var star = sheet(28, 28, function (g) { g.fillStyle = K.goldFill(g, -11, -11, 11, 11); g.fill(K.star4(0, 0, 12, 0.2)); g.save(); g.rotate(PI / 4); g.fill(K.star4(0, 0, 6.8, 0.26)); g.restore(); K.bead(g, 0, 0, 1.4, 1); }); // the star that is dragged: it turns, so it has a sheet to itself
     var spark = sheet(14, 14, function (g) { var p = K.star4(0, 0, 6, 0.22); g.fillStyle = '#FFF3CF'; g.fill(p); g.lineWidth = 0.5; g.lineJoin = 'round'; g.strokeStyle = rgb([206, 150, 60]); g.stroke(p); g.fillStyle = '#FFFFFF'; g.fill(K.star4(0, 0, 2.6, 0.3)); }); // what the star throws off when it is drawn along: a flake of leaf, pale inside a gold line
     var glint = sheet(14, 14, function (g) { g.fillStyle = '#FFF6DC'; g.fill(K.star4(0, 0, 6.5, 0.2)); }); // a glint on the metal
-    return (EN_SPR[id] = { frame: frame, moon: moon, moonLit: moonLit, rays: rays, sun: sun, leaf: leaf, sheen: sheen, lip: lip, ring: ring, star: star, spark: spark, glint: glint, FW: FW, FH: FH });
+    // What makes the metal molten. Two sheets that go along it, each coming round on itself: broad bands of its own light and its own shade lying on the slant, and fine veins of
+    // light, as the lines in the empty bed are, but bright. Both are read off a soft noise (field()), the bands where it is high or low, the veins where it crosses its middle.
+    var hi = C[3], lo = C[0];
+    function field(w, h, seed, nx, ny, slant) { // w by h values between 0 and 1 that come round along the length; slant: how far the top runs ahead of the foot
+      var R = M.rng(seed), lat = [], o, x, y, out = new Float32Array(w * h);
+      for (o = 0; o < 3; o++) { var a = new Float32Array((nx << o) * ((ny << o) + 1)); for (i = 0; i < a.length; i++) a[i] = R(); lat.push(a); }
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var v = 0, amp = 1, tot = 0;
+        for (o = 0; o < 3; o++) { var ax = nx << o, ay = ny << o, fx = (x + slant * (y - h / 2)) / w * ax, fy = y / h * ay, kx = Math.floor(fx), ky = Math.min(ay - 1, Math.floor(fy)), ux = fx - kx, uy = fy - ky, T = lat[o]; ux = ux * ux * (3 - 2 * ux); uy = uy * uy * (3 - 2 * uy); kx = ((kx % ax) + ax) % ax; var k1 = (kx + 1) % ax, r0 = ky * ax, r1 = (ky + 1) * ax;
+          v += amp * ((T[r0 + kx] * (1 - ux) + T[r0 + k1] * ux) * (1 - uy) + (T[r1 + kx] * (1 - ux) + T[r1 + k1] * ux) * uy); tot += amp; amp *= 0.5; }
+        out[y * w + x] = v / tot; }
+      return out;
+    }
+    function bands(len, seed, nx, ny, slant, fn) { var w = len * 2, h = 48, f = field(w, h, seed, nx, ny, slant), c = canvasOf(w, h), g = c.getContext('2d'), bi = g.createImageData(w, h), bd = bi.data; for (i = 0, o = 0; i < f.length; i++, o += 4) fn(f[i], bd, o); g.putImageData(bi, 0, 0); return c; }
+    var dk = key === 'calm' ? [108, 110, 134] : mix(lo, C[1], 0.3), add = clamp(1.7 - 1.5 * (0.3 * C[2][0] + 0.59 * C[2][1] + 0.11 * C[2][2]) / 255, 0.42, 1); // the shade of this metal (a pearl's is cool); add: how much light can still be laid on it before it burns out, less for a pale metal
+    var shade = bands(EN_FA, 77 + key.length * 7, 6, 2, 1.1, function (v, bd, o) { var k = smooth(0.48, 0.27, v); bd[o] = dk[0]; bd[o + 1] = dk[1]; bd[o + 2] = dk[2]; bd[o + 3] = 150 * k; }); // where the metal is deep
+    var shine = bands(EN_FS, 53 + key.length * 5, 5, 2, 1.3, function (v, bd, o) { var l = smooth(0.54, 0.74, v), c = key === 'calm' ? mix([255, 226, 232], [220, 248, 244], smooth(0.6, 0.8, v)) : hi; bd[o] = c[0]; bd[o + 1] = c[1]; bd[o + 2] = c[2]; bd[o + 3] = 170 * l; }); // where the light lies on it (on pearl it goes from rose to the green of water, as it does in a shell)
+    var flowB = bands(EN_FB, 131 + key.length * 3, 5, 3, 1.5, function (v, bd, o) { var r = 1 - Math.abs(v - 0.5) / 0.03; r = r > 0 ? r * r : 0; bd[o] = hi[0]; bd[o + 1] = hi[1]; bd[o + 2] = hi[2]; bd[o + 3] = 235 * r; });
+    var dusk = canvasOf(64, 64), dg = dusk.getContext('2d'), dr = dg.createRadialGradient(32, 32, 0, 32, 32, 32); dr.addColorStop(0, rgb(dk, 0.85)); dr.addColorStop(0.5, rgb(dk, 0.4)); dr.addColorStop(1, rgb(dk, 0)); dg.fillStyle = dr; dg.fillRect(0, 0, 64, 64); // shade to lay in the metal where it is thin: under the hollow of a wave
+    var flake = sheet(8, 8, function (g) { var p = new Path2D(); p.moveTo(-3.2, 0.3); p.lineTo(-0.4, -2.3); p.lineTo(3.3, -0.5); p.lineTo(0.6, 2.4); p.closePath(); g.fillStyle = key === 'calm' ? K.goldFill(g, -3, -3, 3, 3) : rgb(mix(hi, [255, 255, 255], 0.55)); g.fill(p); g.lineWidth = 0.4; g.lineJoin = 'round'; g.strokeStyle = key === 'calm' ? 'rgba(96,58,14,0.9)' : rgb(mix(C[1], lo, 0.4), 0.9); g.stroke(p); }); // a flake of leaf that rides the metal: gold on pearl, pale on any other metal
+    var glow = canvasOf(128, 128), gg = glow.getContext('2d'), gr = gg.createRadialGradient(64, 64, 0, 64, 64, 64), gc = mix(C[2], hi, 0.5); gr.addColorStop(0, rgb(mix(hi, [255, 255, 255], 0.4), 1)); gr.addColorStop(0.3, rgb(gc, 0.5)); gr.addColorStop(0.62, rgb(gc, 0.14)); gr.addColorStop(1, rgb(gc, 0)); gg.fillStyle = gr; gg.fillRect(0, 0, 128, 128); // the metal's own light, to lay under it on the room and in its heart
+    var ticks = sheet(FW, FH, function (g) { g.strokeStyle = 'rgba(255,246,218,0.95)'; g.lineWidth = 0.62; g.shadowColor = 'rgba(255,208,120,0.95)'; g.shadowBlur = 2.4 * q; for (i = 0; i <= 40; i++) { var tx = -EN_RUN + i * 2 * EN_RUN / 40, tl = i % 10 === 0 ? 4.4 : i % 5 === 0 ? 3.2 : 1.9; g.beginPath(); g.moveTo(tx, -EN_HH - 1.5); g.lineTo(tx, -EN_HH - 1.5 - tl); g.moveTo(tx, EN_HH + 1.5); g.lineTo(tx, EN_HH + 1.5 + tl); g.stroke(); } }); // the same scale, lit: laid over the marks the metal has passed
+    var tickHot = sheet(8, 18, function (g) { g.scale(0.36, 1); var rg = g.createRadialGradient(0, 0, 0, 0, 0, 8.6); rg.addColorStop(0, 'rgba(255,255,250,1)'); rg.addColorStop(0.35, 'rgba(255,238,196,0.85)'); rg.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = rg; g.fill(K.star4(0, 0, 8.6, 0.16)); }); // the light a mark throws as the star crosses it: a sliver, upright
+    return (EN_SPR[id] = { frame: frame, moon: moon, moonLit: moonLit, rays: rays, sun: sun, leaf: leaf, sheen: sheen, lip: lip, ring: ring, star: star, spark: spark, glint: glint, shade: shade, shine: shine, flowB: flowB, dusk: dusk, lo: dk, add: add, flake: flake, glow: glow, ticks: ticks, tickHot: tickHot, hi: hi, FW: FW, FH: FH });
   }
   function energyRoom(L, st) { // the room of the second question: the card's own marble in the colour of the day master, nearer and darker. Baked once for a ground and a size
     if (!P.isReady || !P.isReady()) return null;
@@ -1127,31 +1161,74 @@
     var id = (st.ground || 'none') + '|' + Math.round(L.w) + 'x' + Math.round(L.h) + (root.TS_WHEEL_TONE === true ? '|w' : ''); if (EN_CORNER && EN_CORNER.id === id) return EN_CORNER;
     var u = L.u, plate = P.plate(st.ground), R1 = P.ROUT * 1.035, R0 = P.RIN * 0.985, rad = Math.min(L.w, L.h * 0.56) * 0.6, kk = rad / R1, out = rad + 25 * u, dp = Math.min(2, root.devicePixelRatio || 1), q = Math.min(dp, 620 / out), n = Math.ceil(2 * out * q), ring = canvasOf(n, n), g = ring.getContext('2d');
     g.translate(n / 2, n / 2); g.scale(q, q); g.save(); var rp = new Path2D(); rp.arc(0, 0, rad, 0, TAU); rp.moveTo(R0 * kk, 0); rp.arc(0, 0, R0 * kk, 0, TAU, true); g.clip(rp); g.drawImage(plate, P.CX - R1, P.CY - R1, 2 * R1, 2 * R1, -rad, -rad, 2 * rad, 2 * rad); g.restore(); // only the ring of it: the dark middle would be a hole in the page
-    var r2 = rad + 22 * u, nd = Math.round(TAU * r2 / (6.2 * u)), per = TAU * r2 / nd; g.strokeStyle = rgb(GILT, 0.5); g.lineWidth = 0.6 * u; g.beginPath(); g.arc(0, 0, rad + 9 * u, 0, TAU); g.stroke(); g.setLineDash([1.2 * u, per - 1.2 * u]); g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r2, 0, TAU); g.stroke(); // two hair-lines outside it, the outer one dotted: a whole number of dots, so that no gap comes round
+    var r2 = rad + 22 * u, nd = Math.round(TAU * r2 / (6.2 * u)), per = TAU * r2 / nd; g.strokeStyle = rgb(GILT, 0.5); g.lineWidth = 0.6 * u; g.setLineDash([1.2 * u, per - 1.2 * u]); g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r2, 0, TAU); g.stroke(); g.setLineDash([]); g.lineCap = 'butt'; // a dotted hair-line outside everything: a whole number of dots, so that no gap comes round
+    var rb = rad + 9 * u, rt = rad + 15.5 * u, tp = TAU / EN_NT, ti, TONE = [[232, 190, 106], [216, 168, 80], [242, 211, 144], [204, 152, 64]]; // the crown: teeth of gold all the way round, each a little tessera of its own tone, a taller one with a bead on it between every two signs, so that the wheel is seen to be one of a train
+    function pol(r, a) { return [r * Math.cos(a), r * Math.sin(a)]; }
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    for (ti = 0; ti < EN_NT; ti++) { var ta = EN_T0 + ti * tp, r1 = ti % 8 ? rt : rt + 2.4 * u, w0 = 0.27 * tp, w1 = 0.15 * tp, tooth = new Path2D(), A0 = pol(rb, ta - w0), A1 = pol(r1 - 1.5 * u, ta - w1), A2 = pol(r1 + 0.2 * u, ta - w1 * 0.8), A3 = pol(r1, ta), A4 = pol(r1 + 0.2 * u, ta + w1 * 0.8), A5 = pol(r1 - 1.5 * u, ta + w1), A6 = pol(rb, ta + w0), tn = TONE[Math.floor(rnd1(ti, 91) * 4)], tr = pol(rb, ta), tt = pol(r1, ta);
+      tooth.moveTo(A0[0], A0[1]); tooth.lineTo(A1[0], A1[1]); tooth.quadraticCurveTo(A2[0], A2[1], A3[0], A3[1]); tooth.quadraticCurveTo(A4[0], A4[1], A5[0], A5[1]); tooth.lineTo(A6[0], A6[1]); tooth.closePath(); // a foot on the wire, two flanks leaning in, a round head
+      var tg = g.createLinearGradient(tr[0], tr[1], tt[0], tt[1]); tg.addColorStop(0, rgb(mix(tn, [96, 58, 14], 0.42))); tg.addColorStop(0.55, rgb(tn)); tg.addColorStop(1, rgb(mix(tn, [255, 246, 214], 0.6))); g.fillStyle = tg; g.fill(tooth); g.lineWidth = 0.36 * u; g.strokeStyle = 'rgba(36,20,6,0.82)'; g.stroke(tooth);
+      g.beginPath(); g.moveTo(A0[0], A0[1]); g.lineTo(A1[0], A1[1]); g.lineWidth = 0.3 * u; g.strokeStyle = 'rgba(255,244,210,0.55)'; g.stroke(); } // and a hair of light down one flank
+    g.save(); g.scale(u, u); K.wire(g, K.circle(0, 0, rb / u), 0.9, 0.9); for (ti = 0; ti < EN_NT; ti += 8) K.bead(g, (rt / u + 4.1) * Math.cos(EN_T0 + ti * tp), (rt / u + 4.1) * Math.sin(EN_T0 + ti * tp), 1.15, 1); g.restore(); // the wire the teeth stand on
     var R = G.rng(20261210), k = u * 1.1, sx = L.w / k, chains = [];
     [18, 30, 46, sx - 74, sx - 58].forEach(function (x, j) { // the same five chains as P.mat.chains would hang in one go, the numbers drawn in the same order
       var first = -1, big = canvasOf(18 * k * dp, 336 * k * dp), bg = big.getContext('2d'); bg.scale(k * dp, k * dp); P.mat.chains(bg, [9], 4, function () { var v = R(); if (first < 0) first = v; return v; });
       var len = (8 + 26 * first) * K.U, hu = len + 26, c = canvasOf(18 * k * dp, hu * k * dp); c.getContext('2d').drawImage(big, 0, 0); // cut to its own length: a sheet is not carried about longer than its chain
       chains.push({ img: c, x: x * k, y: -4 * k, ox: 9 * k, oy: 4 * k, w: c.width / dp, h: c.height / dp, amp: (0.02 + 0.014 * rnd1(j, 31)) * (0.6 + 0.4 * Math.min(1, 160 / len)), rate: 2.1 / Math.sqrt(len / 60), ph: j * 1.9 }); // a longer chain swings more slowly
     });
-    return (EN_CORNER = { id: id, ring: ring, out: out, chains: chains }); // rad: on a phone, six tenths of the width, as it was; on a window wider than it is tall the wheels are held to its height, or they would lie across the words
+    return (EN_CORNER = { id: id, ring: ring, out: out, rt: rt, chains: chains }); // rad: on a phone, six tenths of the width, as it was; on a window wider than it is tall the wheels are held to its height, or they would lie across the words
   }
-  function corners(ctx, L, st, al, since) { // an arc of the card's own wheel in the upper right and the lower left, dim, turning very slowly and against each other; bead chains from the top, swaying a degree or two
-    if (!P.isReady || !P.isReady()) return; var c = cornerSprites(L, st), still = !!st.reduced, a = still ? 0 : since * 0.012, j;
-    ctx.save(); ctx.globalAlpha = al * 0.62;
-    [[L.w * 1.1, -L.h * 0.035, 1], [-L.w * 0.1, L.h * 1.035, -1]].forEach(function (pt) { ctx.save(); ctx.translate(pt[0], pt[1]); ctx.rotate(pt[2] * a); ctx.drawImage(c.ring, -c.out, -c.out, 2 * c.out, 2 * c.out); ctx.restore(); });
-    for (j = 0; j < c.chains.length; j++) { var h = c.chains[j]; ctx.save(); ctx.translate(h.x, h.y); if (!still) ctx.rotate(h.amp * (Math.sin(st.t * h.rate + h.ph) + 0.3 * Math.sin(st.t * h.rate * 2.3 + h.ph * 1.7))); ctx.drawImage(h.img, -h.ox, -h.oy, h.w, h.h); ctx.restore(); }
+  function gearTurn(e, since, still) { return (still ? 0 : since * EN_DRIFT) - EN_GEAR * (clamp(e, 0, 1) - 0.5); } // how far the wheels stand turned: by the star, exactly and at once, as a wheel in mesh is, and a very little by themselves
+  function flowRate(e) { return 0.42 + 1.2 * clamp(e, 0, 1); } // how fast the metal's own time runs for this much, against the clock's: the page adds it up (m.flow), as it does the Sun's turning
+  function corners(ctx, L, st, al, since, m, by) { // an arc of the card's own wheel in the upper right and the lower left, dim. They are geared to the bar: the star turns them, the two against each other, and left alone they turn very slowly. Bead chains from the top, swaying a degree or two, and swung when the wheels start and stop
+    if (!P.isReady || !P.isReady()) return; var c = cornerSprites(L, st), LS = lightSprites(), still = !!st.reduced, t = st.t, u = L.u, e = clamp(m.e === undefined ? 0.5 : m.e, 0, 1), a = gearTurn(e, since, still), hist = still ? null : m.hist, tp = TAU / EN_NT, act = 0, j, k;
+    var W = [[L.w * 1.1, -L.h * 0.035, 1], [-L.w * 0.1, L.h * 1.035, -1]]; // where each wheel turns, and which way
+    W.forEach(function (w) { var dx = L.cx - w[0], dy = by - w[1], d = Math.sqrt(dx * dx + dy * dy); w[3] = Math.atan2(dy, dx); w[4] = w[0] + dx / d * (c.rt - 1.5 * u); w[5] = w[1] + dy / d * (c.rt - 1.5 * u); w[6] = 0; w[7] = 0; }); // w[3]: the bearing of the bar from the wheel; w[4], w[5]: the tooth that stands nearest the bar, where a wheel in mesh would be touched; w[6], w[7]: the light there
+    function tooth(w, turn) { return (w[3] - w[2] * turn - EN_T0) / tp; } // which tooth stands at that place when the wheels are turned this far, and how far it is past it
+    if (hist) for (k = hist.length - 1; k >= 0; k--) { var h = hist[k], age = t - h[0]; if (age > 0.5) break; if (age < 0) continue; act += Math.abs(h[2] - h[1]) * Math.exp(-age / 0.16);
+      var s0 = h[0] - (m.st0 || 0), f = age < 0.045 ? 1 : Math.pow(Math.max(0, 1 - (age - 0.045) / 0.32), 2); if (f < 0.01) continue;
+      W.forEach(function (w) { var n0 = Math.round(tooth(w, gearTurn(h[1], s0, false))), n1 = Math.round(tooth(w, gearTurn(h[2], s0, false))); if (n0 === n1) return; var lo = Math.min(n0, n1), hi = Math.max(n0, n1), sign = Math.floor(hi / 8) * 8 > lo ? 1 : 0.55; if (f * sign > w[6]) { w[6] = f * sign; w[7] = sign; } }); } // a tooth passed the bar in this step of the star: a catch of light there, a frame or two long, and its fall; more of it for the tall tooth between two signs
+    ctx.save(); ctx.globalAlpha = al * (0.62 + 0.2 * clamp(act * 9, 0, 1)); // they wake a little while they are driven
+    W.forEach(function (w) { ctx.save(); ctx.translate(w[0], w[1]); ctx.rotate(w[2] * a); ctx.drawImage(c.ring, -c.out, -c.out, 2 * c.out, 2 * c.out); ctx.restore(); });
+    ctx.globalCompositeOperation = 'lighter';
+    W.forEach(function (w) { var ph = tooth(w, a), near = Math.abs(ph - Math.round(ph)), tall = ((Math.round(ph) % 8) + 8) % 8 === 0, idle = still ? 0 : Math.max(0, 1 - near / 0.045) * (tall ? 1 : 0.6), lt = Math.max(w[6], 0.75 * idle); if (lt < 0.02) return; // left alone, each tooth catches the light for a moment as its point comes round to the bar: the room ticks, slowly
+      var z = (w[7] === 1 || (tall && idle > w[6]) ? 46 : 30) * u * (0.72 + 0.28 * lt); lay(ctx, LS.warm, w[4], w[5], z * 0.62, z * 0.62, 0, al * 0.55 * lt); lay(ctx, LS.cross, w[4], w[5], z, z, w[3], al * lt); });
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = al * 0.62;
+    for (j = 0; j < c.chains.length; j++) { var ch = c.chains[j], sw = 0;
+      if (!still) { sw = ch.amp * (Math.sin(t * ch.rate + ch.ph) + 0.3 * Math.sin(t * ch.rate * 2.3 + ch.ph * 1.7));
+        if (hist) { var om = ch.rate * 2.6, s = 0; for (k = hist.length - 1; k >= 0; k--) { var g = t - hist[k][0]; if (g > 3.2) break; if (g >= 0) s += (hist[k][2] - hist[k][1]) * Math.exp(-1.1 * g) * (Math.cos(om * g) + 1.1 / om * Math.sin(om * g)); } sw += (ch.x > L.w / 2 ? -1 : 1) * 0.07 * Math.tanh(s * 10); } } // each step of the star swings it, as the slosh swings the metal: so the chains hang back when the wheels start, and swing on when they stop
+      ctx.save(); ctx.translate(ch.x, ch.y); if (sw) ctx.rotate(sw); ctx.drawImage(ch.img, -ch.ox, -ch.oy, ch.w, ch.h); ctx.restore(); }
     ctx.restore();
   }
   function readyEnergy(L, st, key) { if (!P.isReady || !P.isReady()) return; lightSprites(); energySprites(key || 'calm', L.u, Math.min(3, Math.max(2, Math.round(root.devicePixelRatio || 1))), st.ground); energyRoom(L, st); cornerSprites(L, st); } // everything the second question is made of, cut ahead: called in the pause after the first is answered
   function sunSpin(e) { return 0.5 * smooth(0.55, 0.9, e); } // how fast the Sun's rays turn for this much, in radians a second: the page adds it up (m.sunA), since a speed that changes cannot be read off the clock
   function lay(ctx, img, x, y, w, h, rot, al) { ctx.globalAlpha = al > 1 ? 1 : al < 0 ? 0 : al; if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore(); } else ctx.drawImage(img, x - w / 2, y - h / 2, w, h); } // one baked piece, centred where it is wanted
   function landing(since, at) { return since < at ? -1 : clamp((since - at) / 0.45, 0, 1); } // what stands off the bar is not there, and then it is: -1 before, then 0 to 1 as it settles
+  // The metal is carried by the star, and is heavy. Every step the star has taken (hist: when, from where, to where) leaves the metal behind by as much, and it swings back as a
+  // weight on a spring does, dying in a second or so: so while the star is drawn along the metal hangs back from it, when the star stops the metal runs on and stands up against
+  // it, and then it lies still. That is the swing at the star; further back along the bar it comes later (it runs at EN_C) and weaker. Worked out anew for every frame from the
+  // list of steps, which the page keeps: so a frame is still a function of what it is handed.
+  function slosh(hist, t, n, out) { // out[j]: how far the metal is thrown, in the bar's measure, j * EN_STEP behind the star
+    var be = EN_AL / EN_OM, p = 0, zr = 0, zi = 0, m = hist ? hist.length : 0, j;
+    for (j = n - 1; j >= 0; j--) { var dl = j * EN_STEP / EN_C, s = t - dl;
+      while (p < m && hist[p][0] <= s) { var h = hist[p++], age = t - h[0], g = clamp((h[2] - h[1]) * 2 * EN_RUN, -EN_JUMP, EN_JUMP) * Math.exp(-EN_AL * age); zr += g * Math.cos(EN_OM * age); zi += g * Math.sin(EN_OM * age); }
+      var eg = Math.exp(EN_AL * dl), cr = eg * Math.cos(EN_OM * dl), ci = -eg * Math.sin(EN_OM * dl); out[j] = -((zr * cr - zi * ci) + be * (zr * ci + zi * cr)); }
+  }
+  function surface(hist, t, tau, e, ke, still) { // the top of the metal, from the star back to the Moon's end: EN_YS[j] is where it stands j * EN_STEP behind the star. Says how many places
+    var n = Math.min(63, Math.ceil((ke + EN_LH) / EN_STEP) + 1), amp = 0.6 + 0.9 * e, rest = EN_YT + EN_GAP - (still ? 0 : 0.8 * Math.sin(tau * EN_BREATH)), sl = !still && hist && hist.length > 0, j; // it breathes: the whole of it swells and sinks a hair
+    if (sl) slosh(hist, t, n, EN_SL);
+    for (j = 0; j < n; j++) { var d = j * EN_STEP, w, s = 0;
+      if (still) w = 0.6 * Math.cos(d * 0.0982);
+      else { w = (0.5 + 0.5 * Math.exp(-d / 55)) * amp * (Math.cos(d * 0.0982) * Math.cos(tau * 3.6) + 0.65 * Math.cos(d * 0.1653 + 0.8) * Math.cos(tau * 5.6 + 1.1) + 0.25 * Math.cos(d * 0.2618 + tau * 7.5)); // a wave that stands in it, highest against the star, and never the same twice: two that stand, and a ripple that runs to the star
+        if (sl) s = 7.5 * Math.tanh(EN_GAIN * EN_SL[j] * (1.25 * Math.exp(-d / 70) - 0.25) / 7.5); } // and the swing: most against the star, and the other way far behind it, where what the star leaves piles up
+      EN_YS[j] = clamp(rest - w - s, EN_YT + 0.35, EN_YB - 3); }
+    return n;
+  }
   function energyScreen(ctx, L, st, m, M) {
     var u = L.u, b = M.bar, e = clamp(m.e === undefined ? 0.5 : m.e, 0, 1), key = m.moodKey || 'calm', s = Math.min(3, Math.max(2, Math.round(root.devicePixelRatio || 1))), sp = energySprites(key, u, s, st.ground), LS = lightSprites(), cx = L.cx, cy = b.y + b.h / 2, still = !!st.reduced, t = st.t, A = m.a,
       since = still ? 99 : Math.max(0, t - (m.st0 || 0)), late = m.touched ? 99 : since, set = easeOut(since / 0.55), sc = 1 + 0.045 * (1 - set), kx = b.x + e * b.w, ke = (kx - cx) / u, lo = 1 - smooth(0.1, 0.45, e), hi = smooth(0.55, 0.9, e), i; // lo, hi: how far the star is toward the Moon's end, toward the Sun's; between them both are 0 and both lights rest
     var rm = energyRoom(L, st); ctx.globalAlpha = A; if (rm) ctx.drawImage(rm, 0, 0, L.w, L.h); else { ctx.fillStyle = rgb(INK); ctx.fillRect(0, 0, L.w, L.h); }
-    corners(ctx, L, st, A, since);
+    corners(ctx, L, st, A, since, m, cy);
     ctx.globalAlpha = A;
     if (m.titleZ) txt(ctx, m.titleZ, cx, cy - 168 * u, { font: '600 ' + 21 * u + 'px ' + SERIF, color: rgb(IVORY), sp: 1 * u });
     if (m.titleE) txt(ctx, m.titleE, cx, cy - (m.titleZ ? 144 : 160) * u, { font: 'italic 500 ' + (m.titleZ ? 16 : 22) * u + 'px ' + SERIF, color: rgb(IVORY, m.titleZ ? 0.8 : 1) });
@@ -1163,15 +1240,50 @@
     ctx.restore(); ctx.globalAlpha = A;
 
     ctx.save(); ctx.translate(cx, cy); ctx.scale(sc * u, sc * u); // from here in the bar's own measure, the middle of the bar at 0, 0
+    // ---- the metal: its own time, its top, how hard it breathes ----
+    var tau = still ? 0 : m.flow === undefined ? since * flowRate(e) : m.flow, hist = still ? null : m.hist, len = ke + EN_LH, lum = 0.5 + 0.65 * e, breath = still ? 0 : Math.sin(tau * EN_BREATH), n = surface(hist, t, tau, e, ke, still), rest = EN_YT + EN_GAP, j;
+    function topAt(x) { var f = clamp((ke - x) / EN_STEP, 0, n - 1), k = Math.min(n - 2, Math.floor(f)); return n < 2 ? EN_YS[0] : lerp(EN_YS[k], EN_YS[k + 1], f - k); } // how high the metal stands at this place
+    if (len > 8) { ctx.globalCompositeOperation = 'lighter'; lay(ctx, sp.glow, ke - len / 2, 8, len * 1.1 + 48, 64, 0, A * set * (0.1 + 0.34 * e) * (0.62 + 0.38 * breath)); ctx.globalCompositeOperation = 'source-over'; } // its light on the room, under the bar: more of it the more there is, and it swells as the metal does
     lay(ctx, sp.frame, 0, 0, sp.FW, sp.FH, 0, A);
     if (set < 0.995) { ctx.globalCompositeOperation = 'lighter'; lay(ctx, sp.frame, 0, 0, sp.FW, sp.FH, 0, A * 0.55 * (1 - set)); ctx.globalCompositeOperation = 'source-over'; } // too bright at first
-    ctx.save(); ctx.clip(EN_BED || (EN_BED = capsule(EN_LH - 1.3, EN_HH - 1.3))); ctx.beginPath(); ctx.rect(-EN_LH, -EN_HH, ke + EN_LH, 2 * EN_HH); ctx.clip(); // the leaf, as far as the star
-    var run = still ? 0 : E.mod(t * 5, EN_LEAF); ctx.globalAlpha = A; ctx.drawImage(sp.leaf, -EN_LH + run - EN_LEAF, -EN_HH, EN_LEAF, 2 * EN_HH); if (run < 2 * EN_LH) ctx.drawImage(sp.leaf, -EN_LH + run, -EN_HH, EN_LEAF, 2 * EN_HH); // it drifts toward the star, slowly
+    if (len > 8) { var fq = sp.frame.width / sp.FW, cw = Math.min(sp.FW, ke + sp.FW / 2); ctx.globalCompositeOperation = 'lighter'; // the wires beside the metal are lit by it as far as it reaches, and the marks of the scale it has passed are lit
+      ctx.globalAlpha = A * (0.08 + 0.22 * e) * (0.7 + 0.3 * breath); ctx.drawImage(sp.frame, 0, 0, cw * fq, sp.frame.height, -sp.FW / 2, -sp.FH / 2, cw, sp.FH);
+      ctx.globalAlpha = A * (0.42 + 0.4 * e); ctx.drawImage(sp.ticks, 0, (sp.FH / 2 - 20) * fq, cw * fq, 8.5 * fq, -sp.FW / 2, -20, cw, 8.5); ctx.drawImage(sp.ticks, 0, (sp.FH / 2 + 11.5) * fq, cw * fq, 8.5 * fq, -sp.FW / 2, 11.5, cw, 8.5); ctx.globalCompositeOperation = 'source-over'; } // (only the two rows of the sheet that have marks in them)
+    ctx.save(); ctx.clip(EN_BED || (EN_BED = capsule(EN_LH - 1.3, EN_HH - 1.3)));
+    ctx.beginPath(); ctx.moveTo(ke, EN_YB + 1.4); ctx.lineTo(ke, EN_YS[0]); var px = ke, py = EN_YS[0]; // its shape: the foot of the bed, the star, and its own top
+    for (j = 1; j < n; j++) { var qx = ke - j * EN_STEP, qy = EN_YS[j]; ctx.quadraticCurveTo(px, py, (px + qx) / 2, (py + qy) / 2); px = qx; py = qy; } ctx.lineTo(px, py); ctx.lineTo(px, EN_YB + 1.4); ctx.closePath();
+    ctx.save(); ctx.clip();
+    function along(img, T, off, al) { ctx.globalAlpha = al > 1 ? 1 : al; for (var x0 = -EN_LH + E.mod(off, T) - T; x0 < ke; x0 += T) ctx.drawImage(img, x0, -EN_HH, T, 2 * EN_HH); }
+    var run = E.mod(tau * 9, EN_LEAF); ctx.globalAlpha = A; ctx.drawImage(sp.leaf, -EN_LH + run - EN_LEAF, -EN_HH, EN_LEAF, 2 * EN_HH); if (run < 2 * EN_LH) ctx.drawImage(sp.leaf, -EN_LH + run, -EN_HH, EN_LEAF, 2 * EN_HH); // the metal itself goes toward the star, slowly
+    if (e < 0.98) { ctx.globalAlpha = A; ctx.fillStyle = rgb(sp.lo, 0.34 * Math.pow(1 - e, 1.4)); ctx.fillRect(-EN_LH, -EN_HH, len, 2 * EN_HH); } // with little left it is dull
+    along(sp.shade, EN_FA, tau * 20, A * (0.75 + 0.2 * e)); // bands of its own shade go along it, faster than it does
+    for (j = 0; j * 16 < len - 4; j++) { var wy = rest - EN_YS[Math.min(n - 1, j * 4 + 2)]; if (wy < -0.25) lay(ctx, sp.dusk, ke - 8 - j * 16, 1, 34, 30, 0, A * Math.min(1, -wy / 2.6) * 0.62); } // where its top is hollow the metal is thin, and darker
+    var bx = null, be = 0, ba = 0; if (!still && tau > 1.3 && len > 34) { var bk = E.mod(tau - 1.3, EN_BEAD) / 1.25; if (bk < 1) { bx = -EN_LH - 4 + bk * bk * (3 - 2 * bk) * (len - 14); be = Math.min(1, bk / 0.12) * (bk > 0.9 ? (1 - bk) / 0.1 : 1); } ba = bk < 1 ? smooth(0.8, 1, bk) : Math.max(0, 1 - (bk - 1) / 0.36); } // now and then a bead of light runs the whole length of it, to the star. bx: where it is; ba: the moment it gets there
+    var nf = Math.min(11, Math.round(4 + 7 * e)), fw = 2 * EN_LH + 18; // flakes of leaf ride it: each lies at its own depth, turns over as it goes, and is gone under the star
+    for (i = 0; i < nf; i++) { var fx = -EN_LH - 6 + E.mod(rnd1(i, 41) * fw + tau * (24 + 20 * rnd1(i, 43)), fw), fade = clamp((ke - 17 - fx) / 8, 0, 1) * clamp((fx + EN_LH + 4) / 8, 0, 1); EN_FL[i] = 0; if (fade <= 0) continue;
+      var fy = lerp(topAt(fx), EN_YB, 0.16 + 0.7 * rnd1(i, 42)), tn = Math.cos(tau * (1.5 + 2.3 * rnd1(i, 44)) + i * 2.1), face = tn * tn, fz = 5 + 2.4 * rnd1(i, 45), lit = bx !== null ? Math.max(0, 1 - Math.abs(fx - bx) / 16) : 0;
+      ctx.save(); ctx.translate(fx, fy); ctx.rotate(rnd1(i, 46) * 3 + 0.25 * Math.sin(tau * 1.3 + i)); ctx.scale(0.22 + 0.78 * Math.abs(tn), 1); ctx.globalAlpha = Math.min(1, A * fade * (0.5 + 0.5 * face) * (0.55 + 0.45 * e + lit)); ctx.drawImage(sp.flake, -fz / 2, -fz / 2, fz, fz); ctx.restore();
+      EN_FX[i] = fx; EN_FY[i] = fy; EN_FL[i] = fade * Math.max(lit, still ? 0 : Math.pow(face, 6) * lum); }
     ctx.globalCompositeOperation = 'lighter';
-    var shx = null; if (!still && since > 1.3) { var sk = E.mod(since - 1.3, 5.6) / 1.7; if (sk < 1) { shx = -EN_LH - 40 + sk * sk * (3 - 2 * sk) * (2 * EN_LH + 80); if (shx < ke + 40) lay(ctx, sp.sheen, shx, 0, 72, 2 * EN_HH, 0, A * 0.9 * Math.sin(PI * sk)); } } // a bar of light crosses the metal: first a moment after everything has landed, then every few seconds
-    if (ke > -EN_LH + 6 && (still || late >= EN_IN.knob)) lay(ctx, sp.lip, ke - 23, 0, 18, 2 * EN_HH, 0, A * (still ? 0.36 : 0.3 + 0.12 * Math.sin(t * 1.7) + 0.4 * (shx !== null ? Math.max(0, 1 - Math.abs(shx - ke + 20) / 34) : 0))); // its edge, where it runs in under the star, catches the light; more as the bar of light reaches it
-    if (!still) for (i = 0; i < 7; i++) { var gx = -EN_LH + E.mod(rnd1(i, 41) * EN_LEAF + run, EN_LEAF), gy = (rnd1(i, 42) - 0.5) * 13, gw = (shx !== null ? Math.max(0, 1 - Math.abs(gx - shx) / 15) : 0) + 0.5 * Math.pow(Math.max(0, Math.sin(t * (1.1 + i * 0.37) + i * 2.1)), 6); if (gx > ke - 4 || gw < 0.03) continue; lay(ctx, sp.glint, gx, gy, 14 * (0.3 + 0.5 * Math.min(1, gw)), 14 * (0.3 + 0.5 * Math.min(1, gw)), 0, A * Math.min(1, gw)); } // glints that lie on the leaf and ride with it: each shows as the light passes over it, and now and then by itself
+    along(sp.shine, EN_FS, tau * 36, A * sp.add * (0.34 + 0.66 * e)); // and bands of its light, faster again
+    along(sp.flowB, EN_FB, tau * 56, A * (0.25 + 0.65 * e) * (0.5 + 0.5 * sp.add)); // and veins of light, fastest of all
+    for (j = 0; j * 16 < len - 4; j++) { var wz = rest - EN_YS[Math.min(n - 1, j * 4 + 2)]; if (wz > 0.25) lay(ctx, sp.glow, ke - 8 - j * 16, 0, 40, 34, 0, A * Math.min(1, wz / 2.6) * 0.4 * lum * sp.add); } // and where its top stands high there is more of it, and it is brighter: so a wave is seen in the body of the metal as well as along its top
+    if (len > 8) lay(ctx, sp.glow, ke - len / 2, 3, len * 1.25, 30, 0, A * sp.add * (0.05 + 0.22 * e) * (0.6 + 0.4 * breath)); // it glows from within, and that breathes too
+    if (bx !== null) lay(ctx, sp.sheen, bx - 6, 0, 72, 2 * EN_HH, 0, A * 0.5 * be); // the light the bead throws down into the metal as it goes
+    for (i = 0; i < nf; i++) if (EN_FL[i] > 0.05) { var gz = 9 * Math.min(1, EN_FL[i]); lay(ctx, sp.glint, EN_FX[i], EN_FY[i], gz, gz, 0, A * Math.min(1, EN_FL[i])); } // a flake catches the light as it turns its face up, and as the bead goes over it
+    var surge = clamp((rest - EN_YS[0]) / 3, -1, 1); // how far the metal stands up against the star (or has sunk from it)
+    if (ke > -EN_LH + 6 && (still || late >= EN_IN.knob)) lay(ctx, sp.lip, ke - 23, 0, 18, 2 * EN_HH, 0, A * (still ? 0.36 : 0.36 + 0.4 * surge + 0.6 * ba)); // its edge, where it stands against the star: brighter as it rises there, and when the bead arrives
+    ctx.restore(); // out of its shape, still within the bed
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = A; ctx.lineJoin = 'round'; ctx.strokeStyle = rgb(sp.hi, 0.3 * lum); ctx.lineWidth = 3.4; ctx.stroke(); ctx.strokeStyle = rgb(sp.hi, 0.55 + 0.4 * lum); ctx.lineWidth = 0.9; ctx.stroke(); // its top is a bright lip
+    if (bx !== null) { var yb = topAt(bx); lay(ctx, sp.glow, bx, yb, 24, 24, 0, A * 0.9 * be); lay(ctx, sp.glint, bx, yb, 10.5, 10.5, 0, A * be); for (j = 1; j < 4; j++) lay(ctx, sp.glow, bx - j * 6, topAt(bx - j * 6), 15 - 3 * j, 15 - 3 * j, 0, A * be * (0.5 - 0.13 * j)); } // the bead rides the top of the metal, a short tail behind it
     ctx.restore(); ctx.globalCompositeOperation = 'source-over';
+    if (hist) { for (i = 0; i <= 40; i++) EN_TK[i] = -1e9; // the marks the star has just crossed each throw a sliver of light, a frame or two long, and its fall: read off the star's last steps
+      for (j = hist.length - 1; j >= 0; j--) { var hh = hist[j], ha = t - hh[0]; if (ha > 0.45) break; if (ha < 0) continue; var i1 = Math.floor(Math.max(hh[1], hh[2]) * 40 + 1e-6); for (i = Math.floor(Math.min(hh[1], hh[2]) * 40 + 1e-6) + 1; i <= i1; i++) if (EN_TK[i] < hh[0]) EN_TK[i] = hh[0]; }
+      ctx.globalCompositeOperation = 'lighter';
+      for (i = 0; i <= 40; i++) { var ta = t - EN_TK[i]; if (ta > 0.45) continue; var tf = ta < 0.05 ? 1 : Math.pow(1 - (ta - 0.05) / 0.4, 2), tz = (i % 10 === 0 ? 1.7 : i % 5 === 0 ? 1.35 : 1) * (0.75 + 0.45 * tf), tx = -EN_RUN + i * 2 * EN_RUN / 40; lay(ctx, sp.tickHot, tx, -(EN_HH + 5), 8 * tz, 18 * tz, 0, A * tf); lay(ctx, sp.tickHot, tx, EN_HH + 5, 8 * tz, 18 * tz, 0, A * tf); }
+      ctx.globalCompositeOperation = 'source-over'; }
+    if (!still && since > 1.1) { var gn = Math.floor(tau / 0.66), gk = (tau / 0.66 - gn) / 0.6, sd = EN_STUD[gn % 6]; // the studs of the frame glint in turn, round and round
+      if (gk < 1) { var ge = Math.sin(PI * gk), gl = A * ge * (0.45 + 0.55 * e); ctx.globalCompositeOperation = 'lighter'; lay(ctx, LS.warm, sd[0], sd[1], 15 * ge, 15 * ge, 0, 0.5 * gl); lay(ctx, sp.glint, sd[0], sd[1], 10 * ge, 10 * ge, 0, gl); ctx.globalCompositeOperation = 'source-over'; } }
 
     function lands(at) { var q = still ? 1 : landing(late, at), w = still || q < 0 ? 0 : 1 - easeOut(q); return q < 0 ? null : { s: 1 + 0.18 * w, hot: w, tick: still || q > 0.16 ? 0 : 1 - q / 0.16 }; } // a piece that stands off the bar. Not there; then, on a point of light, there: a little too large (s) and too bright (hot), settling. tick: the point of light, a frame or two long
     var mn = lands(EN_IN.moon), sn = lands(EN_IN.sun), kn = lands(EN_IN.knob);
@@ -1191,12 +1303,12 @@
       var z = (10 - 5.4 * p) * (0.75 + 0.4 * h3); lay(ctx, sp.spark, (tr[0] - 0.5) * 2 * EN_RUN - tr[2] * (15 + (22 + 26 * h1) * (1 - Math.exp(-3.5 * ag))), side * (6 + (15 + 13 * h2) * (1 - Math.exp(-4 * ag))) + 22 * ag * ag, z, z, side * Math.floor(ag * 12) * 0.45 + h3 * 3, A * (p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4));
     }
     var ga = m.go && m.goT !== undefined && m.goT !== null && !still ? Math.max(0, t - m.goT) : -1, gp = ga < 0 ? 0 : ga < 0.07 ? 1 : Math.pow(Math.max(0, 1 - (ga - 0.07) / 0.55), 2.2); // the answer, when the amount is given: one peak of light at the star, and its long fall
-    if (kn) { var ks = kn.s * (m.touched || still ? 1 : 1 + 0.035 * Math.sin(t * 3.2)), turn = still ? 0 : since * 0.16, zs = ks * (1 + 0.28 * gp), xs = 124 * (0.64 + 0.36 * easeOut(ga / 0.1)); // the star in its ring, the last to land. Until it is touched it stirs a little, to say it can be moved; and it turns, slowly
-      if (kn.hot > 0.01 || gp > 0.01) { ctx.globalCompositeOperation = 'lighter'; lay(ctx, LS.warm, ke, 0, 90 * (1 + 0.35 * gp), 90 * (1 + 0.35 * gp), 0, A * (0.6 * kn.hot + 0.75 * gp)); ctx.globalCompositeOperation = 'source-over'; }
-      lay(ctx, sp.ring, ke, 0, 60 * ks, 66 * ks, 0, A); lay(ctx, sp.star, ke, 0, 28 * zs, 28 * zs, turn, A);
+    if (kn) { var ks = kn.s * (m.touched || still ? 1 : 1 + 0.035 * Math.sin(t * 3.2)), turn = (still ? 0 : since * 0.16) + (e - 0.5) * EN_ROLL, zs = ks * (1 + 0.28 * gp), xs = 124 * (0.64 + 0.36 * easeOut(ga / 0.1)), ky = still ? 0 : -clamp((EN_YT + EN_GAP - EN_YS[0]) * 0.2, -0.8, 0.8); // the star in its ring, the last to land. Until it is touched it stirs a little, to say it can be moved; it turns, slowly, and rolls along the scale as it is drawn, as the pinion of the train; and it rides the metal, a hair up and down with it
+      if (kn.hot > 0.01 || gp > 0.01) { ctx.globalCompositeOperation = 'lighter'; lay(ctx, LS.warm, ke, ky, 90 * (1 + 0.35 * gp), 90 * (1 + 0.35 * gp), 0, A * (0.6 * kn.hot + 0.75 * gp)); ctx.globalCompositeOperation = 'source-over'; }
+      lay(ctx, sp.ring, ke, ky, 60 * ks, 66 * ks, 0, A); lay(ctx, sp.star, ke, ky, 28 * zs, 28 * zs, turn, A);
       ctx.globalCompositeOperation = 'lighter';
-      if (kn.hot > 0.01) { lay(ctx, sp.ring, ke, 0, 60 * ks, 66 * ks, 0, A * 0.6 * kn.hot); lay(ctx, sp.star, ke, 0, 28 * zs, 28 * zs, turn, A * 0.8 * kn.hot); } if (kn.tick > 0) lay(ctx, LS.cross, ke, 0, 84, 84, 0, A * kn.tick);
-      if (gp > 0.01) { lay(ctx, sp.star, ke, 0, 28 * zs, 28 * zs, turn, A * gp); lay(ctx, LS.cross, ke, 0, xs, xs, 0, A * gp); lay(ctx, LS.cross, ke, 0, xs * 0.6, xs * 0.6, PI / 4, A * 0.7 * gp); } else if (m.go && still) lay(ctx, sp.star, ke, 0, 28 * zs, 28 * zs, turn, A * 0.6); // with motion reduced the star is simply lit once the amount is given
+      if (kn.hot > 0.01) { lay(ctx, sp.ring, ke, ky, 60 * ks, 66 * ks, 0, A * 0.6 * kn.hot); lay(ctx, sp.star, ke, ky, 28 * zs, 28 * zs, turn, A * 0.8 * kn.hot); } if (kn.tick > 0) lay(ctx, LS.cross, ke, ky, 84, 84, 0, A * kn.tick); if (ba > 0.02) lay(ctx, LS.cross, ke - 19, topAt(ke - 19), 34 * ba, 34 * ba, 0, A * 0.9 * ba); // the bead of light has run the length of the metal and breaks on the star's ring
+      if (gp > 0.01) { lay(ctx, sp.star, ke, ky, 28 * zs, 28 * zs, turn, A * gp); lay(ctx, LS.cross, ke, ky, xs, xs, 0, A * gp); lay(ctx, LS.cross, ke, ky, xs * 0.6, xs * 0.6, PI / 4, A * 0.7 * gp); } else if (m.go && still) lay(ctx, sp.star, ke, ky, 28 * zs, 28 * zs, turn, A * 0.6); // with motion reduced the star is simply lit once the amount is given
       ctx.globalCompositeOperation = 'source-over'; }
     ctx.restore(); ctx.globalAlpha = A;
 
@@ -1839,5 +1951,5 @@
     return { zone: 'sky' };
   }
 
-  root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, DUTY: DUTY, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, readyEnergy: readyEnergy, sunSpin: sunSpin, beadXY: beadXY, cardPoint: function (L, st, x, y) { var sl = slot(L, st, 0); return [(x - sl.x) / (sl.w / K.W), (y - sl.y) / (sl.h / K.H)]; }, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
+  root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, DUTY: DUTY, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, readyEnergy: readyEnergy, sunSpin: sunSpin, flowRate: flowRate, gearTurn: gearTurn, beadXY: beadXY, cardPoint: function (L, st, x, y) { var sl = slot(L, st, 0); return [(x - sl.x) / (sl.w / K.W), (y - sl.y) / (sl.h / K.H)]; }, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
 })(typeof window !== 'undefined' ? window : this);
