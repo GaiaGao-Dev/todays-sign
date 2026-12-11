@@ -1,0 +1,1676 @@
+{
+  "canvas_px": [
+    1086,
+    1448
+  ],
+  "origin": "top-left",
+  "axes": "+x right, +y down",
+  "layers": [
+    {
+      "order_top_to_bottom": 1,
+      "id": "crown_ruby",
+      "label_zh": "悬皇冠 · 红宝石",
+      "file": "layers/01_crown_ruby.png",
+      "parent": "floating_crown",
+      "pivot_px": [
+        884,
+        553
+      ],
+      "bounds_px": [
+        863,
+        531,
+        44,
+        45
+      ]
+    },
+    {
+      "order_top_to_bottom": 2,
+      "id": "crown_finial_L",
+      "label_zh": "悬皇冠 · 左尖饰",
+      "file": "layers/02_crown_finial_L.png",
+      "parent": "floating_crown",
+      "pivot_px": [
+        810,
+        499
+      ],
+      "bounds_px": [
+        798,
+        486,
+        25,
+        24
+      ]
+    },
+    {
+      "order_top_to_bottom": 3,
+      "id": "crown_finial_center",
+      "label_zh": "悬皇冠 · 中尖饰",
+      "file": "layers/03_crown_finial_center.png",
+      "parent": "floating_crown",
+      "pivot_px": [
+        882,
+        480
+      ],
+      "bounds_px": [
+        870,
+        458,
+        26,
+        28
+      ]
+    },
+    {
+      "order_top_to_bottom": 4,
+      "id": "crown_finial_R",
+      "label_zh": "悬皇冠 · 右尖饰",
+      "file": "layers/04_crown_finial_R.png",
+      "parent": "floating_crown",
+      "pivot_px": [
+        956,
+        499
+      ],
+      "bounds_px": [
+        944,
+        486,
+        23,
+        24
+      ]
+    },
+    {
+      "order_top_to_bottom": 5,
+      "id": "floating_crown",
+      "label_zh": "悬浮皇冠",
+      "file": "layers/05_floating_crown.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        884,
+        576
+      ],
+      "bounds_px": [
+        810,
+        482,
+        147,
+        128
+      ]
+    },
+    {
+      "order_top_to_bottom": 6,
+      "id": "right_glove_thumb",
+      "label_zh": "右手 · 拇指",
+      "file": "layers/06_right_glove_thumb.png",
+      "parent": "right_glove_palm",
+      "pivot_px": [
+        899,
+        663
+      ],
+      "bounds_px": [
+        883,
+        616,
+        40,
+        51
+      ]
+    },
+    {
+      "order_top_to_bottom": 7,
+      "id": "right_glove_index",
+      "label_zh": "右手 · 食指",
+      "file": "layers/07_right_glove_index.png",
+      "parent": "right_glove_palm",
+      "pivot_px": [
+        932,
+        656
+      ],
+      "bounds_px": [
+        903,
+        623,
+        84,
+        45
+      ]
+    },
+    {
+      "order_top_to_bottom": 8,
+      "id": "right_glove_middle",
+      "label_zh": "右手 · 中指",
+      "file": "layers/08_right_glove_middle.png",
+      "parent": "right_glove_palm",
+      "pivot_px": [
+        943,
+        669
+      ],
+      "bounds_px": [
+        928,
+        626,
+        73,
+        55
+      ]
+    },
+    {
+      "order_top_to_bottom": 9,
+      "id": "right_glove_outer_fingers",
+      "label_zh": "右手 · 无名指与小指",
+      "file": "layers/09_right_glove_outer_fingers.png",
+      "parent": "right_glove_palm",
+      "pivot_px": [
+        932,
+        688
+      ],
+      "bounds_px": [
+        913,
+        643,
+        77,
+        61
+      ]
+    },
+    {
+      "order_top_to_bottom": 10,
+      "id": "right_glove_palm",
+      "label_zh": "右手 · 手掌",
+      "file": "layers/10_right_glove_palm.png",
+      "parent": "right_cuff",
+      "pivot_px": [
+        840,
+        728
+      ],
+      "bounds_px": [
+        824,
+        641,
+        130,
+        98
+      ]
+    },
+    {
+      "order_top_to_bottom": 11,
+      "id": "right_cuff",
+      "label_zh": "右手 · 珠边袖口",
+      "file": "layers/11_right_cuff.png",
+      "parent": "right_forearm",
+      "pivot_px": [
+        840,
+        746
+      ],
+      "bounds_px": [
+        790,
+        708,
+        73,
+        85
+      ]
+    },
+    {
+      "order_top_to_bottom": 12,
+      "id": "left_glove_index",
+      "label_zh": "左手 · 食指",
+      "file": "layers/12_left_glove_index.png",
+      "parent": "left_glove_palm",
+      "pivot_px": [
+        216,
+        721
+      ],
+      "bounds_px": [
+        210,
+        702,
+        62,
+        32
+      ]
+    },
+    {
+      "order_top_to_bottom": 13,
+      "id": "left_glove_middle",
+      "label_zh": "左手 · 中指",
+      "file": "layers/13_left_glove_middle.png",
+      "parent": "left_glove_palm",
+      "pivot_px": [
+        209,
+        735
+      ],
+      "bounds_px": [
+        205,
+        720,
+        69,
+        32
+      ]
+    },
+    {
+      "order_top_to_bottom": 14,
+      "id": "left_glove_ring",
+      "label_zh": "左手 · 无名指",
+      "file": "layers/14_left_glove_ring.png",
+      "parent": "left_glove_palm",
+      "pivot_px": [
+        205,
+        753
+      ],
+      "bounds_px": [
+        204,
+        736,
+        67,
+        32
+      ]
+    },
+    {
+      "order_top_to_bottom": 15,
+      "id": "left_glove_pinky",
+      "label_zh": "左手 · 小指",
+      "file": "layers/15_left_glove_pinky.png",
+      "parent": "left_glove_palm",
+      "pivot_px": [
+        205,
+        768
+      ],
+      "bounds_px": [
+        203,
+        755,
+        60,
+        33
+      ]
+    },
+    {
+      "order_top_to_bottom": 16,
+      "id": "left_glove_palm",
+      "label_zh": "左手 · 手掌",
+      "file": "layers/16_left_glove_palm.png",
+      "parent": "left_cuff",
+      "pivot_px": [
+        218,
+        807
+      ],
+      "bounds_px": [
+        200,
+        728,
+        39,
+        99
+      ]
+    },
+    {
+      "order_top_to_bottom": 17,
+      "id": "left_cuff",
+      "label_zh": "左手 · 珠边袖口",
+      "file": "layers/17_left_cuff.png",
+      "parent": "left_forearm",
+      "pivot_px": [
+        212,
+        830
+      ],
+      "bounds_px": [
+        179,
+        805,
+        56,
+        65
+      ]
+    },
+    {
+      "order_top_to_bottom": 18,
+      "id": "scepter_capsule",
+      "label_zh": "太阳权杖 · 红宝石",
+      "file": "layers/18_scepter_capsule.png",
+      "parent": "scepter_shaft",
+      "pivot_px": [
+        237,
+        350
+      ],
+      "bounds_px": [
+        222,
+        337,
+        29,
+        26
+      ]
+    },
+    {
+      "order_top_to_bottom": 19,
+      "id": "scepter_sun_disk",
+      "label_zh": "太阳权杖 · 日轮中心",
+      "file": "layers/19_scepter_sun_disk.png",
+      "parent": "scepter_sun_rays",
+      "pivot_px": [
+        236,
+        299
+      ],
+      "bounds_px": [
+        210,
+        272,
+        52,
+        53
+      ]
+    },
+    {
+      "order_top_to_bottom": 20,
+      "id": "scepter_sun_rays",
+      "label_zh": "太阳权杖 · 放射纹",
+      "file": "layers/20_scepter_sun_rays.png",
+      "parent": "scepter_shaft",
+      "pivot_px": [
+        236,
+        299
+      ],
+      "bounds_px": [
+        163,
+        216,
+        149,
+        125
+      ]
+    },
+    {
+      "order_top_to_bottom": 21,
+      "id": "scepter_shaft",
+      "label_zh": "太阳权杖 · 杖身",
+      "file": "layers/21_scepter_shaft.png",
+      "parent": "left_glove_palm",
+      "pivot_px": [
+        238,
+        749
+      ],
+      "bounds_px": [
+        220,
+        348,
+        32,
+        1100
+      ]
+    },
+    {
+      "order_top_to_bottom": 22,
+      "id": "head_crown_jewel",
+      "label_zh": "头冠红宝石",
+      "file": "layers/22_head_crown_jewel.png",
+      "parent": "head_crown",
+      "pivot_px": [
+        543,
+        324
+      ],
+      "bounds_px": [
+        532,
+        313,
+        22,
+        22
+      ]
+    },
+    {
+      "order_top_to_bottom": 23,
+      "id": "head_crown_pearl_left",
+      "label_zh": "头冠左珍珠",
+      "file": "layers/23_head_crown_pearl_left.png",
+      "parent": "head_crown",
+      "pivot_px": [
+        481,
+        296
+      ],
+      "bounds_px": [
+        475,
+        290,
+        13,
+        13
+      ]
+    },
+    {
+      "order_top_to_bottom": 24,
+      "id": "head_crown_pearl_center",
+      "label_zh": "头冠中珍珠",
+      "file": "layers/24_head_crown_pearl_center.png",
+      "parent": "head_crown",
+      "pivot_px": [
+        543,
+        275
+      ],
+      "bounds_px": [
+        537,
+        269,
+        13,
+        13
+      ]
+    },
+    {
+      "order_top_to_bottom": 25,
+      "id": "head_crown_pearl_right",
+      "label_zh": "头冠右珍珠",
+      "file": "layers/25_head_crown_pearl_right.png",
+      "parent": "head_crown",
+      "pivot_px": [
+        605,
+        296
+      ],
+      "bounds_px": [
+        599,
+        290,
+        13,
+        13
+      ]
+    },
+    {
+      "order_top_to_bottom": 26,
+      "id": "head_crown",
+      "label_zh": "头冠金箔底托",
+      "file": "layers/26_head_crown.png",
+      "parent": "lion_head",
+      "pivot_px": [
+        543,
+        343
+      ],
+      "bounds_px": [
+        481,
+        281,
+        125,
+        79
+      ]
+    },
+    {
+      "order_top_to_bottom": 27,
+      "id": "face_eye_left",
+      "label_zh": "画面左眼金线",
+      "file": "layers/27_face_eye_left.png",
+      "parent": "lion_head",
+      "pivot_px": [
+        506,
+        418
+      ],
+      "bounds_px": [
+        471,
+        397,
+        54,
+        36
+      ]
+    },
+    {
+      "order_top_to_bottom": 28,
+      "id": "face_eye_right",
+      "label_zh": "画面右眼金线",
+      "file": "layers/28_face_eye_right.png",
+      "parent": "lion_head",
+      "pivot_px": [
+        580,
+        418
+      ],
+      "bounds_px": [
+        562,
+        397,
+        54,
+        36
+      ]
+    },
+    {
+      "order_top_to_bottom": 29,
+      "id": "face_nose",
+      "label_zh": "鼻尖金纹",
+      "file": "layers/29_face_nose.png",
+      "parent": "lion_head",
+      "pivot_px": [
+        543,
+        496
+      ],
+      "bounds_px": [
+        527,
+        486,
+        33,
+        16
+      ]
+    },
+    {
+      "order_top_to_bottom": 30,
+      "id": "face_mouth",
+      "label_zh": "下颌细线",
+      "file": "layers/30_face_mouth.png",
+      "parent": "lion_head",
+      "pivot_px": [
+        543,
+        524
+      ],
+      "bounds_px": [
+        516,
+        499,
+        54,
+        34
+      ]
+    },
+    {
+      "order_top_to_bottom": 31,
+      "id": "lion_head",
+      "label_zh": "深酒红脸部",
+      "file": "layers/31_lion_head.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        543,
+        530
+      ],
+      "bounds_px": [
+        458,
+        331,
+        171,
+        231
+      ]
+    },
+    {
+      "order_top_to_bottom": 32,
+      "id": "ear_left",
+      "label_zh": "画面左耳",
+      "file": "layers/32_ear_left.png",
+      "parent": "lion_head",
+      "pivot_px": [
+        487,
+        375
+      ],
+      "bounds_px": [
+        431,
+        328,
+        77,
+        76
+      ]
+    },
+    {
+      "order_top_to_bottom": 33,
+      "id": "ear_right",
+      "label_zh": "画面右耳",
+      "file": "layers/33_ear_right.png",
+      "parent": "lion_head",
+      "pivot_px": [
+        600,
+        375
+      ],
+      "bounds_px": [
+        579,
+        328,
+        76,
+        76
+      ]
+    },
+    {
+      "order_top_to_bottom": 34,
+      "id": "mane_chin",
+      "label_zh": "鬃毛下沿中央长片",
+      "file": "layers/34_mane_chin.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        543,
+        550
+      ],
+      "bounds_px": [
+        448,
+        477,
+        190,
+        193
+      ]
+    },
+    {
+      "order_top_to_bottom": 35,
+      "id": "mane_left_low",
+      "label_zh": "画面左侧前鬃·下",
+      "file": "layers/35_mane_left_low.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        497,
+        463
+      ],
+      "bounds_px": [
+        384,
+        415,
+        146,
+        166
+      ]
+    },
+    {
+      "order_top_to_bottom": 36,
+      "id": "mane_right_low",
+      "label_zh": "画面右侧前鬃·下",
+      "file": "layers/36_mane_right_low.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        589,
+        463
+      ],
+      "bounds_px": [
+        557,
+        415,
+        147,
+        166
+      ]
+    },
+    {
+      "order_top_to_bottom": 37,
+      "id": "mane_left_upper",
+      "label_zh": "画面左侧前鬃·上",
+      "file": "layers/37_mane_left_upper.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        483,
+        397
+      ],
+      "bounds_px": [
+        369,
+        328,
+        159,
+        133
+      ]
+    },
+    {
+      "order_top_to_bottom": 38,
+      "id": "mane_right_upper",
+      "label_zh": "画面右侧前鬃·上",
+      "file": "layers/38_mane_right_upper.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        603,
+        397
+      ],
+      "bounds_px": [
+        559,
+        328,
+        159,
+        133
+      ]
+    },
+    {
+      "order_top_to_bottom": 39,
+      "id": "mane_inner_north_west",
+      "label_zh": "内层鬃毛·左上",
+      "file": "layers/39_mane_inner_north_west.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        485,
+        333
+      ],
+      "bounds_px": [
+        436,
+        220,
+        73,
+        131
+      ]
+    },
+    {
+      "order_top_to_bottom": 40,
+      "id": "mane_inner_north_east",
+      "label_zh": "内层鬃毛·右上",
+      "file": "layers/40_mane_inner_north_east.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        601,
+        333
+      ],
+      "bounds_px": [
+        578,
+        220,
+        72,
+        131
+      ]
+    },
+    {
+      "order_top_to_bottom": 41,
+      "id": "mane_inner_left_high",
+      "label_zh": "内层鬃毛·左斜上",
+      "file": "layers/41_mane_inner_left_high.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        452,
+        390
+      ],
+      "bounds_px": [
+        352,
+        307,
+        153,
+        113
+      ]
+    },
+    {
+      "order_top_to_bottom": 42,
+      "id": "mane_inner_right_high",
+      "label_zh": "内层鬃毛·右斜上",
+      "file": "layers/42_mane_inner_right_high.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        634,
+        390
+      ],
+      "bounds_px": [
+        582,
+        308,
+        152,
+        112
+      ]
+    },
+    {
+      "order_top_to_bottom": 43,
+      "id": "mane_inner_left_middle",
+      "label_zh": "内层鬃毛·左横",
+      "file": "layers/43_mane_inner_left_middle.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        433,
+        442
+      ],
+      "bounds_px": [
+        321,
+        374,
+        151,
+        107
+      ]
+    },
+    {
+      "order_top_to_bottom": 44,
+      "id": "mane_inner_right_middle",
+      "label_zh": "内层鬃毛·右横",
+      "file": "layers/44_mane_inner_right_middle.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        653,
+        442
+      ],
+      "bounds_px": [
+        615,
+        373,
+        151,
+        108
+      ]
+    },
+    {
+      "order_top_to_bottom": 45,
+      "id": "mane_inner_left_low",
+      "label_zh": "内层鬃毛·左斜下",
+      "file": "layers/45_mane_inner_left_low.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        439,
+        499
+      ],
+      "bounds_px": [
+        333,
+        473,
+        154,
+        151
+      ]
+    },
+    {
+      "order_top_to_bottom": 46,
+      "id": "mane_inner_right_low",
+      "label_zh": "内层鬃毛·右斜下",
+      "file": "layers/46_mane_inner_right_low.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        646,
+        499
+      ],
+      "bounds_px": [
+        601,
+        473,
+        146,
+        145
+      ]
+    },
+    {
+      "order_top_to_bottom": 47,
+      "id": "mane_inner_south_west",
+      "label_zh": "内层鬃毛·左下",
+      "file": "layers/47_mane_inner_south_west.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        486,
+        555
+      ],
+      "bounds_px": [
+        435,
+        520,
+        88,
+        150
+      ]
+    },
+    {
+      "order_top_to_bottom": 48,
+      "id": "mane_inner_south_east",
+      "label_zh": "内层鬃毛·右下",
+      "file": "layers/48_mane_inner_south_east.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        599,
+        555
+      ],
+      "bounds_px": [
+        564,
+        520,
+        87,
+        150
+      ]
+    },
+    {
+      "order_top_to_bottom": 49,
+      "id": "mane_ray_north",
+      "label_zh": "外层金箔芒·正上",
+      "file": "layers/49_mane_ray_north.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        542,
+        268
+      ],
+      "bounds_px": [
+        518,
+        90,
+        50,
+        179
+      ]
+    },
+    {
+      "order_top_to_bottom": 50,
+      "id": "mane_ray_north_west",
+      "label_zh": "外层金箔芒·左侧近上",
+      "file": "layers/50_mane_ray_north_west.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        494,
+        276
+      ],
+      "bounds_px": [
+        468,
+        146,
+        41,
+        134
+      ]
+    },
+    {
+      "order_top_to_bottom": 51,
+      "id": "mane_ray_north_east",
+      "label_zh": "外层金箔芒·右侧近上",
+      "file": "layers/51_mane_ray_north_east.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        593,
+        276
+      ],
+      "bounds_px": [
+        579,
+        146,
+        41,
+        134
+      ]
+    },
+    {
+      "order_top_to_bottom": 52,
+      "id": "mane_ray_left_top",
+      "label_zh": "外层金箔芒·左侧斜上",
+      "file": "layers/52_mane_ray_left_top.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        444,
+        289
+      ],
+      "bounds_px": [
+        372,
+        161,
+        96,
+        142
+      ]
+    },
+    {
+      "order_top_to_bottom": 53,
+      "id": "mane_ray_right_top",
+      "label_zh": "外层金箔芒·右侧斜上",
+      "file": "layers/53_mane_ray_right_top.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        644,
+        288
+      ],
+      "bounds_px": [
+        619,
+        160,
+        94,
+        143
+      ]
+    },
+    {
+      "order_top_to_bottom": 54,
+      "id": "mane_ray_left_upper",
+      "label_zh": "外层金箔芒·左上小芒",
+      "file": "layers/54_mane_ray_left_upper.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        395,
+        320
+      ],
+      "bounds_px": [
+        327,
+        250,
+        81,
+        82
+      ]
+    },
+    {
+      "order_top_to_bottom": 55,
+      "id": "mane_ray_right_upper",
+      "label_zh": "外层金箔芒·右上小芒",
+      "file": "layers/55_mane_ray_right_upper.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        692,
+        322
+      ],
+      "bounds_px": [
+        680,
+        251,
+        74,
+        83
+      ]
+    },
+    {
+      "order_top_to_bottom": 56,
+      "id": "mane_ray_left_high",
+      "label_zh": "外层金箔芒·左上长芒",
+      "file": "layers/56_mane_ray_left_high.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        363,
+        368
+      ],
+      "bounds_px": [
+        273,
+        301,
+        101,
+        93
+      ]
+    },
+    {
+      "order_top_to_bottom": 57,
+      "id": "mane_ray_right_high",
+      "label_zh": "外层金箔芒·右上长芒",
+      "file": "layers/57_mane_ray_right_high.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        722,
+        369
+      ],
+      "bounds_px": [
+        714,
+        289,
+        107,
+        102
+      ]
+    },
+    {
+      "order_top_to_bottom": 58,
+      "id": "mane_ray_left_near_middle",
+      "label_zh": "外层金箔芒·左横上",
+      "file": "layers/58_mane_ray_left_near_middle.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        340,
+        410
+      ],
+      "bounds_px": [
+        261,
+        381,
+        85,
+        34
+      ]
+    },
+    {
+      "order_top_to_bottom": 59,
+      "id": "mane_ray_right_near_middle",
+      "label_zh": "外层金箔芒·右横上",
+      "file": "layers/59_mane_ray_right_near_middle.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        745,
+        410
+      ],
+      "bounds_px": [
+        738,
+        379,
+        87,
+        34
+      ]
+    },
+    {
+      "order_top_to_bottom": 60,
+      "id": "mane_ray_west",
+      "label_zh": "外层金箔芒·正左",
+      "file": "layers/60_mane_ray_west.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        344,
+        447
+      ],
+      "bounds_px": [
+        199,
+        420,
+        146,
+        55
+      ]
+    },
+    {
+      "order_top_to_bottom": 61,
+      "id": "mane_ray_east",
+      "label_zh": "外层金箔芒·正右",
+      "file": "layers/61_mane_ray_east.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        737,
+        450
+      ],
+      "bounds_px": [
+        736,
+        422,
+        121,
+        56
+      ]
+    },
+    {
+      "order_top_to_bottom": 62,
+      "id": "mane_ray_left_lower",
+      "label_zh": "外层金箔芒·左横下",
+      "file": "layers/62_mane_ray_left_lower.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        362,
+        493
+      ],
+      "bounds_px": [
+        274,
+        478,
+        95,
+        37
+      ]
+    },
+    {
+      "order_top_to_bottom": 63,
+      "id": "mane_ray_right_lower",
+      "label_zh": "外层金箔芒·右横下",
+      "file": "layers/63_mane_ray_right_lower.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        723,
+        492
+      ],
+      "bounds_px": [
+        718,
+        477,
+        78,
+        36
+      ]
+    },
+    {
+      "order_top_to_bottom": 64,
+      "id": "mane_ray_left_low",
+      "label_zh": "外层金箔芒·左下长芒",
+      "file": "layers/64_mane_ray_left_low.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        402,
+        538
+      ],
+      "bounds_px": [
+        263,
+        521,
+        155,
+        96
+      ]
+    },
+    {
+      "order_top_to_bottom": 65,
+      "id": "mane_ray_right_low",
+      "label_zh": "外层金箔芒·右下长芒",
+      "file": "layers/65_mane_ray_right_low.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        681,
+        536
+      ],
+      "bounds_px": [
+        665,
+        520,
+        148,
+        90
+      ]
+    },
+    {
+      "order_top_to_bottom": 66,
+      "id": "mane_ray_left_bottom",
+      "label_zh": "外层金箔芒·左下小芒",
+      "file": "layers/66_mane_ray_left_bottom.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        441,
+        553
+      ],
+      "bounds_px": [
+        350,
+        552,
+        112,
+        73
+      ]
+    },
+    {
+      "order_top_to_bottom": 67,
+      "id": "mane_ray_right_bottom",
+      "label_zh": "外层金箔芒·右下小芒",
+      "file": "layers/67_mane_ray_right_bottom.png",
+      "parent": "mane_root",
+      "pivot_px": [
+        649,
+        552
+      ],
+      "bounds_px": [
+        633,
+        549,
+        109,
+        91
+      ]
+    },
+    {
+      "order_top_to_bottom": 68,
+      "id": "mane_root",
+      "label_zh": "鬃毛底层圆冠",
+      "file": "layers/68_mane_root.png",
+      "parent": "lion_head",
+      "pivot_px": [
+        543,
+        438
+      ],
+      "bounds_px": [
+        335,
+        240,
+        415,
+        446
+      ]
+    },
+    {
+      "order_top_to_bottom": 69,
+      "id": "collar_L",
+      "label_zh": "左侧立领",
+      "file": "layers/69_collar_L.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        403,
+        716
+      ],
+      "bounds_px": [
+        299,
+        605,
+        246,
+        158
+      ]
+    },
+    {
+      "order_top_to_bottom": 70,
+      "id": "collar_R",
+      "label_zh": "右侧立领",
+      "file": "layers/70_collar_R.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        678,
+        717
+      ],
+      "bounds_px": [
+        543,
+        608,
+        228,
+        155
+      ]
+    },
+    {
+      "order_top_to_bottom": 71,
+      "id": "collar_bridge",
+      "label_zh": "立领 · 中央接片",
+      "file": "layers/71_collar_bridge.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        543,
+        700
+      ],
+      "bounds_px": [
+        412,
+        596,
+        257,
+        136
+      ]
+    },
+    {
+      "order_top_to_bottom": 72,
+      "id": "robe_neckline",
+      "label_zh": "礼袍 · 领口内衬",
+      "file": "layers/72_robe_neckline.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        543,
+        725
+      ],
+      "bounds_px": [
+        459,
+        703,
+        170,
+        31
+      ]
+    },
+    {
+      "order_top_to_bottom": 73,
+      "id": "torso_sun_center",
+      "label_zh": "胸前日轮 · 日芯",
+      "file": "layers/73_torso_sun_center.png",
+      "parent": "torso_sun_emblem",
+      "pivot_px": [
+        543,
+        834
+      ],
+      "bounds_px": [
+        519,
+        810,
+        50,
+        49
+      ]
+    },
+    {
+      "order_top_to_bottom": 74,
+      "id": "torso_sun_emblem",
+      "label_zh": "胸前日轮 · 放射纹",
+      "file": "layers/74_torso_sun_emblem.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        543,
+        834
+      ],
+      "bounds_px": [
+        450,
+        745,
+        188,
+        181
+      ]
+    },
+    {
+      "order_top_to_bottom": 75,
+      "id": "belt_ruby",
+      "label_zh": "腰封 · 红宝石",
+      "file": "layers/75_belt_ruby.png",
+      "parent": "belt_trim",
+      "pivot_px": [
+        543,
+        962
+      ],
+      "bounds_px": [
+        523,
+        944,
+        41,
+        39
+      ]
+    },
+    {
+      "order_top_to_bottom": 76,
+      "id": "belt_trim",
+      "label_zh": "腰封 · 金边",
+      "file": "layers/76_belt_trim.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        542,
+        964
+      ],
+      "bounds_px": [
+        434,
+        944,
+        211,
+        38
+      ]
+    },
+    {
+      "order_top_to_bottom": 77,
+      "id": "left_forearm",
+      "label_zh": "左臂 · 前臂袖",
+      "file": "layers/77_left_forearm.png",
+      "parent": "left_upper_arm",
+      "pivot_px": [
+        316,
+        827
+      ],
+      "bounds_px": [
+        180,
+        790,
+        166,
+        78
+      ]
+    },
+    {
+      "order_top_to_bottom": 78,
+      "id": "right_forearm",
+      "label_zh": "右臂 · 前臂袖",
+      "file": "layers/78_right_forearm.png",
+      "parent": "right_upper_arm",
+      "pivot_px": [
+        739,
+        839
+      ],
+      "bounds_px": [
+        709,
+        749,
+        143,
+        110
+      ]
+    },
+    {
+      "order_top_to_bottom": 79,
+      "id": "left_upper_arm",
+      "label_zh": "左臂 · 上臂与肩",
+      "file": "layers/79_left_upper_arm.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        348,
+        724
+      ],
+      "bounds_px": [
+        238,
+        656,
+        179,
+        194
+      ]
+    },
+    {
+      "order_top_to_bottom": 80,
+      "id": "right_upper_arm",
+      "label_zh": "右臂 · 上臂与肩",
+      "file": "layers/80_right_upper_arm.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        724,
+        726
+      ],
+      "bounds_px": [
+        677,
+        653,
+        121,
+        181
+      ]
+    },
+    {
+      "order_top_to_bottom": 81,
+      "id": "robe_tail_L",
+      "label_zh": "下摆 · 左侧象牙白裁片",
+      "file": "layers/81_robe_tail_L.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        486,
+        974
+      ],
+      "bounds_px": [
+        332,
+        946,
+        198,
+        502
+      ]
+    },
+    {
+      "order_top_to_bottom": 82,
+      "id": "robe_tail_R",
+      "label_zh": "下摆 · 右侧象牙白裁片",
+      "file": "layers/82_robe_tail_R.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        599,
+        974
+      ],
+      "bounds_px": [
+        553,
+        946,
+        210,
+        502
+      ]
+    },
+    {
+      "order_top_to_bottom": 83,
+      "id": "robe_tail_center",
+      "label_zh": "下摆 · 中央金纹裁片",
+      "file": "layers/83_robe_tail_center.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        543,
+        969
+      ],
+      "bounds_px": [
+        427,
+        952,
+        236,
+        496
+      ]
+    },
+    {
+      "order_top_to_bottom": 84,
+      "id": "robe_torso",
+      "label_zh": "人物躯干 · 象牙礼袍",
+      "file": "layers/84_robe_torso.png",
+      "parent": null,
+      "pivot_px": [
+        543,
+        971
+      ],
+      "bounds_px": [
+        370,
+        663,
+        342,
+        320
+      ]
+    },
+    {
+      "order_top_to_bottom": 85,
+      "id": "cape_vent_lining_L",
+      "label_zh": "披风 · 左侧外褶暗红内衬",
+      "file": "layers/85_cape_vent_lining_L.png",
+      "parent": "cape_outer_L",
+      "pivot_px": [
+        233,
+        879
+      ],
+      "bounds_px": [
+        101,
+        862,
+        153,
+        445
+      ]
+    },
+    {
+      "order_top_to_bottom": 86,
+      "id": "cape_embroidered_L",
+      "label_zh": "披风 · 左侧藤纹前襟",
+      "file": "layers/86_cape_embroidered_L.png",
+      "parent": "cape_outer_L",
+      "pivot_px": [
+        366,
+        763
+      ],
+      "bounds_px": [
+        106,
+        716,
+        298,
+        732
+      ]
+    },
+    {
+      "order_top_to_bottom": 87,
+      "id": "cape_embroidered_R",
+      "label_zh": "披风 · 右侧藤纹前襟",
+      "file": "layers/87_cape_embroidered_R.png",
+      "parent": "cape_outer_R",
+      "pivot_px": [
+        716,
+        766
+      ],
+      "bounds_px": [
+        678,
+        716,
+        351,
+        732
+      ]
+    },
+    {
+      "order_top_to_bottom": 88,
+      "id": "cape_lining_L",
+      "label_zh": "披风 · 左侧暗红内衬",
+      "file": "layers/88_cape_lining_L.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        395,
+        729
+      ],
+      "bounds_px": [
+        249,
+        709,
+        201,
+        739
+      ]
+    },
+    {
+      "order_top_to_bottom": 89,
+      "id": "cape_lining_R",
+      "label_zh": "披风 · 右侧暗红内衬",
+      "file": "layers/89_cape_lining_R.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        684,
+        734
+      ],
+      "bounds_px": [
+        639,
+        710,
+        217,
+        738
+      ]
+    },
+    {
+      "order_top_to_bottom": 90,
+      "id": "cape_outer_L",
+      "label_zh": "披风 · 左侧金箔外层",
+      "file": "layers/90_cape_outer_L.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        346,
+        709
+      ],
+      "bounds_px": [
+        0,
+        647,
+        446,
+        801
+      ]
+    },
+    {
+      "order_top_to_bottom": 91,
+      "id": "cape_outer_R",
+      "label_zh": "披风 · 右侧金箔外层",
+      "file": "layers/91_cape_outer_R.png",
+      "parent": "robe_torso",
+      "pivot_px": [
+        731,
+        710
+      ],
+      "bounds_px": [
+        663,
+        645,
+        423,
+        803
+      ]
+    },
+    {
+      "order_top_to_bottom": 92,
+      "id": "foil_upper_left",
+      "label_zh": "金箔：左上",
+      "file": "layers/92_foil_upper_left.png",
+      "parent": null,
+      "pivot_px": [
+        47,
+        44
+      ],
+      "bounds_px": [
+        0,
+        0,
+        181,
+        177
+      ]
+    },
+    {
+      "order_top_to_bottom": 93,
+      "id": "foil_lower_left",
+      "label_zh": "金箔：左下",
+      "file": "layers/93_foil_lower_left.png",
+      "parent": null,
+      "pivot_px": [
+        19,
+        1223
+      ],
+      "bounds_px": [
+        0,
+        1161,
+        75,
+        164
+      ]
+    },
+    {
+      "order_top_to_bottom": 94,
+      "id": "foil_right",
+      "label_zh": "金箔：右侧",
+      "file": "layers/94_foil_right.png",
+      "parent": null,
+      "pivot_px": [
+        1052,
+        1015
+      ],
+      "bounds_px": [
+        882,
+        900,
+        204,
+        270
+      ]
+    },
+    {
+      "order_top_to_bottom": 95,
+      "id": "star_threads",
+      "label_zh": "悬垂金线",
+      "file": "layers/95_star_threads.png",
+      "parent": null,
+      "pivot_px": [
+        543,
+        0
+      ],
+      "bounds_px": [
+        112,
+        0,
+        932,
+        230
+      ]
+    },
+    {
+      "order_top_to_bottom": 96,
+      "id": "solar_rays",
+      "label_zh": "太阳环：外侧细芒",
+      "file": "layers/96_solar_rays.png",
+      "parent": "solar_rim",
+      "pivot_px": [
+        530,
+        506
+      ],
+      "bounds_px": [
+        14,
+        0,
+        1058,
+        909
+      ]
+    },
+    {
+      "order_top_to_bottom": 97,
+      "id": "solar_rim",
+      "label_zh": "太阳环：金线圆环",
+      "file": "layers/97_solar_rim.png",
+      "parent": null,
+      "pivot_px": [
+        530,
+        506
+      ],
+      "bounds_px": [
+        72,
+        47,
+        917,
+        911
+      ]
+    },
+    {
+      "order_top_to_bottom": 98,
+      "id": "burgundy_paper",
+      "label_zh": "暗酒红纸底",
+      "file": "layers/98_burgundy_paper.png",
+      "parent": null,
+      "pivot_px": [
+        543,
+        724
+      ],
+      "bounds_px": [
+        0,
+        0,
+        1086,
+        1448
+      ]
+    }
+  ]
+}
