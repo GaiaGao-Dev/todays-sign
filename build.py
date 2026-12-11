@@ -48,16 +48,36 @@ def page():
 def demo(out):
     """A copy of the site to show to friends, to stand beside the public one (`python3 build.py demo <folder>`).
     It keeps what it remembers under a key of its own, so the two pages, which share one address and so one store, do not write over each other;
-    search engines are asked to leave it alone; the films of the guardian, which nothing shows any more, are left out."""
+    search engines are asked to leave it alone; the films of the guardian, which nothing shows any more, are left out.
+
+    The record of use (src/log.js: who came, what they filled in, what they did) goes into this copy only, and only when the
+    service's PUBLIC key is given here. The key is never written into the repository; it is passed each time the copy is made:
+        python3 build.py demo <folder> --log-key=phc_...       the PostHog project token (it starts with phc_)
+                                       [--log-host=https://...]  where the events go: the US cloud unless another address is given
+                                       [--log-birth]             also send the birthday exactly as typed (off unless given)
+    Without --log-key the copy does not get the file: it keeps nothing and makes no call. The public page never gets it."""
+    import argparse, json, re, subprocess
+    ap = argparse.ArgumentParser(prog='build.py demo <folder>'); ap.add_argument('--log-key', default=''); ap.add_argument('--log-host', default='https://us.i.posthog.com'); ap.add_argument('--log-birth', action='store_true')
+    opt = ap.parse_args(sys.argv[3:] if len(sys.argv) > 2 and sys.argv[1] == 'demo' else []); key, host = opt.log_key.strip(), opt.log_host.strip().rstrip('/')
+    if key and not re.fullmatch(r'phc_[A-Za-z0-9]{20,80}', key): sys.exit('--log-key takes the PUBLIC project token, which starts with phc_. A personal key (phx_) or a secret one (phs_) must never go into a page: nothing was built.')
+    if key and not re.fullmatch(r'https://[A-Za-z0-9.-]+(:\d+)?(/[\w./-]*)?|http://(127\.0\.0\.1|localhost)(:\d+)?', host): sys.exit('--log-host takes an https address (http only for a server on this machine): nothing was built.')
     out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
     html = page(); marks = [("var KEY = 'todays-sign-v5'", "var KEY = 'todays-sign-demo-v1'"), ("<title>今日签 · Today's Sign</title>", "<title>今日签 · Today's Sign · demo</title>\n<meta name=\"robots\" content=\"noindex\">")]
     for a, b in marks:
         assert html.count(a) == 1, a
         html = html.replace(a, b)
+    if key:  # the record of use: first of the scripts, so that it also sees a script after it fail to load
+        rev = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=root, capture_output=True, text=True).stdout.strip()
+        if rev and subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=root, capture_output=True, text=True).stdout.strip(): rev += '+'
+        log, mark, first = read('log.js'), 'var BUILD = null;', '<script>\n'
+        assert log.count(mark) == 1 and '</script' not in log and first in html, 'log.js'
+        conf = json.dumps({'build': 'demo', 'rev': rev, 'service': 'posthog', 'key': key, 'host': host, 'birth': bool(opt.log_birth)}).replace('</', '<\\/')
+        html = html.replace(first, first + log.replace(mark, 'var BUILD = ' + conf + ';') + '\n</script>\n' + first, 1)
     (out / 'index.html').write_text(html, encoding='utf-8')
     for name in ('fx', 'guardian', 'guardian2', 'mood'): shutil.copytree(root / 'docs' / name, out / name, dirs_exist_ok=True)
     for name in ('icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'): shutil.copy(root / 'docs' / name, out / name)
     print('built the demo in', out, len(html.encode('utf-8')), 'bytes of page,', sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) // 1024, 'KB in all')
+    print('record of use:', 'sent to %s with the key %s…, the birthday %s' % (host, key[:8], 'exactly as typed' if opt.log_birth else 'never') if key else 'none (no --log-key): this copy keeps nothing and makes no call')
 
 if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == 'demo': demo(sys.argv[2]); sys.exit(0)
