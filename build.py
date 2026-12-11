@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assemble the page: every script, the style sheet and the painting go into one file, docs/index.html (the folder the site is served from)."""
-import pathlib
+import pathlib, shutil, sys
 root = pathlib.Path(__file__).parent
 src = root / 'src'
 read = lambda n: (src / n).read_text(encoding='utf-8')
@@ -45,7 +45,22 @@ def page():
 </html>
 '''
 
+def demo(out):
+    """A copy of the site to show to friends, to stand beside the public one (`python3 build.py demo <folder>`).
+    It keeps what it remembers under a key of its own, so the two pages, which share one address and so one store, do not write over each other;
+    search engines are asked to leave it alone; the films of the guardian, which nothing shows any more, are left out."""
+    out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
+    html = page(); marks = [("var KEY = 'todays-sign-v5'", "var KEY = 'todays-sign-demo-v1'"), ("<title>今日签 · Today's Sign</title>", "<title>今日签 · Today's Sign · demo</title>\n<meta name=\"robots\" content=\"noindex\">")]
+    for a, b in marks:
+        assert html.count(a) == 1, a
+        html = html.replace(a, b)
+    (out / 'index.html').write_text(html, encoding='utf-8')
+    for name in ('fx', 'guardian', 'guardian2', 'mood'): shutil.copytree(root / 'docs' / name, out / name, dirs_exist_ok=True)
+    for name in ('icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'): shutil.copy(root / 'docs' / name, out / name)
+    print('built the demo in', out, len(html.encode('utf-8')), 'bytes of page,', sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) // 1024, 'KB in all')
+
 if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[1] == 'demo': demo(sys.argv[2]); sys.exit(0)
     out = root / 'docs'
     out.mkdir(exist_ok=True)
     html = page()
