@@ -208,13 +208,21 @@
     var st = { pos: m.pos, a: m.a, go: !!m.go, list: MOOD_ORDER.map(function (k) { return { key: k, zh: Z() ? E.MOODS[k].zh : '', en: N() ? E.MOODS[k].en : '' }; }),
       titleZ: Z() ? '今天心情怎么样' : '', titleE: N() ? 'How are you today?' : '', ok: both('就这个', 'THIS ONE'), hint: both('左右滑动', 'SWIPE') };
     if (m.step === 'energy') { // the second question: how much is left in her today
-      var lv = m.e < 0.15 ? 0 : m.e < 0.4 ? 1 : m.e < 0.6 ? 2 : m.e < 0.85 ? 3 : 4, W = ENERGY_WORDS[lv];
-      st.step = 'energy'; st.e = m.e; st.moodKey = m.moodKey; st.st0 = m.st0; st.touched = !!m.touched; st.titleZ = Z() ? '你还剩多少精力' : ''; st.titleE = N() ? 'How much is left in you?' : '';
+      var W = ENERGY_WORDS[energyLevel(m.e)];
+      st.step = 'energy'; st.e = m.e; st.moodKey = m.moodKey; st.st0 = m.st0; st.touched = !!m.touched; st.wordT = m.lvT; st.trail = m.trail; st.sunA = m.sunA || 0; st.goT = m.goT; st.titleZ = Z() ? '你还剩多少精力' : ''; st.titleE = N() ? 'How much is left in you?' : '';
       st.wordZ = Z() ? W[0] : ''; st.wordE = N() ? W[1] : ''; st.lowZ = Z() ? '快见底' : ''; st.lowE = N() ? 'low' : ''; st.highZ = Z() ? '很充足' : ''; st.highE = N() ? 'full' : ''; st.hint = both('拖动那颗星', 'DRAG THE STAR');
     }
     return st;
   }
   var SHORT = [['去', 'GO'], ['吃', 'EAT'], ['喝', 'DRINK']], ENERGY_WORDS = [['见底了', 'Running on empty'], ['不多了', 'Not much'], ['还剩一半', 'About half'], ['还不少', 'A good deal'], ['很充足', 'Plenty']];
+  function energyLevel(e) { return e < 0.15 ? 0 : e < 0.4 ? 1 : e < 0.6 ? 2 : e < 0.85 ? 3 : 4; } // which of the five lines of words stands over the bar
+  function setEnergy(m, e, t, drawn) { // the star is moved: by a finger, a touch on the bar or a key. drawn: it is being drawn along, and throws a few sparks behind it (the scene draws them from m.trail: where, when, which way)
+    var lv = energyLevel(e), n, k, dir; t = t === undefined ? clock : t;
+    if (!drawn || reduced || !m.trail || m.trailE === undefined || m.trailE === null) m.trailE = e; /* where the last spark was thrown, or where the finger took hold */
+    else if (Math.abs(e - m.trailE) > 0.06) { dir = e > m.trailE ? 1 : -1; n = Math.min(4, Math.floor(Math.abs(e - m.trailE) / 0.06)); for (k = 1; k <= n; k++) m.trail.push([m.trailE + dir * 0.06 * k, t, dir]); m.trailE += dir * 0.06 * n; while (m.trail.length && (t - m.trail[0][1] > 1 || m.trail.length > 14)) m.trail.shift(); }
+    if (lv !== m.lv) { m.lv = lv; m.lvT = t; } // the words change: the scene gives them a flare from this moment
+    m.e = e; m.touched = true;
+  }
   function dutyState() { // what is shown as the day begins: the Moon as she is today, and the day's lucky colour, quarter and number
     var t = E.todayLuck(D.person, D.ctx), z = Z(), pc = Math.round(t.phase.lit * 100), nm = t.phase.en.replace(/^[a-z]/, function (c) { return c.toUpperCase(); });
     return { t0: V.duty.t0, skip: V.duty.skip, moon: { elong: t.phase.elong, lit: t.phase.lit }, rgb: [226, 232, 250], tag: both('今日月相', 'THE MOON TODAY'), name: both(t.phase.zh, nm), post: z ? '亮面 ' + pc + '%' : pc + '% lit',
@@ -274,6 +282,7 @@
       if (!(drag && drag.kind === 'mood') && m.pos !== m.to) m.pos = reduced || Math.abs(m.to - m.pos) < 0.002 ? m.to : m.pos + (m.to - m.pos) * Math.min(1, dt * 10);
       if (m.a !== m.aTo) m.a = reduced || Math.abs(m.aTo - m.a) < 0.01 ? m.aTo : m.a + (m.aTo - m.a) * Math.min(1, dt * 8);
       if (m.aTo === 0 && m.a === 0) V.mood = null;
+      if (m.step === 'energy' && !reduced) m.sunA = (m.sunA || 0) + dt * Sc.sunSpin(m.e); // the Sun's rays turn faster the nearer the star is to it: a speed that changes has to be added up
     }
     ticks++;
     if (window.__TS_HOLD) { requestAnimationFrame(frame); return; }
@@ -304,10 +313,10 @@
   // where their gold lies), and only then does anything move, so that nothing stalls half way through.
   function toEnergy(mood) { // the mood is given: the button lights, and the second question takes the place of the first
     var m = V.mood; if (!m || m.go) return; m.go = mood;
-    setTimeout(function () { if (V.mood !== m) return; m.go = null; m.step = 'energy'; m.moodKey = mood; m.e = 0.5; m.touched = false; m.st0 = clock; }, reduced ? 0 : 190);
+    setTimeout(function () { if (V.mood !== m) return; if (L && P.isReady()) Sc.readyEnergy(L, state(clock), mood); /* its pieces are cut now, in the pause, and its clock starts after */ m.go = null; m.step = 'energy'; m.moodKey = mood; m.e = 0.5; m.touched = false; m.trail = []; m.trailE = null; m.sunA = 0; m.goT = null; m.lv = energyLevel(0.5); m.st0 = m.lvT = reduced ? clock : performance.now() / 1000 + 0.02; }, reduced ? 0 : 190);
   }
   function confirmMood(mood, energy) {
-    var m = V.mood; if (!m || m.go) return; m.go = mood;
+    var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; /* the star answers from this moment */
     requestAnimationFrame(function () { setTimeout(function () { openToday(mood, energy); }, 0); }); // one frame, so the lit button is seen first
   }
   function openToday(mood, energy) {
@@ -331,7 +340,7 @@
     if (V.flash && !V.flash.skip && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { skipCeremony(); e.preventDefault(); return; }
     var m = V.mood, dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (m && m.aTo === 1) {
-      if (m.step === 'energy') { if (dir) { m.e = clamp(Math.round((m.e + dir * 0.05) * 20) / 20, 0, 1); m.touched = true; e.preventDefault(); } else if (e.key === 'Enter') { confirmMood(m.moodKey, m.e); e.preventDefault(); } else if (e.key === 'Escape') { m.step = null; m.go = null; } return; }
+      if (m.step === 'energy') { if (dir) { setEnergy(m, clamp(Math.round((m.e + dir * 0.05) * 20) / 20, 0, 1)); e.preventDefault(); } else if (e.key === 'Enter') { confirmMood(m.moodKey, m.e); e.preventDefault(); } else if (e.key === 'Escape') { m.step = null; m.go = null; } return; }
       if (dir) { m.to = clamp(Math.round(m.to) + dir, 0, MOOD_ORDER.length - 1); e.preventDefault(); } else if (e.key === 'Enter') { toEnergy(MOOD_ORDER[Math.round(m.to)]); e.preventDefault(); } else if (e.key === 'Escape') closeMood();
       return;
     }
@@ -431,7 +440,7 @@
     if (!L) return;
     if (V.duty) { if (V.duty.skip === null && clock - V.duty.t0 > 0.6) V.duty.skip = clock; return; } // a touch lets the one on duty go, and does nothing else
     var p = pos(e), z = hitAt(p), kind = V.mood ? 'mood' : z.zone === 'grab' ? 'peek' : V.peekTo === 1 ? 'scrub' : z.zone === 'bead' && z.win === 0 ? 'bead' : 'row';
-    drag = { x: p.x, y: p.y, z: z, moved: false, dx: 0, dy: 0, kind: kind, peek0: V.peek, hour0: V.hour, pos0: V.pos, mpos0: V.mood ? V.mood.pos : 0, t: performance.now() }; if (V.mood && V.mood.step === 'energy' && z.zone === 'bar' && !V.mood.go) { V.mood.e = z.e; V.mood.touched = true; }
+    drag = { x: p.x, y: p.y, z: z, moved: false, dx: 0, dy: 0, kind: kind, peek0: V.peek, hour0: V.hour, pos0: V.pos, mpos0: V.mood ? V.mood.pos : 0, t: performance.now() }; if (V.mood && V.mood.step === 'energy' && z.zone === 'bar' && !V.mood.go) setEnergy(V.mood, z.e);
     V.press = kind === 'row' && z.win === 0 && D.bz && z.px !== undefined ? { t: clock, x: z.px, y: z.py } : null; // a finger resting on the chart may be about to lift the leaf
     if (kind === 'bead') beadGrab();
     if (!V.mood && V.peekTo !== 1) leanTo(p);
@@ -445,7 +454,7 @@
     drag.dx = p.x - drag.x; drag.dy = p.y - drag.y;
     if (!drag.moved && drag.dx * drag.dx + drag.dy * drag.dy > 64) drag.moved = true;
     if (!drag.moved) return;
-    if (drag.kind === 'mood') { if (V.mood && L.mood) { if (V.mood.step === 'energy') { if (drag.z.zone === 'bar' && !V.mood.go) { V.mood.e = clamp((p.x - L.mood.bar.x) / L.mood.bar.w, 0, 1); V.mood.touched = true; } } else V.mood.pos = clamp(drag.mpos0 - drag.dx / L.mood.gap, -0.35, MOOD_ORDER.length - 0.65); } }
+    if (drag.kind === 'mood') { if (V.mood && L.mood) { if (V.mood.step === 'energy') { if (drag.z.zone === 'bar' && !V.mood.go) setEnergy(V.mood, clamp((p.x - L.mood.bar.x) / L.mood.bar.w, 0, 1), undefined, true); } else V.mood.pos = clamp(drag.mpos0 - drag.dx / L.mood.gap, -0.35, MOOD_ORDER.length - 0.65); } }
     else if (drag.kind === 'peek') { if (V.hour === null) V.hour = hourNow(); V.homing = false; V.peek = clamp(drag.peek0 - drag.dy / (150 * L.u), 0, 1); }
     else if (drag.kind === 'scrub') { if (Math.abs(drag.dx) >= Math.abs(drag.dy) * 0.7) V.hour = drag.hour0 + drag.dx / L.winW * 12; }
     else if (drag.kind === 'bead') beadMove(p);
@@ -479,7 +488,7 @@
     if (V.flash) { if (!V.flash.skip) skipCeremony(); return; }
     if (m) {
       if (m.go) return;
-      if (m.step === 'energy') { if (z.zone === 'ok') confirmMood(m.moodKey, m.e); else if (z.zone === 'bar') { m.e = z.e; m.touched = true; } return; }
+      if (m.step === 'energy') { if (z.zone === 'ok') confirmMood(m.moodKey, m.e); else if (z.zone === 'bar') setEnergy(m, z.e); return; }
       if (z.zone === 'ok') toEnergy(MOOD_ORDER[clamp(Math.round(m.pos), 0, MOOD_ORDER.length - 1)]);
       else if (z.zone === 'cap') { if (z.index === Math.round(m.to)) toEnergy(MOOD_ORDER[z.index]); else m.to = z.index; }
       else if (z.zone === 'out') closeMood();
@@ -664,5 +673,5 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(warm);
   requestAnimationFrame(frame);
   function drawAt(t, over) { var st = state(t); for (var k in over || {}) st[k] = over[k]; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); L = Sc.render(ctx, cw, ch, st); return true; }
-  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state };
+  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state, setEnergy: setEnergy, toEnergy: toEnergy, confirmMood: confirmMood };
 })();

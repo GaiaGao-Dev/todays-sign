@@ -31,12 +31,21 @@
   function toRgb(h, s, l) { var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; h /= 360; return [255 * hue(p, q, h + 1 / 3), 255 * hue(p, q, h), 255 * hue(p, q, h - 1 / 3)]; }
   // The ground of the painting is teal, near 185 degrees. Each element has a hue to take it to, and how rich and how light to leave it.
   var TONE = { wood: [156, 1, 1], fire: [352, 0.98, 0.92], earth: [24, 0.7, 0.86], metal: [226, 0.3, 1.05], water: [224, 1.06, 0.95] };
+  // An option, off unless window.TS_WHEEL_TONE === true: the enamel of the wheel's ring is taken on to a deeper tone of the element's colour than the
+  // ground has, so that the wheel stands against it (hue, richness, lightness, as in TONE), and the few cells of the ring that are greener or greyer
+  // than the ground, which the first tint only half turns, are turned with the rest. Water has none: its wheel stays as it is. The gold is left alone.
+  var WHEEL = { wood: [150, 1.14, 0.66], fire: [346, 1.14, 0.7], earth: [18, 1, 0.68], metal: [224, 0.26, 0.66] };
+  function wheelTone(key) { return root.TS_WHEEL_TONE === true && WHEEL[key] ? WHEEL[key] : null; }
+  function ringness(x, y) { var r = Math.sqrt((x - CX) * (x - CX) + (y - CY) * (y - CY)); return smooth(RIN - 9, RIN - 2, r) * (1 - smooth(ROUT + 2, ROUT + 9, r)); } // how far a place belongs to the ring of the wheel
+  function enamelness(h, s) { var d = Math.abs(((h - 185 + 540) % 360) - 180); return (1 - smooth(55, 80, d)) * smooth(0.04, 0.14, s); } // groundness with a wider reach: green through blue, and paler; still nowhere near the gold
   function groundness(h, s) { var d = Math.abs(((h - 185 + 540) % 360) - 180); return (1 - smooth(40, 72, d)) * smooth(0.06, 0.22, s); }
   function goldness(h, s, l) { var d = Math.abs(((h - 40 + 540) % 360) - 180); return (1 - smooth(22, 42, d)) * smooth(0.25, 0.5, s) * smooth(0.3, 0.55, l); }
-  function tint(d, tone) { // in place: teal to the element's own colour, weighed by how teal each pixel is
+  function tint(d, tone, wheel) { // in place: teal to the element's own colour, weighed by how teal each pixel is; wheel: a second tone, for the ring of the wheel only
     for (var i = 0; i < d.length; i += 4) {
-      var c = toHsl(d[i], d[i + 1], d[i + 2]), w = groundness(c[0], c[1]); if (w < 0.01) continue;
-      var n = toRgb(tone[0] + (c[0] - 185) * 0.55, clamp(c[1] * tone[1], 0, 1), clamp(c[2] * tone[2], 0, 1));
+      var c = toHsl(d[i], d[i + 1], d[i + 2]), w = groundness(c[0], c[1]), t = tone;
+      if (wheel) { var p = i >> 2, k = ringness(p % W, (p / W) | 0); if (k > 0.004) { w = Math.max(w, enamelness(c[0], c[1]) * k); t = [tone[0] + ((((wheel[0] - tone[0]) % 360) + 540) % 360 - 180) * k, tone[1] + (wheel[1] - tone[1]) * k, tone[2] + (wheel[2] - tone[2]) * k]; } }
+      if (w < 0.01) continue;
+      var n = toRgb(t[0] + (c[0] - 185) * 0.55, clamp(c[1] * t[1], 0, 1), clamp(c[2] * t[2], 0, 1));
       d[i] += (n[0] - d[i]) * w; d[i + 1] += (n[1] - d[i + 1]) * w; d[i + 2] += (n[2] - d[i + 2]) * w;
     }
   }
@@ -44,9 +53,9 @@
   var MOOD = { great: ['gold', 1, 1], celebrating: ['fete', 1.12, 1.04], calm: ['pearl', 0.8, 1.04], tired: ['dusk', 0.5, 0.8], low: ['torn', 0.62, 0.72], restless: ['blaze', 1.12, 0.82] };
   function lookOf(mood) { return MOOD[mood] ? MOOD[mood][0] : 'gold'; }
   function plate(ground, mood) { // the whole card on this ground, in this mood (with no mood: the painting as it is)
-    var key = TONE[ground] ? ground : 'none', m = MOOD[mood] || null, id = key + '|' + (m ? mood : ''), api = root.TSPaint; if (PLATE[id]) return PLATE[id];
+    var key = TONE[ground] ? ground : 'none', m = MOOD[mood] || null, wh = wheelTone(key), id = key + '|' + (m ? mood : '') + (wh ? '|w' : ''), api = root.TSPaint; if (PLATE[id]) return PLATE[id];
     var c = canvasOf(W, H), g = c.getContext('2d'), im = new ImageData(new Uint8ClampedArray(base.data), W, H), t = TONE[key] || [185, 1, 1];
-    if (TONE[key] || (m && (m[1] !== 1 || m[2] !== 1))) tint(im.data, m ? [t[0], t[1] * m[1], t[2] * m[2]] : t);
+    if (TONE[key] || (m && (m[1] !== 1 || m[2] !== 1))) tint(im.data, m ? [t[0], t[1] * m[1], t[2] * m[2]] : t, wh ? (m ? [wh[0], wh[1] * m[1], wh[2] * m[2]] : wh) : null);
     g.putImageData(im, 0, 0);
     if (m && m[0] !== 'gold' && api.looks && api.looks[m[0]]) c = api.looks[m[0]](c);
     var ids = Object.keys(PLATE); if (ids.length > 5) ids.forEach(function (k) { if (k !== 'none|' && k.split('|')[1] !== '' ) delete PLATE[k]; }); // a plate is some megabytes: moods tried and left are let go
@@ -54,7 +63,7 @@
   }
   // The back of a card: the upper right quarter of the wheel, mirrored about the wheel's own centre, so the ring closes on itself.
   function back(ground) {
-    var key = TONE[ground] ? ground : 'none'; if (BACK[key]) return BACK[key];
+    var key = (TONE[ground] ? ground : 'none') + (wheelTone(ground) ? '|w' : ''); if (BACK[key]) return BACK[key];
     var src = plate(ground), c = canvasOf(W, H), g = c.getContext('2d'), qw = W - CX, qh = CY, mx = W / 2, my = H / 2;
     for (var col = -1; col <= 0; col++) for (var row = -1; row <= 2; row++) { // a mirrored tiling of that quarter, enough rows to reach the card's edges
       var fy = (row & 1) !== 0, y0 = my + (row - 1) * qh;
