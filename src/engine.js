@@ -1776,7 +1776,7 @@
     moon: ['{K} {W}: it may be visible from {R}.', '{W} 前后有{K}，{R}可能看到。'],
     meteors: ['The {S} are at their height tonight, into the small hours. Under a dark, clear sky you may see a few.', '{S}今晚到凌晨最多。天黑、天晴的地方可能看到几颗。'],
     bright: [' The Moon is bright: only the brightest will show.', '月亮很亮，只看得见亮的。'],
-    retro: ['{P} turns retrograde today, for {N} days.', '{P}今天开始逆行，要走 {N} 天。'],
+    retro: ['{P} turns retrograde today, for {N} days.', '{P}今天开始逆行，一共 {N} 天。'],
     direct: ['{P} turns direct today.', '{P}今天恢复顺行。'],
     full: ['Full Moon today. Look up tonight, if the sky is clear.', '今天满月。天晴的话，今晚抬头就能看到。'],
     'new': ['New Moon today: no moonlight tonight, and more stars if it is clear.', '今天新月，夜里没有月光。天晴的话，星星会多一些。'],

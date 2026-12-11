@@ -1752,9 +1752,10 @@
     var key = ['sign', n.kind, n.body || '', n.dir || ''].join('|'), s = OPEN_SPR[key]; if (s) return s;
     var U = K.U, r = 3.6 * U, pad = 2.8 * U, w = Math.ceil(2 * (r + pad)), c = canvasOf(w, w), g = c.getContext('2d'), x = w / 2, y = w / 2, i, a, p;
     if (n.kind === 'eclipse-sun') { p = new Path2D(); for (i = 0; i < 16; i++) { a = i * TAU / 16; var r1 = (i % 2 ? 1.34 : 1.6) * r; p.moveTo(x + 1.12 * r * Math.cos(a), y + 1.12 * r * Math.sin(a)); p.lineTo(x + r1 * Math.cos(a), y + r1 * Math.sin(a)); } K.wire(g, p, 0.9, 1); }
-    if (n.kind === 'full') K.disc(g, x, y, r, ['#8A8674', '#E9E4D3', '#FFFFFF'], { pearl: true });
+    var seas = function (c2) { g.save(); g.beginPath(); g.arc(x, y, r * 0.8, 0, TAU); g.clip(); g.fillStyle = c2; [[0.26, -0.22, 0.2], [-0.24, 0.24, 0.27], [0.34, 0.3, 0.12], [-0.3, -0.34, 0.14], [0.02, -0.5, 0.09]].forEach(function (q) { g.beginPath(); g.arc(x + q[0] * r, y + q[1] * r, q[2] * r, 0, TAU); g.fill(); }); g.restore(); };
+    if (n.kind === 'full') { K.disc(g, x, y, r, ['#9C988A', '#F6F2E4', '#FFFFFF'], {}); seas('rgba(120,114,104,0.3)'); }
     else if (n.kind === 'new' || n.kind === 'eclipse-sun') K.disc(g, x, y, r, ['#020308', '#0D1124', '#8E96B0'], {});
-    else if (n.kind === 'eclipse-moon') K.disc(g, x, y, r, ['#3A0C08', '#A6442C', '#FFB8A0'], { pearl: true });
+    else if (n.kind === 'eclipse-moon') { K.disc(g, x, y, r, ['#3A0C08', '#A6442C', '#FFB8A0'], {}); seas('rgba(40,8,4,0.34)'); }
     else if (n.kind === 'meteors') {
       K.disc(g, x, y, r, K.ENAMEL.water, {}); var hx = x - 0.26 * r, hy = y + 0.22 * r, dx = 0.78, dy = -0.62; p = new Path2D();
       [[0, 0.98], [0.13, 0.72], [-0.13, 0.72]].forEach(function (q) { p.moveTo(hx + (dx * 0.2 - dy * q[0]) * r, hy + (dy * 0.2 + dx * q[0]) * r); p.lineTo(hx + (dx * q[1] - dy * q[0]) * r, hy + (dy * q[1] + dx * q[0]) * r); }); K.wire(g, p, 0.8, 0.9, true);
@@ -1776,7 +1777,7 @@
     // The words are measured once, and from them where everything stands under the foot of the Moon's rays (so that no frame of the movement does the counting)
     var lk = [L.w, L.h, st.fonts ? 1 : 0, d.name, tm ? tm.name + '|' + tm.l1 + '|' + tm.l2 + '|' + crown : '', notes.map(function (n) { return n.l1 + '|' + n.l2; }).join('|')].join('|'), Y = OPEN_LAY.key === lk ? OPEN_LAY : null;
     if (!Y) { Y = OPEN_LAY = { key: lk, tag: 16 * u, name: 54 * u, post: 78 * u, tl1: [], tl2: [], notes: [] }; var y = Y.post;
-      if (tm) { Y.tc = y + 25 * u + crown + RO; Y.ttag = Y.tc + RO + crown + 21 * u; Y.tname = Y.ttag + 31 * u; Y.tl1 = cut(tm.l1, 13, '500', 2); Y.tl2 = cut(tm.l2, 12, '500', 2); Y.tl = Y.tname + 21 * u; y = Y.tname + (Y.tl1.length ? 21 * u + (Y.tl1.length - 1) * 17 * u : 0) + Y.tl2.length * 16.5 * u; }
+      if (tm) { Y.tc = y + 25 * u + crown + RO; Y.ttag = Y.tc + RO + crown + 21 * u; Y.tname = Y.ttag + 31 * u; Y.tl1 = cut(tm.l1, tm.begins ? 15 : 13, '500', 2); Y.tl2 = cut(tm.l2, tm.begins ? 13 : 12, '500', 2); Y.tl = Y.tname + (tm.begins ? 23 : 21) * u; y = Y.tl - 21 * u + (Y.tl1.length ? 21 * u + (Y.tl1.length - 1) * 17 * u : 0) + Y.tl2.length * (tm.begins ? 18 : 16.5) * u; }
       if (notes.length) { Y.ntag = y + 33 * u; y = Y.ntag; notes.forEach(function (n, k) { var o = { l1: cut(n.l1, 13.5, '500', 4), l2: cut(n.l2, 12, '500', 5) }; o.c = y + (k ? 21 : 17) * u + rs + 2 * u; o.ly = o.c + rs + 4 * u + 19 * u; y = o.ly + (o.l1.length - 1) * 18 * u + o.l2.length * 16.5 * u; Y.notes.push(o); }); }
       Y.end = y; }
     if (st.t < d.t0) return;
@@ -1787,6 +1788,7 @@
     else my += Math.min(34 * u, -over * 0.3); // and with room to spare the whole of it stands a little lower
     var mx = L.cx, base = my + mr * 2.12, lit = d.moon ? d.moon.lit : 0.5, tt = still ? 0 : st.t, G0 = 0.34, gather = smooth(0, G0, c), peak = still ? 0 : Math.max(0, 1 - Math.abs(c - G0 - 0.03) / 0.07), there = c >= G0, set = easeOut(clamp((c - G0) / 0.65, 0, 1));
     ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = rgb(INK, (0.86 + 0.12 * (there ? set : 0)) * gather * out); ctx.fillRect(0, 0, L.w, L.h); // the room darkens, nearly to black once she is there
+    if (there) { var dk = ctx.createLinearGradient(0, base - 30 * u, 0, base + 70 * u); dk.addColorStop(0, rgb(INK, 0)); dk.addColorStop(1, rgb(INK, 0.86 * (still ? 1 : set) * out)); ctx.fillStyle = dk; ctx.fillRect(0, base - 30 * u, L.w, L.h - base + 30 * u); } // and under her, where the words stand, it goes quite dark, with no edge to it: the card's own words must not show through these
     ctx.globalCompositeOperation = 'lighter';
     if (!there) { for (i = 0; i < 16; i++) { var an = i * TAU / 16 + 0.2, r1 = (70 - 50 * gather) * u, r0 = r1 + (26 + 20 * h01(i * 3.1)) * u * (1 - gather * 0.5); hair(ctx, mx + r0 * Math.cos(an), my + r0 * Math.sin(an), mx + r1 * Math.cos(an), my + r1 * Math.sin(an), col, 0, 0.85 * gather * out, Math.max(0.6, 0.9 * u)); } glow(ctx, mx, my, (10 + 26 * gather) * u, [255, 250, 230], 0.8 * gather * out); } // light is drawn in to where she will be
     if (peak > 0.01) { glow(ctx, mx, my, L.w * 0.9, [255, 252, 236], 0.85 * peak * out); ctx.fillStyle = rgb(col, 0.2 * peak * out); ctx.fillRect(0, 0, L.w, L.h); }
@@ -1827,8 +1829,8 @@
         if (!still) { var ph = E.mod(st12(tt), 3.4), tw = ph < 0.5 ? Math.sin(ph / 0.5 * PI) : 0; if (tw > 0.02 && e1 > 0.7) { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; spark(ctx, tx + R * Math.cos(tspr.at), ty + R * Math.sin(tspr.at), 7 * u * tw, [255, 252, 240], 0.9 * tw * out, PI / 4); ctx.globalCompositeOperation = 'source-over'; } } // its pearl catches the light now and then
       }
       tag(tm.tag, base + Y.ttag, wa(T1 + 0.06)); put(tm.name, base + Y.tname, 21, '600', rgb(IVORY), wa(T1 + 0.12), 8);
-      Y.tl1.forEach(function (s, k) { put(s, base + Y.tl + k * 17 * u, 13, '500', tm.begins ? rgb([255, 236, 184]) : rgb(IVORY, 0.8), wa(T1 + 0.3), tm.begins ? 5 : 0, true); });
-      Y.tl2.forEach(function (s, k) { put(s, base + Y.tl + (Y.tl1.length - 1) * 17 * u + (k + 1) * 16.5 * u, 12, '500', tm.begins ? rgb([255, 236, 184], 0.85) : rgb(IVORY, 0.62), wa(T1 + 0.36), 0, true); });
+      Y.tl1.forEach(function (s, k) { put(s, base + Y.tl + k * 17 * u, tm.begins ? 15 : 13, '500', tm.begins ? rgb([255, 236, 184]) : rgb(IVORY, 0.8), wa(T1 + 0.3), tm.begins ? 5 : 0, true); }); // the day it begins this line is the thing to be told: a size larger, and in gold
+      Y.tl2.forEach(function (s, k) { put(s, base + Y.tl + (Y.tl1.length - 1) * 17 * u + (k + 1) * (tm.begins ? 18 : 16.5) * u, tm.begins ? 13 : 12, '500', tm.begins ? rgb([255, 236, 184], 0.85) : rgb(IVORY, 0.62), wa(T1 + 0.36), 0, true); });
       last = T1 + 0.36;
     }
     var Tn = (tm ? T1 : G0 + 0.2) + 0.6; // the notes of the sky: each sign lands, then its words

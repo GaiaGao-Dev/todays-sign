@@ -2,8 +2,8 @@
 """Exact frames of the page's motion, laid out as contact sheets.
 
 The scene draws any frame from the state and a time, so the clock can be stopped and a moment asked for by name:
-    python3 test/frames.py reveal kinds ceremony peel stitch arc lean
-Sheets are written to shots/ (frames are cropped to the row of cards).
+    python3 test/frames.py reveal kinds ceremony peel stitch arc lean opening
+Sheets are written to shots/ (frames are cropped to the row of cards; `opening` is the whole screen).
 """
 import asyncio, json, pathlib, sys
 from playwright.async_api import async_playwright
@@ -19,12 +19,12 @@ async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         errors = []
-        async def page_for(st=None, w=390, h=844, dsf=1):
+        async def page_for(st=None, w=390, h=844, dsf=1, now='2026-12-02T13:00:00'):
             ctx = await browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dsf, timezone_id='America/New_York', locale='zh-CN')
             page = await ctx.new_page()
             page.on('console', lambda m: errors.append(m.type + ': ' + m.text) if m.type in ('error', 'warning') else None)
             page.on('pageerror', lambda e: errors.append('PAGEERROR ' + str(e)))
-            seed = "window.__TS_NOW = new Date('2026-12-02T13:00:00').getTime(); if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); %s }" % (("localStorage.setItem('todays-sign-v5', %s);" % json.dumps(json.dumps(st))) if st else '')
+            seed = "window.__TS_NOW = new Date('%s').getTime(); if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); %s }" % (now, ("localStorage.setItem('todays-sign-v5', %s);" % json.dumps(json.dumps(st))) if st else '')
             await page.add_init_script(seed); await page.goto(URL); await page.wait_for_function('window.__TS2 && window.__TS2.layout() && window.__TS2.V.boot >= 3', timeout=30000)
             await page.wait_for_timeout(2600); await page.evaluate('window.__TS_HOLD = true'); await page.wait_for_timeout(60)
             return ctx, page
@@ -80,6 +80,9 @@ async def main():
                     await page.evaluate('window.__TS2.drawAt(%f, {par: %s})' % (T, pr)); await page.screenshot(path=str(OUT / '_f.png')); ims.append(Image.open(OUT / '_f.png').convert('RGB').crop((0, 60, 390, 700)))
                 w, h = ims[0].size; s = Image.new('RGB', (len(ims) * w, h)); [s.paste(im, (i * w, 0)) for i, im in enumerate(ims)]; s.save(OUT / ('lean-%d.png' % pos)); print('sheet lean-%d' % pos, s.size)
             await ctx.close()
+        if 'opening' in only:  # what the page opens on: the Moon, then the solar term, then each note of the sky, each after its own peak of light (a day with two notes; lab8/bead/opening.py has every frame, a film and other days)
+            ctx, page = await page_for(store(), now='2027-02-20T19:30:00'); await page.evaluate('(() => { const V = %s; V.t0 = null; V.kick = null; V.kickAt = null; V.dutyKey = V.bead.day; V.duty = { t0: %f, skip: null }; })()' % (V, T))
+            await sheet(page, 'opening', [0.2, 0.33, 0.37, 0.45, 0.7, 0.9, 0.95, 0.99, 1.05, 1.3, 1.5, 1.55, 1.59, 1.65, 1.9, 1.97, 2.01, 2.3, 3.2, 3.2], 10, crop=None, each=lambda n, x: '%s.duty.skip = %s' % (V, 'null' if n < 19 else '%f' % (T + 3.1))); await ctx.close()
         await browser.close()
         print('console:', errors[:12] if errors else 'clean')
 asyncio.run(main())

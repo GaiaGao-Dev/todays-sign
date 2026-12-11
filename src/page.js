@@ -617,7 +617,7 @@
   function still(wPx, hPx, t, alive) { // the card being looked at, face up; alive: with the light still crossing it, for a moving picture
     var c = document.createElement('canvas'); c.width = wPx; c.height = hPx;
     var x = c.getContext('2d', { willReadFrequently: true }), k = wPx / 390, st = state(t);
-    st.bead = null; st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
+    st.bead = null; st.duty = null; /* a saved picture is the card, never what the page opened on */ st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
     var note = V.note; V.note = null; st.cap = caption(); V.note = note; if (st.cap.hint && !/21\+/.test(st.cap.hint)) st.cap.hint = '';
     x.setTransform(k, 0, 0, k, 0, 0); Sc.render(x, 390, hPx / k, st);
     return { canvas: c, ctx: x };
