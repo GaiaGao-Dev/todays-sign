@@ -1,0 +1,1353 @@
+{
+  "canvas_px": [
+    1086,
+    1448
+  ],
+  "origin": "top-left",
+  "axes": "+x right, +y down",
+  "layers": [
+    {
+      "order_top_to_bottom": 1,
+      "id": "mars_clasp_sign",
+      "label_zh": "肩扣 · 火星符号",
+      "parent": "mars_clasp",
+      "pivot_px": [
+        700.0,
+        545.0
+      ],
+      "file": "layers/01_mars_clasp_sign.png",
+      "bounds_px": [
+        678,
+        520,
+        46,
+        49
+      ]
+    },
+    {
+      "order_top_to_bottom": 2,
+      "id": "mars_clasp",
+      "label_zh": "肩扣 · 金箔圆底",
+      "parent": "mars_torso",
+      "pivot_px": [
+        699.0,
+        545.0
+      ],
+      "file": "layers/02_mars_clasp.png",
+      "bounds_px": [
+        655,
+        502,
+        89,
+        89
+      ]
+    },
+    {
+      "order_top_to_bottom": 3,
+      "id": "mars_mantle_gold",
+      "label_zh": "右肩 · 金箔折边",
+      "parent": "mars_torso",
+      "pivot_px": [
+        715.0,
+        541.0
+      ],
+      "file": "layers/03_mars_mantle_gold.png",
+      "bounds_px": [
+        707,
+        522,
+        155,
+        53
+      ]
+    },
+    {
+      "order_top_to_bottom": 4,
+      "id": "mars_right_drape_pleat",
+      "label_zh": "披风 · 右肩表层折褶",
+      "parent": "mars_cape_right",
+      "pivot_px": [
+        705.0,
+        537.0
+      ],
+      "file": "layers/04_mars_right_drape_pleat.png",
+      "bounds_px": [
+        655,
+        438,
+        261,
+        465
+      ]
+    },
+    {
+      "order_top_to_bottom": 5,
+      "id": "mars_pauldron_cape_left",
+      "label_zh": "披风 · 左肩翻折",
+      "parent": "mars_cape_left",
+      "pivot_px": [
+        213.0,
+        594.0
+      ],
+      "file": "layers/05_mars_pauldron_cape_left.png",
+      "bounds_px": [
+        74,
+        547,
+        351,
+        169
+      ]
+    },
+    {
+      "order_top_to_bottom": 6,
+      "id": "mars_collar_left",
+      "label_zh": "立领 · 左襟与金边",
+      "parent": "mars_torso",
+      "pivot_px": [
+        474.0,
+        472.0
+      ],
+      "file": "layers/06_mars_collar_left.png",
+      "bounds_px": [
+        374,
+        369,
+        193,
+        151
+      ]
+    },
+    {
+      "order_top_to_bottom": 7,
+      "id": "mars_collar_right",
+      "label_zh": "立领 · 右襟与金边",
+      "parent": "mars_torso",
+      "pivot_px": [
+        600.0,
+        484.0
+      ],
+      "file": "layers/07_mars_collar_right.png",
+      "bounds_px": [
+        556,
+        384,
+        148,
+        174
+      ]
+    },
+    {
+      "order_top_to_bottom": 8,
+      "id": "mars_finger_left_index",
+      "label_zh": "握剑手 · 食指",
+      "parent": "mars_hand_left",
+      "pivot_px": [
+        279.0,
+        722.0
+      ],
+      "file": "layers/08_mars_finger_left_index.png",
+      "bounds_px": [
+        274,
+        713,
+        58,
+        25
+      ]
+    },
+    {
+      "order_top_to_bottom": 9,
+      "id": "mars_finger_left_middle",
+      "label_zh": "握剑手 · 中指",
+      "parent": "mars_hand_left",
+      "pivot_px": [
+        278.0,
+        748.0
+      ],
+      "file": "layers/09_mars_finger_left_middle.png",
+      "bounds_px": [
+        274,
+        731,
+        63,
+        33
+      ]
+    },
+    {
+      "order_top_to_bottom": 10,
+      "id": "mars_finger_left_ring",
+      "label_zh": "握剑手 · 无名指",
+      "parent": "mars_hand_left",
+      "pivot_px": [
+        281.0,
+        774.0
+      ],
+      "file": "layers/10_mars_finger_left_ring.png",
+      "bounds_px": [
+        278,
+        755,
+        58,
+        34
+      ]
+    },
+    {
+      "order_top_to_bottom": 11,
+      "id": "mars_finger_left_little",
+      "label_zh": "握剑手 · 小指",
+      "parent": "mars_hand_left",
+      "pivot_px": [
+        285.0,
+        797.0
+      ],
+      "file": "layers/11_mars_finger_left_little.png",
+      "bounds_px": [
+        282,
+        781,
+        50,
+        29
+      ]
+    },
+    {
+      "order_top_to_bottom": 12,
+      "id": "mars_finger_left_thumb",
+      "label_zh": "握剑手 · 后扣拇指",
+      "parent": "mars_hand_left",
+      "pivot_px": [
+        328.0,
+        721.0
+      ],
+      "file": "layers/12_mars_finger_left_thumb.png",
+      "bounds_px": [
+        317,
+        713,
+        41,
+        41
+      ]
+    },
+    {
+      "order_top_to_bottom": 13,
+      "id": "mars_hand_left",
+      "label_zh": "左臂 · 握剑手掌",
+      "parent": "mars_cuff_left",
+      "pivot_px": [
+        237.0,
+        789.0
+      ],
+      "file": "layers/13_mars_hand_left.png",
+      "bounds_px": [
+        226,
+        713,
+        80,
+        120
+      ]
+    },
+    {
+      "order_top_to_bottom": 14,
+      "id": "mars_sword_finial",
+      "label_zh": "圣剑 · 顶珠",
+      "parent": "mars_sword_pommel",
+      "pivot_px": [
+        306.0,
+        621.0
+      ],
+      "file": "layers/14_mars_sword_finial.png",
+      "bounds_px": [
+        301,
+        603,
+        12,
+        21
+      ]
+    },
+    {
+      "order_top_to_bottom": 15,
+      "id": "mars_sword_pommel",
+      "label_zh": "圣剑 · 冠形剑首",
+      "parent": "mars_sword_grip",
+      "pivot_px": [
+        307.0,
+        681.0
+      ],
+      "file": "layers/15_mars_sword_pommel.png",
+      "bounds_px": [
+        271,
+        616,
+        71,
+        69
+      ]
+    },
+    {
+      "order_top_to_bottom": 16,
+      "id": "mars_sword_jewel",
+      "label_zh": "圣剑 · 护手红宝石",
+      "parent": "mars_sword_guard",
+      "pivot_px": [
+        307.0,
+        872.0
+      ],
+      "file": "layers/16_mars_sword_jewel.png",
+      "bounds_px": [
+        284,
+        840,
+        45,
+        59
+      ]
+    },
+    {
+      "order_top_to_bottom": 17,
+      "id": "mars_sword_guard",
+      "label_zh": "圣剑 · 双翼护手",
+      "parent": "mars_sword_grip",
+      "pivot_px": [
+        307.0,
+        843.0
+      ],
+      "file": "layers/17_mars_sword_guard.png",
+      "bounds_px": [
+        188,
+        831,
+        237,
+        79
+      ]
+    },
+    {
+      "order_top_to_bottom": 18,
+      "id": "mars_sword_blade",
+      "label_zh": "圣剑 · 錾花剑身",
+      "parent": "mars_sword_grip",
+      "pivot_px": [
+        306.0,
+        903.0
+      ],
+      "file": "layers/18_mars_sword_blade.png",
+      "bounds_px": [
+        268,
+        876,
+        80,
+        572
+      ]
+    },
+    {
+      "order_top_to_bottom": 19,
+      "id": "mars_sword_grip",
+      "label_zh": "圣剑 · 柄芯与剑轴",
+      "parent": "mars_hand_left",
+      "pivot_px": [
+        306.0,
+        757.0
+      ],
+      "file": "layers/19_mars_sword_grip.png",
+      "bounds_px": [
+        277,
+        673,
+        52,
+        179
+      ]
+    },
+    {
+      "order_top_to_bottom": 20,
+      "id": "mars_finger_right_thumb",
+      "label_zh": "托空手 · 拇指",
+      "parent": "mars_hand_right",
+      "pivot_px": [
+        916.0,
+        918.0
+      ],
+      "file": "layers/20_mars_finger_right_thumb.png",
+      "bounds_px": [
+        910,
+        879,
+        65,
+        48
+      ]
+    },
+    {
+      "order_top_to_bottom": 21,
+      "id": "mars_finger_right_little",
+      "label_zh": "托空手 · 近侧小指",
+      "parent": "mars_hand_right",
+      "pivot_px": [
+        916.0,
+        963.0
+      ],
+      "file": "layers/21_mars_finger_right_little.png",
+      "bounds_px": [
+        902,
+        933,
+        46,
+        49
+      ]
+    },
+    {
+      "order_top_to_bottom": 22,
+      "id": "mars_finger_right_ring",
+      "label_zh": "托空手 · 无名指",
+      "parent": "mars_hand_right",
+      "pivot_px": [
+        936.0,
+        954.0
+      ],
+      "file": "layers/22_mars_finger_right_ring.png",
+      "bounds_px": [
+        923,
+        921,
+        61,
+        55
+      ]
+    },
+    {
+      "order_top_to_bottom": 23,
+      "id": "mars_finger_right_middle",
+      "label_zh": "托空手 · 中指",
+      "parent": "mars_hand_right",
+      "pivot_px": [
+        952.0,
+        948.0
+      ],
+      "file": "layers/23_mars_finger_right_middle.png",
+      "bounds_px": [
+        939,
+        908,
+        67,
+        60
+      ]
+    },
+    {
+      "order_top_to_bottom": 24,
+      "id": "mars_finger_right_index",
+      "label_zh": "托空手 · 最远食指",
+      "parent": "mars_hand_right",
+      "pivot_px": [
+        978.0,
+        937.0
+      ],
+      "file": "layers/24_mars_finger_right_index.png",
+      "bounds_px": [
+        965,
+        909,
+        61,
+        45
+      ]
+    },
+    {
+      "order_top_to_bottom": 25,
+      "id": "mars_hand_right",
+      "label_zh": "右臂 · 托空手掌",
+      "parent": "mars_cuff_right",
+      "pivot_px": [
+        850.0,
+        951.0
+      ],
+      "file": "layers/25_mars_hand_right.png",
+      "bounds_px": [
+        843,
+        897,
+        137,
+        92
+      ]
+    },
+    {
+      "order_top_to_bottom": 26,
+      "id": "mars_cuff_right",
+      "label_zh": "右臂 · 金箔腕甲",
+      "parent": "mars_forearm_right",
+      "pivot_px": [
+        820.0,
+        938.0
+      ],
+      "file": "layers/26_mars_cuff_right.png",
+      "bounds_px": [
+        777,
+        890,
+        98,
+        100
+      ]
+    },
+    {
+      "order_top_to_bottom": 27,
+      "id": "mars_cuff_left",
+      "label_zh": "左臂 · 金箔腕甲",
+      "parent": "mars_forearm_left",
+      "pivot_px": [
+        211.0,
+        788.0
+      ],
+      "file": "layers/27_mars_cuff_left.png",
+      "bounds_px": [
+        177,
+        745,
+        77,
+        91
+      ]
+    },
+    {
+      "order_top_to_bottom": 28,
+      "id": "mars_armband_right",
+      "label_zh": "右臂 · 肘护金环",
+      "parent": "mars_forearm_right",
+      "pivot_px": [
+        767.0,
+        864.0
+      ],
+      "file": "layers/28_mars_armband_right.png",
+      "bounds_px": [
+        730,
+        840,
+        87,
+        47
+      ]
+    },
+    {
+      "order_top_to_bottom": 29,
+      "id": "mars_armband_left",
+      "label_zh": "左臂 · 肘护金环",
+      "parent": "mars_forearm_left",
+      "pivot_px": [
+        150.0,
+        746.0
+      ],
+      "file": "layers/29_mars_armband_left.png",
+      "bounds_px": [
+        109,
+        719,
+        95,
+        120
+      ]
+    },
+    {
+      "order_top_to_bottom": 30,
+      "id": "mars_forearm_right",
+      "label_zh": "右臂 · 屈肘前臂",
+      "parent": "mars_upperarm_right",
+      "pivot_px": [
+        768.0,
+        854.0
+      ],
+      "file": "layers/30_mars_forearm_right.png",
+      "bounds_px": [
+        729,
+        840,
+        113,
+        117
+      ]
+    },
+    {
+      "order_top_to_bottom": 31,
+      "id": "mars_forearm_left",
+      "label_zh": "左臂 · 持剑前臂",
+      "parent": "mars_upperarm_left",
+      "pivot_px": [
+        153.0,
+        764.0
+      ],
+      "file": "layers/31_mars_forearm_left.png",
+      "bounds_px": [
+        109,
+        720,
+        120,
+        120
+      ]
+    },
+    {
+      "order_top_to_bottom": 32,
+      "id": "mars_pauldron_left_main",
+      "label_zh": "左肩 · 上层金箔肩甲",
+      "parent": "mars_upperarm_left",
+      "pivot_px": [
+        279.0,
+        458.0
+      ],
+      "file": "layers/32_mars_pauldron_left_main.png",
+      "bounds_px": [
+        160,
+        421,
+        391,
+        204
+      ]
+    },
+    {
+      "order_top_to_bottom": 33,
+      "id": "mars_pauldron_left_lower",
+      "label_zh": "左肩 · 翻折下护片",
+      "parent": "mars_pauldron_left_main",
+      "pivot_px": [
+        283.0,
+        539.0
+      ],
+      "file": "layers/33_mars_pauldron_left_lower.png",
+      "bounds_px": [
+        116,
+        531,
+        296,
+        137
+      ]
+    },
+    {
+      "order_top_to_bottom": 34,
+      "id": "mars_upperarm_left",
+      "label_zh": "左臂 · 肩至肘上袖",
+      "parent": "mars_torso",
+      "pivot_px": [
+        218.0,
+        594.0
+      ],
+      "file": "layers/34_mars_upperarm_left.png",
+      "bounds_px": [
+        77,
+        607,
+        204,
+        213
+      ]
+    },
+    {
+      "order_top_to_bottom": 35,
+      "id": "mars_upperarm_right",
+      "label_zh": "右臂 · 披风下上袖",
+      "parent": "mars_torso",
+      "pivot_px": [
+        765.0,
+        732.0
+      ],
+      "file": "layers/35_mars_upperarm_right.png",
+      "bounds_px": [
+        701,
+        767,
+        116,
+        119
+      ]
+    },
+    {
+      "order_top_to_bottom": 36,
+      "id": "mars_crest_jewel",
+      "label_zh": "盔饰 · 额心红宝石",
+      "parent": "mars_crest",
+      "pivot_px": [
+        548.0,
+        194.0
+      ],
+      "file": "layers/36_mars_crest_jewel.png",
+      "bounds_px": [
+        531,
+        174,
+        34,
+        44
+      ]
+    },
+    {
+      "order_top_to_bottom": 37,
+      "id": "mars_crest",
+      "label_zh": "盔饰 · 金色额冠与眉檐",
+      "parent": "mars_head",
+      "pivot_px": [
+        548.0,
+        204.0
+      ],
+      "file": "layers/37_mars_crest.png",
+      "bounds_px": [
+        444,
+        82,
+        197,
+        155
+      ]
+    },
+    {
+      "order_top_to_bottom": 38,
+      "id": "mars_eye_left",
+      "label_zh": "面甲 · 左眼金线",
+      "parent": "mars_head",
+      "pivot_px": [
+        506.0,
+        260.0
+      ],
+      "file": "layers/38_mars_eye_left.png",
+      "bounds_px": [
+        475,
+        244,
+        61,
+        29
+      ]
+    },
+    {
+      "order_top_to_bottom": 39,
+      "id": "mars_eye_right",
+      "label_zh": "面甲 · 右眼金线",
+      "parent": "mars_head",
+      "pivot_px": [
+        579.0,
+        259.0
+      ],
+      "file": "layers/39_mars_eye_right.png",
+      "bounds_px": [
+        555,
+        242,
+        59,
+        30
+      ]
+    },
+    {
+      "order_top_to_bottom": 40,
+      "id": "mars_cheek_left",
+      "label_zh": "面甲 · 左侧颊片与包边",
+      "parent": "mars_head",
+      "pivot_px": [
+        475.0,
+        264.0
+      ],
+      "file": "layers/40_mars_cheek_left.png",
+      "bounds_px": [
+        450,
+        227,
+        71,
+        153
+      ]
+    },
+    {
+      "order_top_to_bottom": 41,
+      "id": "mars_cheek_right",
+      "label_zh": "面甲 · 右侧颊片与包边",
+      "parent": "mars_head",
+      "pivot_px": [
+        611.0,
+        274.0
+      ],
+      "file": "layers/41_mars_cheek_right.png",
+      "bounds_px": [
+        572,
+        226,
+        62,
+        153
+      ]
+    },
+    {
+      "order_top_to_bottom": 42,
+      "id": "mars_head",
+      "label_zh": "暗色面甲主体",
+      "parent": "mars_torso",
+      "pivot_px": [
+        548.0,
+        374.0
+      ],
+      "file": "layers/42_mars_head.png",
+      "bounds_px": [
+        445,
+        195,
+        195,
+        204
+      ]
+    },
+    {
+      "order_top_to_bottom": 43,
+      "id": "horn_left_curl",
+      "label_zh": "羊角 · 左外卷与金边尖端",
+      "parent": "horn_left",
+      "pivot_px": [
+        278.0,
+        302.0
+      ],
+      "file": "layers/43_horn_left_curl.png",
+      "bounds_px": [
+        251,
+        243,
+        169,
+        115
+      ]
+    },
+    {
+      "order_top_to_bottom": 44,
+      "id": "horn_left",
+      "label_zh": "羊角 · 左根部和宽弧",
+      "parent": "mars_head",
+      "pivot_px": [
+        478.0,
+        175.0
+      ],
+      "file": "layers/44_horn_left.png",
+      "bounds_px": [
+        247,
+        104,
+        277,
+        221
+      ]
+    },
+    {
+      "order_top_to_bottom": 45,
+      "id": "horn_right_curl",
+      "label_zh": "羊角 · 右外卷与金边尖端",
+      "parent": "horn_right",
+      "pivot_px": [
+        796.0,
+        303.0
+      ],
+      "file": "layers/45_horn_right_curl.png",
+      "bounds_px": [
+        656,
+        243,
+        170,
+        115
+      ]
+    },
+    {
+      "order_top_to_bottom": 46,
+      "id": "horn_right",
+      "label_zh": "羊角 · 右根部和宽弧",
+      "parent": "mars_head",
+      "pivot_px": [
+        607.0,
+        172.0
+      ],
+      "file": "layers/46_horn_right.png",
+      "bounds_px": [
+        561,
+        106,
+        267,
+        219
+      ]
+    },
+    {
+      "order_top_to_bottom": 47,
+      "id": "mars_horn_sockets",
+      "label_zh": "盔侧 · 羊角衔接口",
+      "parent": "mars_head",
+      "pivot_px": [
+        549.0,
+        171.0
+      ],
+      "file": "layers/47_mars_horn_sockets.png",
+      "bounds_px": [
+        493,
+        148,
+        102,
+        60
+      ]
+    },
+    {
+      "order_top_to_bottom": 48,
+      "id": "mars_neck",
+      "label_zh": "暗色护颈衔接",
+      "parent": "mars_torso",
+      "pivot_px": [
+        548.0,
+        404.0
+      ],
+      "file": "layers/48_mars_neck.png",
+      "bounds_px": [
+        502,
+        359,
+        91,
+        97
+      ]
+    },
+    {
+      "order_top_to_bottom": 49,
+      "id": "mars_chest_gold_seam",
+      "label_zh": "礼甲 · 胸前金线",
+      "parent": "mars_torso",
+      "pivot_px": [
+        548.0,
+        667.0
+      ],
+      "file": "layers/49_mars_chest_gold_seam.png",
+      "bounds_px": [
+        545,
+        552,
+        131,
+        896
+      ]
+    },
+    {
+      "order_top_to_bottom": 50,
+      "id": "mars_cape_left_border",
+      "label_zh": "披风 · 左缘金绣",
+      "parent": "mars_cape_left",
+      "pivot_px": [
+        226.0,
+        1015.0
+      ],
+      "file": "layers/50_mars_cape_left_border.png",
+      "bounds_px": [
+        181,
+        893,
+        69,
+        555
+      ]
+    },
+    {
+      "order_top_to_bottom": 51,
+      "id": "mars_cape_right_border",
+      "label_zh": "披风 · 右缘金绣",
+      "parent": "mars_cape_right",
+      "pivot_px": [
+        688.0,
+        929.0
+      ],
+      "file": "layers/51_mars_cape_right_border.png",
+      "bounds_px": [
+        672,
+        737,
+        79,
+        711
+      ]
+    },
+    {
+      "order_top_to_bottom": 52,
+      "id": "mars_cape_left",
+      "label_zh": "披风 · 左侧长褶",
+      "parent": "mars_torso",
+      "pivot_px": [
+        223.0,
+        581.0
+      ],
+      "file": "layers/52_mars_cape_left.png",
+      "bounds_px": [
+        0,
+        554,
+        301,
+        894
+      ]
+    },
+    {
+      "order_top_to_bottom": 53,
+      "id": "mars_cape_right",
+      "label_zh": "披风 · 右侧长褶",
+      "parent": "mars_torso",
+      "pivot_px": [
+        699.0,
+        550.0
+      ],
+      "file": "layers/53_mars_cape_right.png",
+      "bounds_px": [
+        658,
+        501,
+        382,
+        947
+      ]
+    },
+    {
+      "order_top_to_bottom": 54,
+      "id": "mars_cape_lining_left",
+      "label_zh": "披风 · 左侧暗纹内衬",
+      "parent": "mars_torso",
+      "pivot_px": [
+        322.0,
+        583.0
+      ],
+      "file": "layers/54_mars_cape_lining_left.png",
+      "bounds_px": [
+        157,
+        536,
+        393,
+        912
+      ]
+    },
+    {
+      "order_top_to_bottom": 55,
+      "id": "mars_cape_lining_right",
+      "label_zh": "披风 · 右侧暗纹内衬",
+      "parent": "mars_torso",
+      "pivot_px": [
+        664.0,
+        575.0
+      ],
+      "file": "layers/55_mars_cape_lining_right.png",
+      "bounds_px": [
+        571,
+        530,
+        213,
+        918
+      ]
+    },
+    {
+      "order_top_to_bottom": 56,
+      "id": "mars_torso",
+      "label_zh": "火星骑士 · 躯干礼甲",
+      "parent": null,
+      "pivot_px": [
+        553.0,
+        610.0
+      ],
+      "file": "layers/56_mars_torso.png",
+      "bounds_px": [
+        119,
+        388,
+        850,
+        1060
+      ]
+    },
+    {
+      "order_top_to_bottom": 57,
+      "id": "mars_flame_01_gold",
+      "label_zh": "火纹 01 · 金舌",
+      "parent": "mars_flame_01",
+      "pivot_px": [
+        287.0,
+        66.0
+      ],
+      "file": "layers/57_mars_flame_01_gold.png",
+      "bounds_px": [
+        276,
+        23,
+        61,
+        71
+      ]
+    },
+    {
+      "order_top_to_bottom": 58,
+      "id": "mars_flame_01",
+      "label_zh": "火纹 01 · 左上赤焰",
+      "parent": "mars_halo",
+      "pivot_px": [
+        275.0,
+        86.0
+      ],
+      "file": "layers/58_mars_flame_01.png",
+      "bounds_px": [
+        269,
+        31,
+        109,
+        66
+      ]
+    },
+    {
+      "order_top_to_bottom": 59,
+      "id": "mars_flame_02_gold",
+      "label_zh": "火纹 02 · 金舌",
+      "parent": "mars_flame_02",
+      "pivot_px": [
+        790.0,
+        73.0
+      ],
+      "file": "layers/59_mars_flame_02_gold.png",
+      "bounds_px": [
+        760,
+        42,
+        41,
+        54
+      ]
+    },
+    {
+      "order_top_to_bottom": 60,
+      "id": "mars_flame_02",
+      "label_zh": "火纹 02 · 右上赤焰",
+      "parent": "mars_halo",
+      "pivot_px": [
+        800.0,
+        83.0
+      ],
+      "file": "layers/60_mars_flame_02.png",
+      "bounds_px": [
+        685,
+        21,
+        120,
+        75
+      ]
+    },
+    {
+      "order_top_to_bottom": 61,
+      "id": "mars_flame_03_gold",
+      "label_zh": "火纹 03 · 金舌",
+      "parent": "mars_flame_03",
+      "pivot_px": [
+        163.0,
+        176.0
+      ],
+      "file": "layers/61_mars_flame_03_gold.png",
+      "bounds_px": [
+        142,
+        109,
+        90,
+        92
+      ]
+    },
+    {
+      "order_top_to_bottom": 62,
+      "id": "mars_flame_03",
+      "label_zh": "火纹 03 · 左侧赤焰",
+      "parent": "mars_halo",
+      "pivot_px": [
+        139.0,
+        243.0
+      ],
+      "file": "layers/62_mars_flame_03.png",
+      "bounds_px": [
+        124,
+        82,
+        84,
+        176
+      ]
+    },
+    {
+      "order_top_to_bottom": 63,
+      "id": "mars_flame_04_gold_up",
+      "label_zh": "火纹 04 · 上金舌",
+      "parent": "mars_flame_04",
+      "pivot_px": [
+        941.0,
+        177.0
+      ],
+      "file": "layers/63_mars_flame_04_gold_up.png",
+      "bounds_px": [
+        912,
+        129,
+        42,
+        71
+      ]
+    },
+    {
+      "order_top_to_bottom": 64,
+      "id": "mars_flame_04_gold_low",
+      "label_zh": "火纹 04 · 下金舌",
+      "parent": "mars_flame_04",
+      "pivot_px": [
+        927.0,
+        239.0
+      ],
+      "file": "layers/64_mars_flame_04_gold_low.png",
+      "bounds_px": [
+        927,
+        195,
+        31,
+        65
+      ]
+    },
+    {
+      "order_top_to_bottom": 65,
+      "id": "mars_flame_04",
+      "label_zh": "火纹 04 · 右侧赤焰",
+      "parent": "mars_halo",
+      "pivot_px": [
+        925.0,
+        245.0
+      ],
+      "file": "layers/65_mars_flame_04.png",
+      "bounds_px": [
+        852,
+        80,
+        104,
+        178
+      ]
+    },
+    {
+      "order_top_to_bottom": 66,
+      "id": "mars_flame_05_gold",
+      "label_zh": "火纹 05 · 金舌",
+      "parent": "mars_flame_05",
+      "pivot_px": [
+        104.0,
+        485.0
+      ],
+      "file": "layers/66_mars_flame_05_gold.png",
+      "bounds_px": [
+        75,
+        438,
+        35,
+        58
+      ]
+    },
+    {
+      "order_top_to_bottom": 67,
+      "id": "mars_flame_05",
+      "label_zh": "火纹 05 · 左下赤焰",
+      "parent": "mars_halo",
+      "pivot_px": [
+        102.0,
+        492.0
+      ],
+      "file": "layers/67_mars_flame_05.png",
+      "bounds_px": [
+        76,
+        413,
+        39,
+        99
+      ]
+    },
+    {
+      "order_top_to_bottom": 68,
+      "id": "mars_flame_06_gold",
+      "label_zh": "火纹 06 · 金舌",
+      "parent": "mars_flame_06",
+      "pivot_px": [
+        970.0,
+        484.0
+      ],
+      "file": "layers/68_mars_flame_06_gold.png",
+      "bounds_px": [
+        960,
+        441,
+        40,
+        61
+      ]
+    },
+    {
+      "order_top_to_bottom": 69,
+      "id": "mars_flame_06",
+      "label_zh": "火纹 06 · 右下赤焰",
+      "parent": "mars_halo",
+      "pivot_px": [
+        966.0,
+        496.0
+      ],
+      "file": "layers/69_mars_flame_06.png",
+      "bounds_px": [
+        957,
+        412,
+        47,
+        94
+      ]
+    },
+    {
+      "order_top_to_bottom": 70,
+      "id": "mars_ornament_sword_left",
+      "label_zh": "环饰 · 左侧小剑",
+      "parent": "mars_halo",
+      "pivot_px": [
+        115.0,
+        327.0
+      ],
+      "file": "layers/70_mars_ornament_sword_left.png",
+      "bounds_px": [
+        96,
+        299,
+        37,
+        94
+      ]
+    },
+    {
+      "order_top_to_bottom": 71,
+      "id": "mars_ornament_sword_right",
+      "label_zh": "环饰 · 右侧小剑",
+      "parent": "mars_halo",
+      "pivot_px": [
+        955.0,
+        336.0
+      ],
+      "file": "layers/71_mars_ornament_sword_right.png",
+      "bounds_px": [
+        936,
+        306,
+        46,
+        93
+      ]
+    },
+    {
+      "order_top_to_bottom": 72,
+      "id": "chain_left_01",
+      "label_zh": "左侧悬链 · 外线",
+      "parent": null,
+      "pivot_px": [
+        43.0,
+        0.0
+      ],
+      "file": "layers/72_chain_left_01.png",
+      "bounds_px": [
+        37,
+        0,
+        13,
+        193
+      ]
+    },
+    {
+      "order_top_to_bottom": 73,
+      "id": "chain_left_02",
+      "label_zh": "左侧悬链 · 长线",
+      "parent": null,
+      "pivot_px": [
+        71.0,
+        0.0
+      ],
+      "file": "layers/73_chain_left_02.png",
+      "bounds_px": [
+        65,
+        0,
+        13,
+        268
+      ]
+    },
+    {
+      "order_top_to_bottom": 74,
+      "id": "chain_left_03",
+      "label_zh": "左侧悬链 · 内线",
+      "parent": null,
+      "pivot_px": [
+        102.0,
+        0.0
+      ],
+      "file": "layers/74_chain_left_03.png",
+      "bounds_px": [
+        96,
+        0,
+        14,
+        121
+      ]
+    },
+    {
+      "order_top_to_bottom": 75,
+      "id": "chain_right_01",
+      "label_zh": "右侧悬链 · 内线",
+      "parent": null,
+      "pivot_px": [
+        984.0,
+        0.0
+      ],
+      "file": "layers/75_chain_right_01.png",
+      "bounds_px": [
+        978,
+        0,
+        13,
+        121
+      ]
+    },
+    {
+      "order_top_to_bottom": 76,
+      "id": "chain_right_02",
+      "label_zh": "右侧悬链 · 长线",
+      "parent": null,
+      "pivot_px": [
+        1016.0,
+        0.0
+      ],
+      "file": "layers/76_chain_right_02.png",
+      "bounds_px": [
+        1009,
+        0,
+        13,
+        268
+      ]
+    },
+    {
+      "order_top_to_bottom": 77,
+      "id": "chain_right_03",
+      "label_zh": "右侧悬链 · 外线",
+      "parent": null,
+      "pivot_px": [
+        1044.0,
+        0.0
+      ],
+      "file": "layers/77_chain_right_03.png",
+      "bounds_px": [
+        1037,
+        0,
+        16,
+        196
+      ]
+    },
+    {
+      "order_top_to_bottom": 78,
+      "id": "mars_halo",
+      "label_zh": "空心光环 · 金色细线",
+      "parent": null,
+      "pivot_px": [
+        536.0,
+        433.0
+      ],
+      "file": "layers/78_mars_halo.png",
+      "bounds_px": [
+        100,
+        10,
+        875,
+        846
+      ]
+    },
+    {
+      "order_top_to_bottom": 79,
+      "id": "oxblood_paper",
+      "label_zh": "旧纸 · 暗酒红底",
+      "parent": null,
+      "pivot_px": [
+        543.0,
+        724.0
+      ],
+      "file": "layers/79_oxblood_paper.png",
+      "bounds_px": [
+        0,
+        0,
+        1086,
+        1448
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1387 @@
+{
+  "canvas_px": [
+    1055,
+    1491
+  ],
+  "origin": "top-left",
+  "axes": "+x right, +y down",
+  "layers": [
+    {
+      "order_top_to_bottom": 1,
+      "id": "orbit_foreground_rise",
+      "label_zh": "水星轨道 · 前景上行金线",
+      "parent": null,
+      "pivot_px": [
+        538.0,
+        907.0
+      ],
+      "file": "layers/01_orbit_foreground_rise.png",
+      "bounds_px": [
+        47,
+        677,
+        972,
+        515
+      ]
+    },
+    {
+      "order_top_to_bottom": 2,
+      "id": "orbit_upper",
+      "label_zh": "水星轨道 · 顶部外弧金线",
+      "parent": null,
+      "pivot_px": [
+        744.0,
+        227.0
+      ],
+      "file": "layers/02_orbit_upper.png",
+      "bounds_px": [
+        447,
+        119,
+        507,
+        375
+      ]
+    },
+    {
+      "order_top_to_bottom": 3,
+      "id": "right_wing_badge",
+      "label_zh": "右信使 · 发饰圆扣",
+      "parent": "right_wing",
+      "pivot_px": [
+        700.2557642725599,
+        267.1752555248619
+      ],
+      "file": "layers/03_right_wing_badge.png",
+      "bounds_px": [
+        688,
+        255,
+        26,
+        26
+      ]
+    },
+    {
+      "order_top_to_bottom": 4,
+      "id": "right_wing",
+      "label_zh": "右信使 · 翼形发饰",
+      "parent": "right_hair_cap",
+      "pivot_px": [
+        700.2557642725599,
+        267.1752555248619
+      ],
+      "file": "layers/04_right_wing.png",
+      "bounds_px": [
+        625,
+        215,
+        87,
+        65
+      ]
+    },
+    {
+      "order_top_to_bottom": 5,
+      "id": "right_hair_strand",
+      "label_zh": "右信使 · 贴额短发",
+      "parent": "right_hair_cap",
+      "pivot_px": [
+        773.14985267035,
+        221.65650828729284
+      ],
+      "file": "layers/05_right_hair_strand.png",
+      "bounds_px": [
+        724,
+        201,
+        78,
+        69
+      ]
+    },
+    {
+      "order_top_to_bottom": 6,
+      "id": "right_hair_cap",
+      "label_zh": "右信使 · 发顶后梳",
+      "parent": "right_head",
+      "pivot_px": [
+        709.1212615101289,
+        239.4681919889503
+      ],
+      "file": "layers/06_right_hair_cap.png",
+      "bounds_px": [
+        590,
+        183,
+        208,
+        145
+      ]
+    },
+    {
+      "order_top_to_bottom": 7,
+      "id": "right_hair_tail",
+      "label_zh": "右信使 · 后侧短卷",
+      "parent": "right_hair_cap",
+      "pivot_px": [
+        640.167394106814,
+        286.96601519337014
+      ],
+      "file": "layers/07_right_hair_tail.png",
+      "bounds_px": [
+        587,
+        259,
+        91,
+        104
+      ]
+    },
+    {
+      "order_top_to_bottom": 8,
+      "id": "right_head",
+      "label_zh": "右信使 · 侧脸剪影",
+      "parent": "right_torso",
+      "pivot_px": [
+        702.5951607003204,
+        387.8988895027624
+      ],
+      "file": "layers/08_right_head.png",
+      "bounds_px": [
+        656,
+        227,
+        152,
+        159
+      ]
+    },
+    {
+      "order_top_to_bottom": 9,
+      "id": "right_fingers",
+      "label_zh": "右信使 · 执笔指节",
+      "parent": "right_hand",
+      "pivot_px": [
+        919.836292540175,
+        440.34440262430934
+      ],
+      "file": "layers/09_right_fingers.png",
+      "bounds_px": [
+        891,
+        403,
+        71,
+        56
+      ]
+    },
+    {
+      "order_top_to_bottom": 10,
+      "id": "right_thumb",
+      "label_zh": "右信使 · 拇指",
+      "parent": "right_hand",
+      "pivot_px": [
+        907.2301883246297,
+        460.13516229281765
+      ],
+      "file": "layers/10_right_thumb.png",
+      "bounds_px": [
+        891,
+        430,
+        46,
+        41
+      ]
+    },
+    {
+      "order_top_to_bottom": 11,
+      "id": "right_hand",
+      "label_zh": "右信使 · 执笔手掌",
+      "parent": "right_cuff",
+      "pivot_px": [
+        908.0286443906255,
+        539.2982009668509
+      ],
+      "file": "layers/11_right_hand.png",
+      "bounds_px": [
+        881,
+        405,
+        81,
+        142
+      ]
+    },
+    {
+      "order_top_to_bottom": 12,
+      "id": "right_pen_plume",
+      "label_zh": "右信使 · 翼笔羽饰",
+      "parent": "right_pen",
+      "pivot_px": [
+        937.9934230177352,
+        384.9302755524862
+      ],
+      "file": "layers/12_right_pen_plume.png",
+      "bounds_px": [
+        928,
+        319,
+        94,
+        76
+      ]
+    },
+    {
+      "order_top_to_bottom": 13,
+      "id": "right_pen",
+      "label_zh": "右信使 · 翼笔笔杆",
+      "parent": "right_hand",
+      "pivot_px": [
+        930.1728652337343,
+        390.8675034530387
+      ],
+      "file": "layers/13_right_pen.png",
+      "bounds_px": [
+        847,
+        377,
+        104,
+        117
+      ]
+    },
+    {
+      "order_top_to_bottom": 14,
+      "id": "right_collar_jewel",
+      "label_zh": "右信使 · 领口青金扣",
+      "parent": "right_collar",
+      "pivot_px": [
+        742.8058074118924,
+        468.051466160221
+      ],
+      "file": "layers/14_right_collar_jewel.png",
+      "bounds_px": [
+        730,
+        449,
+        27,
+        43
+      ]
+    },
+    {
+      "order_top_to_bottom": 15,
+      "id": "right_collar",
+      "label_zh": "右信使 · 高立领",
+      "parent": "right_torso",
+      "pivot_px": [
+        751.0754967330154,
+        506.64344751381213
+      ],
+      "file": "layers/15_right_collar.png",
+      "bounds_px": [
+        643,
+        374,
+        199,
+        214
+      ]
+    },
+    {
+      "order_top_to_bottom": 16,
+      "id": "right_mantle",
+      "label_zh": "右信使 · 肩翼主披领",
+      "parent": "right_torso",
+      "pivot_px": [
+        682.9270319634704,
+        488.8317638121547
+      ],
+      "file": "layers/16_right_mantle.png",
+      "bounds_px": [
+        543,
+        374,
+        239,
+        164
+      ]
+    },
+    {
+      "order_top_to_bottom": 17,
+      "id": "right_mantle_feathers",
+      "label_zh": "右信使 · 肩翼下垂羽片",
+      "parent": "right_mantle",
+      "pivot_px": [
+        641.6644992305559,
+        499.7166816298343
+      ],
+      "file": "layers/17_right_mantle_feathers.png",
+      "bounds_px": [
+        541,
+        450,
+        198,
+        260
+      ]
+    },
+    {
+      "order_top_to_bottom": 18,
+      "id": "right_cuff",
+      "label_zh": "右信使 · 执笔袖口",
+      "parent": "right_forearm",
+      "pivot_px": [
+        894.497369131411,
+        565.0261885359116
+      ],
+      "file": "layers/18_right_cuff.png",
+      "bounds_px": [
+        858,
+        530,
+        78,
+        107
+      ]
+    },
+    {
+      "order_top_to_bottom": 19,
+      "id": "right_forearm",
+      "label_zh": "右信使 · 执笔前臂衣袖",
+      "parent": "right_upper_arm",
+      "pivot_px": [
+        870.2233465778652,
+        697.6242783149171
+      ],
+      "file": "layers/19_right_forearm.png",
+      "bounds_px": [
+        833,
+        591,
+        89,
+        169
+      ]
+    },
+    {
+      "order_top_to_bottom": 20,
+      "id": "right_upper_arm",
+      "label_zh": "右信使 · 执笔侧上臂",
+      "parent": "right_torso",
+      "pivot_px": [
+        813.5431861298216,
+        547.2145048342542
+      ],
+      "file": "layers/20_right_upper_arm.png",
+      "bounds_px": [
+        783,
+        507,
+        89,
+        287
+      ]
+    },
+    {
+      "order_top_to_bottom": 21,
+      "id": "right_relaxed_sleeve",
+      "label_zh": "右信使 · 垂臂袖面",
+      "parent": "right_relaxed_arm",
+      "pivot_px": [
+        577.8815131562351,
+        719.3941139502763
+      ],
+      "file": "layers/21_right_relaxed_sleeve.png",
+      "bounds_px": [
+        533,
+        616,
+        114,
+        262
+      ]
+    },
+    {
+      "order_top_to_bottom": 22,
+      "id": "right_relaxed_arm",
+      "label_zh": "右信使 · 垂臂上袖",
+      "parent": "right_torso",
+      "pivot_px": [
+        633.9537291556296,
+        516.5388273480663
+      ],
+      "file": "layers/22_right_relaxed_arm.png",
+      "bounds_px": [
+        539,
+        468,
+        151,
+        260
+      ]
+    },
+    {
+      "order_top_to_bottom": 23,
+      "id": "right_belt_badge",
+      "label_zh": "右信使 · 星纹腰扣",
+      "parent": "right_belt",
+      "pivot_px": [
+        796.2374493554328,
+        792.8660220994475
+      ],
+      "file": "layers/23_right_belt_badge.png",
+      "bounds_px": [
+        771,
+        765,
+        57,
+        57
+      ]
+    },
+    {
+      "order_top_to_bottom": 24,
+      "id": "right_belt",
+      "label_zh": "右信使 · 双叠腰封",
+      "parent": "right_torso",
+      "pivot_px": [
+        776.526363682232,
+        784.628453038674
+      ],
+      "file": "layers/24_right_belt.png",
+      "bounds_px": [
+        673,
+        727,
+        155,
+        89
+      ]
+    },
+    {
+      "order_top_to_bottom": 25,
+      "id": "right_ribbon_tip",
+      "label_zh": "右信使 · 飞带一路布尾",
+      "parent": "right_ribbon_sweep",
+      "pivot_px": [
+        651.4343278084715,
+        1175.9129834254143
+      ],
+      "file": "layers/25_right_ribbon_tip.png",
+      "bounds_px": [
+        434,
+        1146,
+        266,
+        345
+      ]
+    },
+    {
+      "order_top_to_bottom": 26,
+      "id": "right_ribbon_sweep",
+      "label_zh": "右信使 · 飞带中折",
+      "parent": "right_ribbon_drape",
+      "pivot_px": [
+        949.9060681399632,
+        1018.3694751381215
+      ],
+      "file": "layers/26_right_ribbon_sweep.png",
+      "bounds_px": [
+        630,
+        915,
+        364,
+        317
+      ]
+    },
+    {
+      "order_top_to_bottom": 27,
+      "id": "right_ribbon_drape",
+      "label_zh": "右信使 · 腰间飘带",
+      "parent": "right_belt",
+      "pivot_px": [
+        811.9983333333333,
+        798.014502762431
+      ],
+      "file": "layers/27_right_ribbon_drape.png",
+      "bounds_px": [
+        801,
+        779,
+        193,
+        221
+      ]
+    },
+    {
+      "order_top_to_bottom": 28,
+      "id": "right_hem_outer_trim",
+      "label_zh": "右信使 · 外侧袍缘金襕",
+      "parent": "right_hem_far",
+      "pivot_px": [
+        847.4603222836095,
+        998.8052486187845
+      ],
+      "file": "layers/28_right_hem_outer_trim.png",
+      "bounds_px": [
+        795,
+        803,
+        181,
+        499
+      ]
+    },
+    {
+      "order_top_to_bottom": 29,
+      "id": "right_hem_far",
+      "label_zh": "右信使 · 外侧长袍",
+      "parent": "right_torso",
+      "pivot_px": [
+        846.4752670349907,
+        804.192679558011
+      ],
+      "file": "layers/29_right_hem_far.png",
+      "bounds_px": [
+        787,
+        790,
+        196,
+        701
+      ]
+    },
+    {
+      "order_top_to_bottom": 30,
+      "id": "right_hem_center_trim",
+      "label_zh": "右信使 · 中央花纹袍面",
+      "parent": "right_hem_center",
+      "pivot_px": [
+        805.1029465930019,
+        825.8162983425415
+      ],
+      "file": "layers/30_right_hem_center_trim.png",
+      "bounds_px": [
+        765,
+        821,
+        160,
+        670
+      ]
+    },
+    {
+      "order_top_to_bottom": 31,
+      "id": "right_hem_center",
+      "label_zh": "右信使 · 象牙内襟",
+      "parent": "right_torso",
+      "pivot_px": [
+        780.4765653775322,
+        816.5490331491712
+      ],
+      "file": "layers/31_right_hem_center.png",
+      "bounds_px": [
+        625,
+        801,
+        265,
+        690
+      ]
+    },
+    {
+      "order_top_to_bottom": 32,
+      "id": "right_hem_near",
+      "label_zh": "右信使 · 近侧绣袍",
+      "parent": "right_torso",
+      "pivot_px": [
+        724.3284162062614,
+        798.014502762431
+      ],
+      "file": "layers/32_right_hem_near.png",
+      "bounds_px": [
+        525,
+        775,
+        264,
+        716
+      ]
+    },
+    {
+      "order_top_to_bottom": 33,
+      "id": "right_relaxed_tail",
+      "label_zh": "右信使 · 垂袖后摆",
+      "parent": "right_relaxed_sleeve",
+      "pivot_px": [
+        590.3609023941068,
+        815.5193370165746
+      ],
+      "file": "layers/33_right_relaxed_tail.png",
+      "bounds_px": [
+        532,
+        741,
+        100,
+        328
+      ]
+    },
+    {
+      "order_top_to_bottom": 34,
+      "id": "right_torso",
+      "label_zh": "右信使 · 躯干与长袍底托",
+      "parent": null,
+      "pivot_px": [
+        759.6806174474634,
+        774.3314917127071
+      ],
+      "file": "layers/34_right_torso.png",
+      "bounds_px": [
+        528,
+        320,
+        455,
+        1171
+      ]
+    },
+    {
+      "order_top_to_bottom": 35,
+      "id": "right_seam_fill",
+      "label_zh": "右信使 · 边缘与接缝底层",
+      "parent": "right_torso",
+      "pivot_px": [
+        759.6806174474634,
+        774.3314917127071
+      ],
+      "file": "layers/35_right_seam_fill.png",
+      "bounds_px": [
+        443,
+        184,
+        577,
+        1306
+      ]
+    },
+    {
+      "order_top_to_bottom": 36,
+      "id": "left_near_fingers",
+      "label_zh": "左信使 · 展掌手的指节",
+      "parent": "left_near_hand",
+      "pivot_px": [
+        208.64245200433913,
+        637.2624613259668
+      ],
+      "file": "layers/36_left_near_fingers.png",
+      "bounds_px": [
+        160,
+        593,
+        69,
+        60
+      ]
+    },
+    {
+      "order_top_to_bottom": 37,
+      "id": "left_near_hand",
+      "label_zh": "左信使 · 展掌与腕",
+      "parent": "left_near_cuff",
+      "pivot_px": [
+        311.5273486969903,
+        680.802132596685
+      ],
+      "file": "layers/37_left_near_hand.png",
+      "bounds_px": [
+        177,
+        599,
+        149,
+        103
+      ]
+    },
+    {
+      "order_top_to_bottom": 38,
+      "id": "left_far_fingers",
+      "label_zh": "左信使 · 执信手的手指",
+      "parent": "left_far_hand",
+      "pivot_px": [
+        78.12307071318651,
+        490.81083977900556
+      ],
+      "file": "layers/38_left_far_fingers.png",
+      "bounds_px": [
+        37,
+        461,
+        64,
+        83
+      ]
+    },
+    {
+      "order_top_to_bottom": 39,
+      "id": "left_far_hand",
+      "label_zh": "左信使 · 执信手与腕",
+      "parent": "left_far_cuff",
+      "pivot_px": [
+        90.12642044451172,
+        606.586783839779
+      ],
+      "file": "layers/39_left_far_hand.png",
+      "bounds_px": [
+        30,
+        494,
+        92,
+        128
+      ]
+    },
+    {
+      "order_top_to_bottom": 40,
+      "id": "left_seal",
+      "label_zh": "左信使 · 信笺火漆",
+      "parent": "left_scroll",
+      "pivot_px": [
+        140.14162857287016,
+        486.8526878453039
+      ],
+      "file": "layers/40_left_seal.png",
+      "bounds_px": [
+        125,
+        472,
+        31,
+        33
+      ]
+    },
+    {
+      "order_top_to_bottom": 41,
+      "id": "left_scroll",
+      "label_zh": "左信使 · 独手执信的卷边信笺",
+      "parent": "left_far_hand",
+      "pivot_px": [
+        80.23291102197331,
+        504.6643715469613
+      ],
+      "file": "layers/41_left_scroll.png",
+      "bounds_px": [
+        36,
+        385,
+        179,
+        183
+      ]
+    },
+    {
+      "order_top_to_bottom": 42,
+      "id": "left_wing_pin",
+      "label_zh": "左信使 · 翼饰中心扣",
+      "parent": "left_wing",
+      "pivot_px": [
+        356.47148250460407,
+        266.1857175414365
+      ],
+      "file": "layers/42_left_wing_pin.png",
+      "bounds_px": [
+        344,
+        253,
+        27,
+        27
+      ]
+    },
+    {
+      "order_top_to_bottom": 43,
+      "id": "left_wing",
+      "label_zh": "左信使 · 鬓侧羽翼",
+      "parent": "left_hair_top",
+      "pivot_px": [
+        361.39675874769796,
+        269.1543314917127
+      ],
+      "file": "layers/43_left_wing.png",
+      "bounds_px": [
+        349,
+        214,
+        84,
+        62
+      ]
+    },
+    {
+      "order_top_to_bottom": 44,
+      "id": "left_hair_top",
+      "label_zh": "左信使 · 翻卷的额发",
+      "parent": "left_head",
+      "pivot_px": [
+        346.6209300184162,
+        229.57281215469612
+      ],
+      "file": "layers/44_left_hair_top.png",
+      "bounds_px": [
+        237,
+        181,
+        232,
+        108
+      ]
+    },
+    {
+      "order_top_to_bottom": 45,
+      "id": "left_hair_back",
+      "label_zh": "左信使 · 后颈卷发",
+      "parent": "left_head",
+      "pivot_px": [
+        417.5449079189687,
+        292.90324309392264
+      ],
+      "file": "layers/45_left_hair_back.png",
+      "bounds_px": [
+        353,
+        268,
+        117,
+        108
+      ]
+    },
+    {
+      "order_top_to_bottom": 46,
+      "id": "left_head",
+      "label_zh": "左信使 · 侧脸与颈部",
+      "parent": "left_torso",
+      "pivot_px": [
+        341.02998095310176,
+        382.9511995856353
+      ],
+      "file": "layers/46_left_head.png",
+      "bounds_px": [
+        248,
+        227,
+        179,
+        236
+      ]
+    },
+    {
+      "order_top_to_bottom": 47,
+      "id": "left_near_cuff",
+      "label_zh": "左信使 · 展掌臂银袖口",
+      "parent": "left_near_forearm",
+      "pivot_px": [
+        355.2490462675647,
+        718.4045759668509
+      ],
+      "file": "layers/47_left_near_cuff.png",
+      "bounds_px": [
+        291,
+        653,
+        94,
+        91
+      ]
+    },
+    {
+      "order_top_to_bottom": 48,
+      "id": "left_near_forearm",
+      "label_zh": "左信使 · 展掌臂前臂袖",
+      "parent": "left_near_upper_arm",
+      "pivot_px": [
+        451.1187878099851,
+        750.069791436464
+      ],
+      "file": "layers/48_left_near_forearm.png",
+      "bounds_px": [
+        346,
+        676,
+        171,
+        235
+      ]
+    },
+    {
+      "order_top_to_bottom": 49,
+      "id": "left_near_upper_arm",
+      "label_zh": "左信使 · 展掌臂肩袖",
+      "parent": "left_torso",
+      "pivot_px": [
+        444.97283193319714,
+        531.3818970994475
+      ],
+      "file": "layers/49_left_near_upper_arm.png",
+      "bounds_px": [
+        361,
+        460,
+        177,
+        364
+      ]
+    },
+    {
+      "order_top_to_bottom": 50,
+      "id": "left_near_sleeve_flare",
+      "label_zh": "左信使 · 开袖金沿",
+      "parent": "left_near_upper_arm",
+      "pivot_px": [
+        426.7289092812634,
+        675.8544426795581
+      ],
+      "file": "layers/50_left_near_sleeve_flare.png",
+      "bounds_px": [
+        371,
+        644,
+        131,
+        102
+      ]
+    },
+    {
+      "order_top_to_bottom": 51,
+      "id": "left_far_cuff",
+      "label_zh": "左信使 · 执信手金袖口",
+      "parent": "left_far_forearm",
+      "pivot_px": [
+        100.33627816039758,
+        642.210151243094
+      ],
+      "file": "layers/51_left_far_cuff.png",
+      "bounds_px": [
+        70,
+        599,
+        72,
+        78
+      ]
+    },
+    {
+      "order_top_to_bottom": 52,
+      "id": "left_far_forearm",
+      "label_zh": "左信使 · 执信臂前臂袖",
+      "parent": "left_far_upper_arm",
+      "pivot_px": [
+        147.86150104694872,
+        764.0345303867404
+      ],
+      "file": "layers/52_left_far_forearm.png",
+      "bounds_px": [
+        83,
+        637,
+        96,
+        181
+      ]
+    },
+    {
+      "order_top_to_bottom": 53,
+      "id": "left_far_upper_arm",
+      "label_zh": "左信使 · 执信臂上臂袖",
+      "parent": "left_torso",
+      "pivot_px": [
+        216.28032304043998,
+        515.5492893646408
+      ],
+      "file": "layers/53_left_far_upper_arm.png",
+      "bounds_px": [
+        115,
+        472,
+        126,
+        330
+      ]
+    },
+    {
+      "order_top_to_bottom": 54,
+      "id": "left_collar_jewel",
+      "label_zh": "左信使 · 立领菱形扣",
+      "parent": "left_front_placket",
+      "pivot_px": [
+        289.79018075632587,
+        478.9363839779006
+      ],
+      "file": "layers/54_left_collar_jewel.png",
+      "bounds_px": [
+        233,
+        446,
+        77,
+        81
+      ]
+    },
+    {
+      "order_top_to_bottom": 55,
+      "id": "left_far_collar",
+      "label_zh": "左信使 · 近信侧立领",
+      "parent": "left_torso",
+      "pivot_px": [
+        271.96935997376323,
+        470.0305421270718
+      ],
+      "file": "layers/55_left_far_collar.png",
+      "bounds_px": [
+        187,
+        396,
+        132,
+        140
+      ]
+    },
+    {
+      "order_top_to_bottom": 56,
+      "id": "left_mantle",
+      "label_zh": "左信使 · 高肩层叠羽领",
+      "parent": "left_torso",
+      "pivot_px": [
+        371.6196312974596,
+        485.86314986187847
+      ],
+      "file": "layers/56_left_mantle.png",
+      "bounds_px": [
+        299,
+        373,
+        234,
+        236
+      ]
+    },
+    {
+      "order_top_to_bottom": 57,
+      "id": "left_front_placket",
+      "label_zh": "左信使 · 胸前金边与叠襟",
+      "parent": "left_torso",
+      "pivot_px": [
+        313.344714548803,
+        567.9948024861878
+      ],
+      "file": "layers/57_left_front_placket.png",
+      "bounds_px": [
+        232,
+        375,
+        136,
+        405
+      ]
+    },
+    {
+      "order_top_to_bottom": 58,
+      "id": "left_belt_buckle",
+      "label_zh": "左信使 · 腰间金星扣",
+      "parent": "left_belt",
+      "pivot_px": [
+        264.3076151012891,
+        802.1332872928177
+      ],
+      "file": "layers/58_left_belt_buckle.png",
+      "bounds_px": [
+        238,
+        775,
+        48,
+        56
+      ]
+    },
+    {
+      "order_top_to_bottom": 59,
+      "id": "left_belt",
+      "label_zh": "左信使 · 绣金腰带",
+      "parent": "left_torso",
+      "pivot_px": [
+        268.2478360957643,
+        806.2520718232045
+      ],
+      "file": "layers/59_left_belt.png",
+      "bounds_px": [
+        213,
+        768,
+        136,
+        62
+      ]
+    },
+    {
+      "order_top_to_bottom": 60,
+      "id": "left_outer_ribbon",
+      "label_zh": "左信使 · 飞起的外摆绸带",
+      "parent": "left_torso",
+      "pivot_px": [
+        135.8711661494992,
+        747.1011774861878
+      ],
+      "file": "layers/60_left_outer_ribbon.png",
+      "bounds_px": [
+        76,
+        698,
+        113,
+        314
+      ]
+    },
+    {
+      "order_top_to_bottom": 61,
+      "id": "left_outer_streamer",
+      "label_zh": "左信使 · 银边披袍垂带",
+      "parent": "left_outer_ribbon",
+      "pivot_px": [
+        186.48825046040514,
+        949.3798342541437
+      ],
+      "file": "layers/61_left_outer_streamer.png",
+      "bounds_px": [
+        46,
+        898,
+        161,
+        335
+      ]
+    },
+    {
+      "order_top_to_bottom": 62,
+      "id": "left_cape_tail",
+      "label_zh": "左信使 · 右侧披袍拖尾",
+      "parent": "left_torso",
+      "pivot_px": [
+        376.5440292388809,
+        779.4799723756906
+      ],
+      "file": "layers/62_left_cape_tail.png",
+      "bounds_px": [
+        283,
+        736,
+        261,
+        698
+      ]
+    },
+    {
+      "order_top_to_bottom": 63,
+      "id": "left_coat_front_trim",
+      "label_zh": "左信使 · 长袍门襟下摆",
+      "parent": "left_torso",
+      "pivot_px": [
+        232.78584714548802,
+        824.7866022099447
+      ],
+      "file": "layers/63_left_coat_front_trim.png",
+      "bounds_px": [
+        55,
+        802,
+        217,
+        689
+      ]
+    },
+    {
+      "order_top_to_bottom": 64,
+      "id": "left_flying_sash",
+      "label_zh": "左信使 · 掠过裾侧的银色飘带",
+      "parent": "left_torso",
+      "pivot_px": [
+        224.90540515653777,
+        840.232044198895
+      ],
+      "file": "layers/64_left_flying_sash.png",
+      "bounds_px": [
+        5,
+        809,
+        258,
+        604
+      ]
+    },
+    {
+      "order_top_to_bottom": 65,
+      "id": "left_coat_front",
+      "label_zh": "左信使 · 墨绿长袍前片",
+      "parent": "left_torso",
+      "pivot_px": [
+        265.29267034990795,
+        820.667817679558
+      ],
+      "file": "layers/65_left_coat_front.png",
+      "bounds_px": [
+        74,
+        793,
+        361,
+        698
+      ]
+    },
+    {
+      "order_top_to_bottom": 66,
+      "id": "left_coat_back",
+      "label_zh": "左信使 · 背侧暗褶",
+      "parent": "left_torso",
+      "pivot_px": [
+        299.76960405156535,
+        823.756906077348
+      ],
+      "file": "layers/66_left_coat_back.png",
+      "bounds_px": [
+        238,
+        777,
+        316,
+        714
+      ]
+    },
+    {
+      "order_top_to_bottom": 67,
+      "id": "left_torso",
+      "label_zh": "左信使 · 礼袍上身",
+      "parent": null,
+      "pivot_px": [
+        264.3076151012891,
+        804.192679558011
+      ],
+      "file": "layers/67_left_torso.png",
+      "bounds_px": [
+        171,
+        439,
+        321,
+        450
+      ]
+    },
+    {
+      "order_top_to_bottom": 68,
+      "id": "left_seam_fill",
+      "label_zh": "左信使 · 布片衔接与遮挡补片",
+      "parent": "left_torso",
+      "pivot_px": [
+        263.32255985267034,
+        802.1332872928177
+      ],
+      "file": "layers/68_left_seam_fill.png",
+      "bounds_px": [
+        30,
+        184,
+        509,
+        1306
+      ]
+    },
+    {
+      "order_top_to_bottom": 69,
+      "id": "pillar_left",
+      "label_zh": "双子 · 左金柱",
+      "parent": null,
+      "pivot_px": [
+        496.0,
+        241.0
+      ],
+      "file": "layers/69_pillar_left.png",
+      "bounds_px": [
+        469,
+        140,
+        52,
+        203
+      ]
+    },
+    {
+      "order_top_to_bottom": 70,
+      "id": "pillar_right",
+      "label_zh": "双子 · 右金柱",
+      "parent": null,
+      "pivot_px": [
+        563.0,
+        241.0
+      ],
+      "file": "layers/70_pillar_right.png",
+      "bounds_px": [
+        537,
+        140,
+        53,
+        203
+      ]
+    },
+    {
+      "order_top_to_bottom": 71,
+      "id": "foil_top_left",
+      "label_zh": "边角金箔 · 左上",
+      "parent": null,
+      "pivot_px": [
+        29.0,
+        24.0
+      ],
+      "file": "layers/71_foil_top_left.png",
+      "bounds_px": [
+        0,
+        0,
+        140,
+        109
+      ]
+    },
+    {
+      "order_top_to_bottom": 72,
+      "id": "foil_bottom_right",
+      "label_zh": "边角金箔 · 右下",
+      "parent": null,
+      "pivot_px": [
+        1043.0,
+        1275.0
+      ],
+      "file": "layers/72_foil_bottom_right.png",
+      "bounds_px": [
+        990,
+        1244,
+        65,
+        118
+      ]
+    },
+    {
+      "order_top_to_bottom": 73,
+      "id": "chain_left_1",
+      "label_zh": "垂金 · 左一",
+      "parent": null,
+      "pivot_px": [
+        102.0,
+        7.0
+      ],
+      "file": "layers/73_chain_left_1.png",
+      "bounds_px": [
+        97,
+        9,
+        10,
+        214
+      ]
+    },
+    {
+      "order_top_to_bottom": 74,
+      "id": "chain_left_2",
+      "label_zh": "垂金 · 左二",
+      "parent": null,
+      "pivot_px": [
+        147.0,
+        0.0
+      ],
+      "file": "layers/74_chain_left_2.png",
+      "bounds_px": [
+        142,
+        0,
+        10,
+        171
+      ]
+    },
+    {
+      "order_top_to_bottom": 75,
+      "id": "chain_left_3",
+      "label_zh": "垂金 · 左三",
+      "parent": null,
+      "pivot_px": [
+        199.0,
+        0.0
+      ],
+      "file": "layers/75_chain_left_3.png",
+      "bounds_px": [
+        195,
+        0,
+        10,
+        108
+      ]
+    },
+    {
+      "order_top_to_bottom": 76,
+      "id": "chain_right_1",
+      "label_zh": "垂金 · 右一",
+      "parent": null,
+      "pivot_px": [
+        942.0,
+        0.0
+      ],
+      "file": "layers/76_chain_right_1.png",
+      "bounds_px": [
+        937,
+        0,
+        10,
+        114
+      ]
+    },
+    {
+      "order_top_to_bottom": 77,
+      "id": "chain_right_2",
+      "label_zh": "垂金 · 右二",
+      "parent": null,
+      "pivot_px": [
+        986.0,
+        0.0
+      ],
+      "file": "layers/77_chain_right_2.png",
+      "bounds_px": [
+        982,
+        0,
+        10,
+        178
+      ]
+    },
+    {
+      "order_top_to_bottom": 78,
+      "id": "chain_right_3",
+      "label_zh": "垂金 · 右三",
+      "parent": null,
+      "pivot_px": [
+        1018.0,
+        0.0
+      ],
+      "file": "layers/78_chain_right_3.png",
+      "bounds_px": [
+        1014,
+        0,
+        10,
+        245
+      ]
+    },
+    {
+      "order_top_to_bottom": 79,
+      "id": "star_left",
+      "label_zh": "星芒 · 左侧",
+      "parent": null,
+      "pivot_px": [
+        151.0,
+        294.0
+      ],
+      "file": "layers/79_star_left.png",
+      "bounds_px": [
+        130,
+        271,
+        42,
+        48
+      ]
+    },
+    {
+      "order_top_to_bottom": 80,
+      "id": "star_right",
+      "label_zh": "星芒 · 右侧",
+      "parent": null,
+      "pivot_px": [
+        981.0,
+        822.0
+      ],
+      "file": "layers/80_star_right.png",
+      "bounds_px": [
+        968,
+        805,
+        27,
+        43
+      ]
+    },
+    {
+      "order_top_to_bottom": 81,
+      "id": "navy_paper",
+      "label_zh": "星幕 · 深蓝纸底",
+      "parent": null,
+      "pivot_px": [
+        528.0,
+        746.0
+      ],
+      "file": "layers/81_navy_paper.png",
+      "bounds_px": [
+        0,
+        0,
+        1055,
+        1491
+      ]
+    }
+  ]
+}
