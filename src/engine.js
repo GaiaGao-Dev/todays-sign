@@ -744,7 +744,7 @@
     var noAlc = alcoholRule([a], R, mood, ctx.part);
     var venue = input.where === 'venue';
     var seed = [p.key, input.gender || '', ctx.key, ctx.part, at.system].join('|');
-    var ok = function (it) { return it.parts.indexOf(ctx.part) >= 0 && !blocked(it, R) && !(noAlc && hasAny(it, ['alcohol'])); };
+    var ok = function (it) { return it.parts.indexOf(ctx.part) >= 0 && !blocked(it, R) && !(noAlc && hasAny(it, ['alcohol'])) && (venue || shown(input.have, it)); };
     var pool = (venue ? MENU : GEN).filter(ok);
     var doPool = null, stayBoost = 0;
     if (!venue) {
@@ -752,7 +752,7 @@
       var wantQuiet = at.styles.indexOf('quiet') >= 0 || tiredOrLow;
       if (tiredOrLow) stayBoost = 3;
       doPool = DO.filter(function (it) {
-        if (it.parts.indexOf(ctx.part) < 0) return false;
+        if (it.parts.indexOf(ctx.part) < 0 || !shown(input.have, it)) return false;
         if (it.bar && noAlc) return false;
         if (it.kind === 'stay' && !wantQuiet) return false;
         return true;
@@ -818,8 +818,8 @@
     var noAlc = alcoholRule(members.map(function (mb) { return mb.age; }), R, null, ctx.part);
     var venue = input.where === 'venue';
     var seed = members.map(function (mb) { return mb.person.key; }).sort().join(',') + '|' + ctx.key + '|' + ctx.part + '|' + at.system;
-    var ok = function (it) { return it.parts.indexOf(ctx.part) >= 0 && !blocked(it, R) && !(noAlc && hasAny(it, ['alcohol'])); };
-    var doPool = venue ? null : DO.filter(function (it) { return it.parts.indexOf(ctx.part) >= 0 && it.kind === 'do' && !(it.bar && noAlc); });
+    var ok = function (it) { return it.parts.indexOf(ctx.part) >= 0 && !blocked(it, R) && !(noAlc && hasAny(it, ['alcohol'])) && (venue || shown(input.have, it)); };
+    var doPool = venue ? null : DO.filter(function (it) { return it.parts.indexOf(ctx.part) >= 0 && it.kind === 'do' && !(it.bar && noAlc) && shown(input.have, it); });
     var picks = pickThree((venue ? MENU : GEN).filter(ok), ctx.part, at, TABLE_MOODS[tmood].styles, seed, { doPool: doPool, share: 2, cocktailW: 5 });
     return {
       kind: 'table', system: at.system, ctx: ctx, members: members, counts: counts, missing: missing, links: links, clash: clash,
@@ -1307,6 +1307,11 @@
 
 
   // ---- [stream:plate] ----
+  /* Only what can be shown is offered. The page says which dishes, drinks and outings have a picture (input.have: a map of ids, on a card for one
+     and on a card for a table); the lists may then hold entries whose picture is still to come, and those wait their turn. Where no map is given
+     (under Node, in the tests) everything is offered, as before. The demo venue's menu is never held back: it is shown in words. Staying in is
+     not held back either: it is taken straight from the list when a person has nothing left (energyOutings). */
+  function shown(have, it) { return !have || !!have[it.id]; }
 
 
   // ---- [stream:energy] ----
@@ -1747,6 +1752,7 @@
 
 
   // ---- [exports:plate] ----
+  api.shown = shown;
 
 
   // ---- [exports:energy] ----

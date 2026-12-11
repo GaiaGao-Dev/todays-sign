@@ -67,7 +67,15 @@
   function two(n) { return (n < 10 ? '0' : '') + n; }
 
   /* ---------- today ---------- */
-  var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, seed: Math.floor(Math.random() * 1e9), deals: 0, kinds: [0, 1, 2, 3], note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0,
+  /* Her own pictures of the dishes, drinks and outings (pics.js). Only what has a picture, hers or one drawn in code, is offered (HAVE goes to the
+     engine with every card). A card's three are fetched in the pause before it is turned; V.own names the pictures a face may be cut with, so that
+     one which comes late never changes a card in the middle of a movement: it is let in at a quiet moment (lateOwn). */
+  var PX = window.TSPics || null, PIC_WAIT = 1200, HAVE = (function () { var o = {}; (window.TSFood ? window.TSFood.ids() : []).forEach(function (id) { o[id] = 1; }); (PX ? PX.ids() : []).forEach(function (id) { o[id] = 1; }); return o; })();
+  function pickIds(card) { return card ? SLOTS.map(function (k) { return card.picks[k] ? card.picks[k].id : ''; }).filter(Boolean) : []; }
+  function cardInput(op) { return { y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: op.mood, energy: op.energy === undefined ? null : op.energy, natal: E.planets(birthJd()), system: 'mix', where: 'anywhere', part: op.part, restrictions: S.R, have: HAVE }; }
+  function ownNow(card) { if (PX) pickIds(card).forEach(function (id) { if (PX.ready(id)) V.own[id] = 1; }); }
+  function lateOwn() { if (!PX || !D.card) return; var ids = pickIds(D.card); for (var i = 0; i < ids.length; i++) if (PX.ready(ids[i]) && !V.own[ids[i]]) { V.own[ids[i]] = 1; return; } } // one at a time: each means a face cut again
+  var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, own: {}, picsWait: false, seed: Math.floor(Math.random() * 1e9), deals: 0, kinds: [0, 1, 2, 3], note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0,
     bead: { a: null, to: null, on: 0, sign: -1, t0: null, seen: 0, ring: null, say: null, demo: null, shown: false, pokes: 0, cross: [], fastUntil: 0, done: false, next: null, told: {}, day: '', sig: '', trail: [], trailA: null, react: null, pending: null, moodSay: null, taps: [0, 0, 0, 0] } };
   var D = {}, geo = Sc.geo(), L = null, fontsReady = false, clock = 0;
   function birthJd() { var tm = /^(\d{2}):(\d{2})$/.exec(S.btime || ''), hour = tm ? +tm[1] + (+tm[2]) / 60 : null, tz = S.btz === 'here' || S.btz === '' || isNaN(+S.btz) ? -new Date(D.b[0], D.b[1] - 1, D.b[2], 12).getTimezoneOffset() / 60 : +S.btz; return E.jdn(D.b[0], D.b[1], D.b[2]) - 0.5 + ((hour === null ? 12 : hour) - tz) / 24; } // the moment of birth: the clock time given, in the time zone given; without a time, noon
@@ -78,7 +86,7 @@
     D.b = b ? [+b[1], +b[2], +b[3]] : null;
     D.person = D.b ? E.person(D.b[0], D.b[1], D.b[2]) : null;
     D.open = !!(D.person && S.opened && S.opened.key === c.key && S.opened.half === D.half && E.MOODS[S.opened.mood]);
-    D.card = D.open ? E.drawCard({ y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: S.opened.mood, energy: S.opened.energy === undefined ? null : S.opened.energy, natal: E.planets(birthJd()), system: 'mix', where: 'anywhere', part: S.opened.part, restrictions: S.R }, n) : null;
+    D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && PX) PX.load(pickIds(D.card)); // her pictures of the three are sent for as soon as the three are known
     D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
     D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: E.planets(birthJd()), guard: tryGuard(c) }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
     D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, E.planets(birthJd())), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
@@ -247,7 +255,7 @@
     return {
       t: t, lang: S.lang, geo: geo, sky: st, reduced: reduced, capUnits: Z() && N() ? 178 : 134,
       ground: ground, look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, planets: D.planets, transit: D.person ? D.transit : null, aspect: D.sky, selSky: !!V.selSky, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
-      bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, reveals: V.kinds,
+      bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, own: V.own, reveals: V.kinds,
       moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
       dm: D.person ? D.person.dm : -1, bead: beadShown() && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null, sky: V.bead.sky || null } : null,
       moodBead: V.mood && D.bead ? { say: V.bead.moodSay } : null,
@@ -297,7 +305,8 @@
     resized = false;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var st = state(t);
-    if (V.boot >= 3 && V.bake.length && D.open && !(drag && drag.moved) && t - bakedAt > 0.25 && !turning(t)) { Sc.prepare(st, V.bake.shift()); bakedAt = t; } // one face at a time, never while a finger is moving the row or a card is turning
+    if (V.boot >= 3 && V.bake.length && D.open && !V.picsWait && !(drag && drag.moved) && t - bakedAt > 0.25 && !turning(t)) { Sc.prepare(st, V.bake.shift()); bakedAt = t; } // one face at a time, never while a finger is moving the row or a card is turning, and not before her pictures are in
+    else if (ticks % 20 === 7 && V.boot >= 3 && !V.bake.length && !V.picsWait && !drag && !V.mood && !V.flash && V.pos === V.to && !turning(t)) lateOwn();
     L = Sc.render(ctx, cw, ch, st);
     if (V.peekTo === 1 && nowTop !== Math.round(L.capTop)) { nowTop = Math.round(L.capTop); $('nowBtn').style.setProperty('--now-top', (nowTop - 2) + 'px'); }
     if (V.boot < 3 && P.isReady() && (fontsReady || t > 3) && ++V.boot === 3) { dealKinds(); V.t0 = reduced ? null : t + 0.1; V.kickAt = reduced ? null : t + 0.1 + 0.85 + Sc.REVEAL; } // the painting and the letters are in and the faces are cut: deal the cards
@@ -326,9 +335,15 @@
     var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; /* the star answers from this moment */
     requestAnimationFrame(function () { setTimeout(function () { openToday(mood, energy); }, 0); }); // one frame, so the lit button is seen first
   }
-  function openToday(mood, energy) {
+  function openToday(mood, energy) { // gives back a promise kept once the cards are cut (the page itself does not wait on it; the tools that take frames do)
     compute(); // the day may have turned while the question was up
-    S.opened = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }; if (energy !== undefined && energy !== null) S.opened.energy = Math.round(clamp(energy, 0, 1) * 100) / 100; save(); compute(); V.bead.pending = mood;
+    var op = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }, done, kept = new Promise(function (r) { done = r; }); if (energy !== undefined && energy !== null) op.energy = Math.round(clamp(energy, 0, 1) * 100) / 100;
+    var ids = PX && D.b ? PX.waiting(pickIds(E.drawCard(cardInput(op), now()))) : []; // her pictures of the three that this mood will bring: fetched now, while the lit button is still up, and only then is the answer taken
+    if (ids.length) PX.load(ids, function () { opened(op, mood); done(); }, PIC_WAIT); else { opened(op, mood); done(); }
+    return kept;
+  }
+  function opened(op, mood) {
+    S.opened = op; save(); compute(); ownNow(D.card); V.bead.pending = mood;
     V.why = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
     goTo(Math.max(1, here())); V.bake = []; var keep = V.kinds[0]; dealKinds(); if (V.kinds.indexOf(keep) < 0) V.kinds[0] = keep; else { V.kinds[V.kinds.indexOf(keep)] = V.kinds[0]; V.kinds[0] = keep; } // the three to come are dealt new ways; the chart keeps the one it came by
     if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
@@ -673,6 +688,7 @@
   /* ---------- start ---------- */
   size(); window.addEventListener('resize', size);
   compute();
+  if (D.card && PX && PX.waiting(pickIds(D.card)).length) { V.picsWait = true; PX.load(pickIds(D.card), function () { V.picsWait = false; ownNow(D.card); }, 2500); } else ownNow(D.card);
   if (!reduced && D.open) { V.ign[1] = V.ign[2] = V.ign[3] = 1e9; V.bake = [1, 2, 3]; }
   P.load(function () { resized = true; });
   sync();
@@ -680,5 +696,5 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(warm);
   requestAnimationFrame(frame);
   function drawAt(t, over) { var st = state(t); for (var k in over || {}) st[k] = over[k]; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); L = Sc.render(ctx, cw, ch, st); return true; }
-  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state, setEnergy: setEnergy, energyTick: energyTick, toEnergy: toEnergy, confirmMood: confirmMood };
+  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state, setEnergy: setEnergy, energyTick: energyTick, toEnergy: toEnergy, confirmMood: confirmMood, pics: PX, have: HAVE };
 })();

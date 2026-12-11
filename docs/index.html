@@ -905,7 +905,7 @@ select option { color: #111; }
     var noAlc = alcoholRule([a], R, mood, ctx.part);
     var venue = input.where === 'venue';
     var seed = [p.key, input.gender || '', ctx.key, ctx.part, at.system].join('|');
-    var ok = function (it) { return it.parts.indexOf(ctx.part) >= 0 && !blocked(it, R) && !(noAlc && hasAny(it, ['alcohol'])); };
+    var ok = function (it) { return it.parts.indexOf(ctx.part) >= 0 && !blocked(it, R) && !(noAlc && hasAny(it, ['alcohol'])) && (venue || shown(input.have, it)); };
     var pool = (venue ? MENU : GEN).filter(ok);
     var doPool = null, stayBoost = 0;
     if (!venue) {
@@ -913,7 +913,7 @@ select option { color: #111; }
       var wantQuiet = at.styles.indexOf('quiet') >= 0 || tiredOrLow;
       if (tiredOrLow) stayBoost = 3;
       doPool = DO.filter(function (it) {
-        if (it.parts.indexOf(ctx.part) < 0) return false;
+        if (it.parts.indexOf(ctx.part) < 0 || !shown(input.have, it)) return false;
         if (it.bar && noAlc) return false;
         if (it.kind === 'stay' && !wantQuiet) return false;
         return true;
@@ -979,8 +979,8 @@ select option { color: #111; }
     var noAlc = alcoholRule(members.map(function (mb) { return mb.age; }), R, null, ctx.part);
     var venue = input.where === 'venue';
     var seed = members.map(function (mb) { return mb.person.key; }).sort().join(',') + '|' + ctx.key + '|' + ctx.part + '|' + at.system;
-    var ok = function (it) { return it.parts.indexOf(ctx.part) >= 0 && !blocked(it, R) && !(noAlc && hasAny(it, ['alcohol'])); };
-    var doPool = venue ? null : DO.filter(function (it) { return it.parts.indexOf(ctx.part) >= 0 && it.kind === 'do' && !(it.bar && noAlc); });
+    var ok = function (it) { return it.parts.indexOf(ctx.part) >= 0 && !blocked(it, R) && !(noAlc && hasAny(it, ['alcohol'])) && (venue || shown(input.have, it)); };
+    var doPool = venue ? null : DO.filter(function (it) { return it.parts.indexOf(ctx.part) >= 0 && it.kind === 'do' && !(it.bar && noAlc) && shown(input.have, it); });
     var picks = pickThree((venue ? MENU : GEN).filter(ok), ctx.part, at, TABLE_MOODS[tmood].styles, seed, { doPool: doPool, share: 2, cocktailW: 5 });
     return {
       kind: 'table', system: at.system, ctx: ctx, members: members, counts: counts, missing: missing, links: links, clash: clash,
@@ -1468,6 +1468,11 @@ select option { color: #111; }
 
 
   // ---- [stream:plate] ----
+  /* Only what can be shown is offered. The page says which dishes, drinks and outings have a picture (input.have: a map of ids, on a card for one
+     and on a card for a table); the lists may then hold entries whose picture is still to come, and those wait their turn. Where no map is given
+     (under Node, in the tests) everything is offered, as before. The demo venue's menu is never held back: it is shown in words. Staying in is
+     not held back either: it is taken straight from the list when a person has nothing left (energyOutings). */
+  function shown(have, it) { return !have || !!have[it.id]; }
 
 
   // ---- [stream:energy] ----
@@ -1908,6 +1913,7 @@ select option { color: #111; }
 
 
   // ---- [exports:plate] ----
+  api.shown = shown;
 
 
   // ---- [exports:energy] ----
@@ -2828,6 +2834,49 @@ select option { color: #111; }
 
 </script>
 <script>
+/* Which dishes, drinks and outings have a picture of her own (docs/pic/<id>.webp). Written by lab8/catalogue/pack_pics.py: do not edit by hand. */
+(function (root) { root.TSPicData = { px: 640, ids: "a-amusement a-aquarium a-arcade a-bake a-bathhouse a-blowout a-bookstore a-botanical a-bowling a-bridge-walk a-climb a-cocktail-bar a-comedy a-dance a-dinner-party a-facial a-farmers-market a-ferry a-flea a-flower-market a-gallery a-hike a-jazz a-karaoke a-late-movie a-live-show a-manicure a-massage a-matinee a-museum a-night-garden a-night-market a-picnic a-plant-shop a-pottery a-rooftop a-run a-spa a-speakeasy a-sunbath a-swim a-thrift a-water-walk a-wine-bar g-al-pastor g-aperol g-avocado-toast g-bagel g-banh-mi g-bitter-greens g-black-coffee g-black-sesame-milk g-breakfast-tacos g-broccoli-rabe g-cacio-e-pepe g-ceviche g-chai g-chamomile g-champagne g-cherry-spritz g-chilaquiles g-chili-mango g-chocolate-tart g-chopped-salad g-cold-brew-black g-congee g-croissant g-dal g-dark-chocolate g-dark-mole g-dimsum g-dirty-martini g-egg-tart g-espresso-martini g-espresso-tonic g-falafel g-flat-white g-fries g-gin-tonic g-ginger-beer g-ginger-candy g-grapefruit g-green-apple g-green-chartreuse g-green-curry g-grilled-cheese g-hand-rolls g-hibiscus g-hot-pot g-hot-sake g-hot-toddy g-instant-noodles g-jasmine g-kbbq g-kimchi-rice g-kimchi-stew g-late-dumplings g-lemonade g-lentil-soup g-mapo g-margherita g-matcha g-mezcal g-mezze g-michelada g-miso-soup-late g-miso-soup-rice g-mule g-mushroom-risotto g-negroni g-old-fashioned g-olives g-omakase g-onion-soup g-oysters g-pancakes g-pepper-noodles g-pho g-pickles g-pistachio-gelato g-poke g-pretzel g-radicchio g-ramen g-salted-caramel g-salted-lassi g-salted-lime g-seaweed-broth g-shakshuka g-shortbread g-slice g-soft-serve g-soup-dumplings g-sour-soup g-spicy-marg g-spicy-tuna g-squid-ink g-steak-frites g-stout g-toast-jam g-tonic-bitters g-turmeric-latte g-volcano-red g-wasabi-peas g-white-wine g-whole-fish g-yogurt-figs s-earth s-fire s-metal s-water s-wood".split(" ") }; })(typeof window !== "undefined" ? window : this);
+
+</script>
+<script>
+/* Her own pictures of the dishes, the drinks and the outings: one fine icon each, painted outside the code and filed by the entry's id
+   (docs/pic/<id>.webp; which ids there are is in picdata.js, written by lab8/catalogue/pack_pics.py).
+   They are not part of the page: a card's three are sent for when its picks are known, in the pause before it is turned (page.js), and the
+   card is cut once they have come. One that has not come within a moment is not waited for: the card then shows the drawing made in code
+   (food.js, places.js) where there is one, and takes her picture the next time it is cut. */
+(function (root) {
+  'use strict';
+  var D = root.TSPicData || { px: 0, ids: [] }, HAS = {}, IMG = {}, ST = {}, AT = {}, WAIT = {}, CUT = {}, cuts = 0, BASE = 'pic/', AGAIN = 8000; // ST: 1 on its way, 2 here, 3 did not come (asked for again after AGAIN ms)
+  D.ids.forEach(function (id) { if (id) HAS[id] = 1; });
+  function has(id) { return !!HAS[id]; }
+  function ready(id) { return ST[id] === 2; }
+  function stale(id) { return ST[id] === 3 && Date.now() - AT[id] > AGAIN; }
+  function send(id) {
+    ST[id] = 1; var im = new Image();
+    var end = function (ok) { if (ST[id] !== 1) return; ST[id] = ok ? 2 : 3; AT[id] = Date.now(); if (ok) IMG[id] = im; var w = WAIT[id] || []; delete WAIT[id]; w.forEach(function (f) { f(); }); };
+    im.onload = function () { if (im.decode) im.decode().then(function () { end(true); }, function () { end(true); }); else end(true); }; // unpacked now, not in the middle of the turn
+    im.onerror = function () { end(false); };
+    im.src = BASE + id + '.webp';
+  }
+  function waiting(ids) { return (ids || []).filter(function (id) { return HAS[id] && ST[id] !== 2 && (ST[id] !== 3 || stale(id)); }); } // those worth waiting for
+  // The pictures wanted now. done() is called once, never before load() returns: when each has come or failed, or after ms at the latest.
+  function load(ids, done, ms) {
+    var want = waiting(ids), left = want.length, fired = false, fire = function () { if (!fired) { fired = true; if (done) done(); } };
+    if (!left) { setTimeout(fire, 0); return 0; }
+    want.forEach(function (id) { (WAIT[id] = WAIT[id] || []).push(function () { if (--left === 0) fire(); }); if (ST[id] !== 1) send(id); });
+    if (ms) setTimeout(fire, ms);
+    return want.length;
+  }
+  function get(id, px) { // a square canvas px wide, her picture on a clear ground; null while it has not come
+    if (ST[id] !== 2) return null; var key = id + '|' + px; if (CUT[key]) return CUT[key];
+    var c = document.createElement('canvas'); c.width = c.height = px; var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(IMG[id], 0, 0, px, px);
+    if (++cuts > 12) { CUT = {}; cuts = 1; } CUT[key] = c; return c;
+  }
+  root.TSPics = { has: has, ready: ready, waiting: waiting, load: load, get: get, ids: function () { return D.ids.filter(Boolean); }, base: function (b) { if (b !== undefined) BASE = b; return BASE; } };
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
 /* Today's Sign: the cards.
    A card is the painting with a few things laid on it, drawn in gold wire as fine as the painting's own. The chart
    card keeps the painted wheel and sets a person's own ten planets inside it, with the four elements of the zodiac
@@ -3107,6 +3156,7 @@ select option { color: #111; }
     g.globalCompositeOperation = 'source-over';
     return c;
   }
+  function setIn(pic, px) { var pad = 4, c = canvasOf(px + pad * 2, px + pad * 2); c.getContext('2d').drawImage(pic, pad, pad); return c; } // her own picture is set as it is: it has its gold wire and its grain already
   function wired(pic, px) { // the picture with one gold wire run round its outline, as an enameller would set it
     var pad = 4, c = canvasOf(px + pad * 2, px + pad * 2), g = c.getContext('2d'), i;
     for (i = 0; i < 16; i++) g.drawImage(pic, pad + 2.1 * Math.cos(i * TAU / 16), pad + 2.1 * Math.sin(i * TAU / 16));
@@ -3136,13 +3186,14 @@ select option { color: #111; }
   function planetAt(planets, x, y) { var s = spotsOf(planets), best = -1, bd = MED * 1.25; for (var i = 0; i < s.length; i++) { var d = Math.hypot(x - s[i].x, y - s[i].y); if (d < bd) { bd = d; best = i; } } return best; }
   // o: { ground, accent, today (which of the five), id (what to draw), kind ('go' | 'eat' | 'drink'), zh, en }
   function picture(o) {
-    var key = ['pic', o.ground, o.mood, o.accent, o.id, o.zh, o.en, o.gilt, o.plain, o.fonts, o.sky ? o.sky.a + o.sky.b + o.sky.type : ''].join('|'); if (FACE[key]) return FACE[key];
+    var own = o.own !== false && !!(root.TSPics && root.TSPics.ready(o.id)); // her own picture of the thing has come: the card is cut with it (and cut again if it comes after)
+    var key = ['pic', o.ground, o.mood, o.accent, o.id, o.zh, o.en, o.gilt, o.plain, o.fonts, o.sky ? o.sky.a + o.sky.b + o.sky.type : '', own ? 'own' : ''].join('|'); if (FACE[key]) return FACE[key];
     var src = P.plate(o.ground, o.mood), c = canvasOf(W, H), g = c.getContext('2d'), R = RIN + 2; g.drawImage(src, 0, 0);
     g.save(); g.translate(CX, CY); halo(g, R, o.accent);
-    var px = Math.round(R * (o.kind === 'drink' ? 1.96 : 1.86)), pic = root.TSFood && root.TSFood.has(o.id) ? root.TSFood.draw(o.id, px, o.gilt !== false) : null;
+    var px = Math.round(R * (o.kind === 'drink' ? 1.96 : 1.86)), hers = own ? root.TSPics.get(o.id, px) : null, pic = hers || (root.TSFood && root.TSFood.has(o.id) ? root.TSFood.draw(o.id, px, o.gilt !== false) : null);
     if (pic) {
       var gl = g.createRadialGradient(0, -R * 0.06, R * 0.05, 0, 0, R * 0.8); gl.addColorStop(0, rgba(PALE, 0.5)); gl.addColorStop(0.55, rgba(PALE, 0.24)); gl.addColorStop(1, rgba(PALE, 0)); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, R * 0.8, 0, TAU); g.fill(); // the halo is lightest behind the thing itself, so a dark glass still stands clear of it
-      var wp = wired(o.plain ? pic : inlaid(pic, px, o.kind === 'drink' ? 0.2 : 0.46), px), m = Math.round(4 * U); if (pic.over) wp.getContext('2d').drawImage(pic.over, 4, 4); // steam is laid on after the wire: none is run round it
+      var wp = hers ? setIn(hers, px) : wired(o.plain ? pic : inlaid(pic, px, o.kind === 'drink' ? 0.2 : 0.46), px), m = Math.round(4 * U); if (!hers && pic.over) wp.getContext('2d').drawImage(pic.over, 4, 4); // steam is laid on after the wire: none is run round it
       var sub = canvasOf(wp.width + 2 * m, wp.height + 2 * m), sg = sub.getContext('2d');
       sg.shadowColor = 'rgba(0,0,0,0.6)'; sg.shadowBlur = 2.4 * U; sg.shadowOffsetX = 0.5 * U; sg.shadowOffsetY = 1.1 * U; sg.drawImage(wp, m, m);
       c.subject = { img: sub, x: CX - sub.width / 2, y: CY - sub.height / 2, w: sub.width, h: sub.height }; // the thing itself stands a little off the card: the scene sets it there
@@ -5285,7 +5336,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     if (i === 0) return K.chart({ ground: st.ground, mood: st.look, planets: st.planets, date: st.date, fonts: !!st.fonts });
     var pk = st.picks && st.picks[i - 1], lb = st.labels && st.labels[i - 1] || ['', ''];
     if (!pk) return K.back({ ground: st.ground });
-    return K.picture({ ground: st.ground, mood: st.look, accent: st.accent, today: st.todayEl, sky: st.aspect, id: pk.item.id, kind: KIND[i - 1], zh: lb[0], en: lb[1], fonts: !!st.fonts });
+    return K.picture({ ground: st.ground, mood: st.look, accent: st.accent, today: st.todayEl, sky: st.aspect, id: pk.item.id, kind: KIND[i - 1], zh: lb[0], en: lb[1], fonts: !!st.fonts, own: st.own ? !!st.own[pk.item.id] : undefined }); // own: whether this face may be cut with her picture of the thing (the page says; where it says nothing, whenever the picture has come)
   }
   // A card is turned up by light: see flare() and card(). These are the moments, in seconds from when it begins to turn:
   // edge-on, the burst, lying open.
@@ -7112,7 +7163,15 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   function two(n) { return (n < 10 ? '0' : '') + n; }
 
   /* ---------- today ---------- */
-  var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, seed: Math.floor(Math.random() * 1e9), deals: 0, kinds: [0, 1, 2, 3], note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0,
+  /* Her own pictures of the dishes, drinks and outings (pics.js). Only what has a picture, hers or one drawn in code, is offered (HAVE goes to the
+     engine with every card). A card's three are fetched in the pause before it is turned; V.own names the pictures a face may be cut with, so that
+     one which comes late never changes a card in the middle of a movement: it is let in at a quiet moment (lateOwn). */
+  var PX = window.TSPics || null, PIC_WAIT = 1200, HAVE = (function () { var o = {}; (window.TSFood ? window.TSFood.ids() : []).forEach(function (id) { o[id] = 1; }); (PX ? PX.ids() : []).forEach(function (id) { o[id] = 1; }); return o; })();
+  function pickIds(card) { return card ? SLOTS.map(function (k) { return card.picks[k] ? card.picks[k].id : ''; }).filter(Boolean) : []; }
+  function cardInput(op) { return { y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: op.mood, energy: op.energy === undefined ? null : op.energy, natal: E.planets(birthJd()), system: 'mix', where: 'anywhere', part: op.part, restrictions: S.R, have: HAVE }; }
+  function ownNow(card) { if (PX) pickIds(card).forEach(function (id) { if (PX.ready(id)) V.own[id] = 1; }); }
+  function lateOwn() { if (!PX || !D.card) return; var ids = pickIds(D.card); for (var i = 0; i < ids.length; i++) if (PX.ready(ids[i]) && !V.own[ids[i]]) { V.own[ids[i]] = 1; return; } } // one at a time: each means a face cut again
+  var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, own: {}, picsWait: false, seed: Math.floor(Math.random() * 1e9), deals: 0, kinds: [0, 1, 2, 3], note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0,
     bead: { a: null, to: null, on: 0, sign: -1, t0: null, seen: 0, ring: null, say: null, demo: null, shown: false, pokes: 0, cross: [], fastUntil: 0, done: false, next: null, told: {}, day: '', sig: '', trail: [], trailA: null, react: null, pending: null, moodSay: null, taps: [0, 0, 0, 0] } };
   var D = {}, geo = Sc.geo(), L = null, fontsReady = false, clock = 0;
   function birthJd() { var tm = /^(\d{2}):(\d{2})$/.exec(S.btime || ''), hour = tm ? +tm[1] + (+tm[2]) / 60 : null, tz = S.btz === 'here' || S.btz === '' || isNaN(+S.btz) ? -new Date(D.b[0], D.b[1] - 1, D.b[2], 12).getTimezoneOffset() / 60 : +S.btz; return E.jdn(D.b[0], D.b[1], D.b[2]) - 0.5 + ((hour === null ? 12 : hour) - tz) / 24; } // the moment of birth: the clock time given, in the time zone given; without a time, noon
@@ -7123,7 +7182,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     D.b = b ? [+b[1], +b[2], +b[3]] : null;
     D.person = D.b ? E.person(D.b[0], D.b[1], D.b[2]) : null;
     D.open = !!(D.person && S.opened && S.opened.key === c.key && S.opened.half === D.half && E.MOODS[S.opened.mood]);
-    D.card = D.open ? E.drawCard({ y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: S.opened.mood, energy: S.opened.energy === undefined ? null : S.opened.energy, natal: E.planets(birthJd()), system: 'mix', where: 'anywhere', part: S.opened.part, restrictions: S.R }, n) : null;
+    D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && PX) PX.load(pickIds(D.card)); // her pictures of the three are sent for as soon as the three are known
     D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
     D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: E.planets(birthJd()), guard: tryGuard(c) }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
     D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, E.planets(birthJd())), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
@@ -7292,7 +7351,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     return {
       t: t, lang: S.lang, geo: geo, sky: st, reduced: reduced, capUnits: Z() && N() ? 178 : 134,
       ground: ground, look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, planets: D.planets, transit: D.person ? D.transit : null, aspect: D.sky, selSky: !!V.selSky, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
-      bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, reveals: V.kinds,
+      bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, own: V.own, reveals: V.kinds,
       moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
       dm: D.person ? D.person.dm : -1, bead: beadShown() && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null, sky: V.bead.sky || null } : null,
       moodBead: V.mood && D.bead ? { say: V.bead.moodSay } : null,
@@ -7342,7 +7401,8 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     resized = false;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var st = state(t);
-    if (V.boot >= 3 && V.bake.length && D.open && !(drag && drag.moved) && t - bakedAt > 0.25 && !turning(t)) { Sc.prepare(st, V.bake.shift()); bakedAt = t; } // one face at a time, never while a finger is moving the row or a card is turning
+    if (V.boot >= 3 && V.bake.length && D.open && !V.picsWait && !(drag && drag.moved) && t - bakedAt > 0.25 && !turning(t)) { Sc.prepare(st, V.bake.shift()); bakedAt = t; } // one face at a time, never while a finger is moving the row or a card is turning, and not before her pictures are in
+    else if (ticks % 20 === 7 && V.boot >= 3 && !V.bake.length && !V.picsWait && !drag && !V.mood && !V.flash && V.pos === V.to && !turning(t)) lateOwn();
     L = Sc.render(ctx, cw, ch, st);
     if (V.peekTo === 1 && nowTop !== Math.round(L.capTop)) { nowTop = Math.round(L.capTop); $('nowBtn').style.setProperty('--now-top', (nowTop - 2) + 'px'); }
     if (V.boot < 3 && P.isReady() && (fontsReady || t > 3) && ++V.boot === 3) { dealKinds(); V.t0 = reduced ? null : t + 0.1; V.kickAt = reduced ? null : t + 0.1 + 0.85 + Sc.REVEAL; } // the painting and the letters are in and the faces are cut: deal the cards
@@ -7371,9 +7431,15 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; /* the star answers from this moment */
     requestAnimationFrame(function () { setTimeout(function () { openToday(mood, energy); }, 0); }); // one frame, so the lit button is seen first
   }
-  function openToday(mood, energy) {
+  function openToday(mood, energy) { // gives back a promise kept once the cards are cut (the page itself does not wait on it; the tools that take frames do)
     compute(); // the day may have turned while the question was up
-    S.opened = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }; if (energy !== undefined && energy !== null) S.opened.energy = Math.round(clamp(energy, 0, 1) * 100) / 100; save(); compute(); V.bead.pending = mood;
+    var op = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }, done, kept = new Promise(function (r) { done = r; }); if (energy !== undefined && energy !== null) op.energy = Math.round(clamp(energy, 0, 1) * 100) / 100;
+    var ids = PX && D.b ? PX.waiting(pickIds(E.drawCard(cardInput(op), now()))) : []; // her pictures of the three that this mood will bring: fetched now, while the lit button is still up, and only then is the answer taken
+    if (ids.length) PX.load(ids, function () { opened(op, mood); done(); }, PIC_WAIT); else { opened(op, mood); done(); }
+    return kept;
+  }
+  function opened(op, mood) {
+    S.opened = op; save(); compute(); ownNow(D.card); V.bead.pending = mood;
     V.why = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
     goTo(Math.max(1, here())); V.bake = []; var keep = V.kinds[0]; dealKinds(); if (V.kinds.indexOf(keep) < 0) V.kinds[0] = keep; else { V.kinds[V.kinds.indexOf(keep)] = V.kinds[0]; V.kinds[0] = keep; } // the three to come are dealt new ways; the chart keeps the one it came by
     if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
@@ -7718,6 +7784,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   /* ---------- start ---------- */
   size(); window.addEventListener('resize', size);
   compute();
+  if (D.card && PX && PX.waiting(pickIds(D.card)).length) { V.picsWait = true; PX.load(pickIds(D.card), function () { V.picsWait = false; ownNow(D.card); }, 2500); } else ownNow(D.card);
   if (!reduced && D.open) { V.ign[1] = V.ign[2] = V.ign[3] = 1e9; V.bake = [1, 2, 3]; }
   P.load(function () { resized = true; });
   sync();
@@ -7725,7 +7792,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(warm);
   requestAnimationFrame(frame);
   function drawAt(t, over) { var st = state(t); for (var k in over || {}) st[k] = over[k]; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); L = Sc.render(ctx, cw, ch, st); return true; }
-  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state, setEnergy: setEnergy, energyTick: energyTick, toEnergy: toEnergy, confirmMood: confirmMood };
+  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state, setEnergy: setEnergy, energyTick: energyTick, toEnergy: toEnergy, confirmMood: confirmMood, pics: PX, have: HAVE };
 })();
 
 </script>

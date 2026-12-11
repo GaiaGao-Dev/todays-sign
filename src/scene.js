@@ -198,7 +198,7 @@
     if (i === 0) return K.chart({ ground: st.ground, mood: st.look, planets: st.planets, date: st.date, fonts: !!st.fonts });
     var pk = st.picks && st.picks[i - 1], lb = st.labels && st.labels[i - 1] || ['', ''];
     if (!pk) return K.back({ ground: st.ground });
-    return K.picture({ ground: st.ground, mood: st.look, accent: st.accent, today: st.todayEl, sky: st.aspect, id: pk.item.id, kind: KIND[i - 1], zh: lb[0], en: lb[1], fonts: !!st.fonts });
+    return K.picture({ ground: st.ground, mood: st.look, accent: st.accent, today: st.todayEl, sky: st.aspect, id: pk.item.id, kind: KIND[i - 1], zh: lb[0], en: lb[1], fonts: !!st.fonts, own: st.own ? !!st.own[pk.item.id] : undefined }); // own: whether this face may be cut with her picture of the thing (the page says; where it says nothing, whenever the picture has come)
   }
   // A card is turned up by light: see flare() and card(). These are the moments, in seconds from when it begins to turn:
   // edge-on, the burst, lying open.

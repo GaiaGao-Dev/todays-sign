@@ -4,7 +4,7 @@ import pathlib, shutil, sys
 root = pathlib.Path(__file__).parent
 src = root / 'src'
 read = lambda n: (src / n).read_text(encoding='utf-8')
-SCRIPTS = ['engine.js', 'artdata.js', 'hanzi.js', 'paint.js', 'food.js', 'places.js', 'card.js', 'looks.js', 'dusk.js', 'bazi.js', 'glass.js', 'guardian.js', 'clips.js', 'puppetdata.js', 'puppet.js', 'scene.js', 'page.js']
+SCRIPTS = ['engine.js', 'artdata.js', 'hanzi.js', 'paint.js', 'food.js', 'places.js', 'picdata.js', 'pics.js', 'card.js', 'looks.js', 'dusk.js', 'bazi.js', 'glass.js', 'guardian.js', 'clips.js', 'puppetdata.js', 'puppet.js', 'scene.js', 'page.js']
 FONTS = ('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600'
          '&family=Instrument+Sans:wght@400..700&family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap')
 SITE = 'https://gaiagao-dev.github.io/todays-sign/'
@@ -55,7 +55,7 @@ def demo(out):
         assert html.count(a) == 1, a
         html = html.replace(a, b)
     (out / 'index.html').write_text(html, encoding='utf-8')
-    for name in ('fx', 'guardian', 'guardian2', 'mood'): shutil.copytree(root / 'docs' / name, out / name, dirs_exist_ok=True)
+    for name in ('fx', 'guardian', 'guardian2', 'mood', 'pic'): shutil.copytree(root / 'docs' / name, out / name, dirs_exist_ok=True)
     for name in ('icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'): shutil.copy(root / 'docs' / name, out / name)
     print('built the demo in', out, len(html.encode('utf-8')), 'bytes of page,', sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) // 1024, 'KB in all')
 

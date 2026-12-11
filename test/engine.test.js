@@ -441,6 +441,27 @@ show('table, evening', E.drawTable(table, evening));
 
 
 // ---- [tests:plate] ----
+(function () { // only what has a picture is offered (input.have); with no map everything is, as before
+  const births = [[1995, 6, 12], [1995, 6, 14], [1995, 6, 16], [1995, 6, 18], [1995, 6, 10]], moods = Object.keys(E.MOODS), parts = Object.keys(E.DAYPARTS);
+  const all = {}; E.GEN.concat(E.DO).forEach((it) => { all[it.id] = 1; });
+  const some = {}; E.GEN.concat(E.DO).forEach((it, i) => { if (i % 3 !== 1 || it.kind === 'stay') some[it.id] = 1; }); // a third of the dishes, drinks and outings have no picture yet
+  const ids = (c) => ['go', 'eat', 'drink'].map((k) => (c.picks[k] ? c.picks[k].id : '-')).join(' ');
+  let same = true, inside = true, filled = true, n = 0, moved = 0;
+  for (const b of births) for (let d = 0; d < 12; d++) for (const part of parts) {
+    const at = new Date(2026, 11, 1 + d, 13), base = { y: b[0], m: b[1], d: b[2], gender: 'f', mood: moods[(d + parts.indexOf(part)) % moods.length], energy: 0.15 + 0.07 * d, system: 'mix', where: 'anywhere', part: part };
+    const plain = E.drawCard(base, at), full = E.drawCard(Object.assign({ have: all }, base), at), part3 = E.drawCard(Object.assign({ have: some }, base), at); n++;
+    if (ids(plain) !== ids(full)) same = false;
+    if (ids(plain) !== ids(part3)) moved++;
+    ['go', 'eat', 'drink'].forEach((k) => { const it = part3.picks[k]; if (it && !some[it.id]) inside = false; if (!it && plain.picks[k]) filled = false; });
+  }
+  ok(same, 'plate: a map that holds every id changes no card (' + n + ' cards)');
+  ok(inside, 'plate: nothing without a picture is ever offered');
+  ok(filled, 'plate: with a third of the pictures missing every slot is still filled');
+  ok(moved > 0, 'plate: the map does bite (' + moved + ' of ' + n + ' cards differ when a third is held back)');
+  const none = E.drawCard({ y: 1995, m: 6, d: 12, gender: 'f', mood: 'calm', system: 'mix', where: 'anywhere', part: 'lunch', have: {} }, new Date(2026, 11, 3, 13));
+  ok(!none.picks.eat && !none.picks.drink && (!none.picks.go || none.picks.go.kind === 'stay'), 'plate: with no pictures at all nothing is offered, and nothing breaks');
+  ok(E.shown(null, { id: 'x' }) && E.shown({ x: 1 }, { id: 'x' }) && !E.shown({ y: 1 }, { id: 'x' }), 'plate: shown() by itself');
+})();
 
 
 // ---- [tests:energy] ----

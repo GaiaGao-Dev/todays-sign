@@ -277,6 +277,7 @@
     g.globalCompositeOperation = 'source-over';
     return c;
   }
+  function setIn(pic, px) { var pad = 4, c = canvasOf(px + pad * 2, px + pad * 2); c.getContext('2d').drawImage(pic, pad, pad); return c; } // her own picture is set as it is: it has its gold wire and its grain already
   function wired(pic, px) { // the picture with one gold wire run round its outline, as an enameller would set it
     var pad = 4, c = canvasOf(px + pad * 2, px + pad * 2), g = c.getContext('2d'), i;
     for (i = 0; i < 16; i++) g.drawImage(pic, pad + 2.1 * Math.cos(i * TAU / 16), pad + 2.1 * Math.sin(i * TAU / 16));
@@ -306,13 +307,14 @@
   function planetAt(planets, x, y) { var s = spotsOf(planets), best = -1, bd = MED * 1.25; for (var i = 0; i < s.length; i++) { var d = Math.hypot(x - s[i].x, y - s[i].y); if (d < bd) { bd = d; best = i; } } return best; }
   // o: { ground, accent, today (which of the five), id (what to draw), kind ('go' | 'eat' | 'drink'), zh, en }
   function picture(o) {
-    var key = ['pic', o.ground, o.mood, o.accent, o.id, o.zh, o.en, o.gilt, o.plain, o.fonts, o.sky ? o.sky.a + o.sky.b + o.sky.type : ''].join('|'); if (FACE[key]) return FACE[key];
+    var own = o.own !== false && !!(root.TSPics && root.TSPics.ready(o.id)); // her own picture of the thing has come: the card is cut with it (and cut again if it comes after)
+    var key = ['pic', o.ground, o.mood, o.accent, o.id, o.zh, o.en, o.gilt, o.plain, o.fonts, o.sky ? o.sky.a + o.sky.b + o.sky.type : '', own ? 'own' : ''].join('|'); if (FACE[key]) return FACE[key];
     var src = P.plate(o.ground, o.mood), c = canvasOf(W, H), g = c.getContext('2d'), R = RIN + 2; g.drawImage(src, 0, 0);
     g.save(); g.translate(CX, CY); halo(g, R, o.accent);
-    var px = Math.round(R * (o.kind === 'drink' ? 1.96 : 1.86)), pic = root.TSFood && root.TSFood.has(o.id) ? root.TSFood.draw(o.id, px, o.gilt !== false) : null;
+    var px = Math.round(R * (o.kind === 'drink' ? 1.96 : 1.86)), hers = own ? root.TSPics.get(o.id, px) : null, pic = hers || (root.TSFood && root.TSFood.has(o.id) ? root.TSFood.draw(o.id, px, o.gilt !== false) : null);
     if (pic) {
       var gl = g.createRadialGradient(0, -R * 0.06, R * 0.05, 0, 0, R * 0.8); gl.addColorStop(0, rgba(PALE, 0.5)); gl.addColorStop(0.55, rgba(PALE, 0.24)); gl.addColorStop(1, rgba(PALE, 0)); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, R * 0.8, 0, TAU); g.fill(); // the halo is lightest behind the thing itself, so a dark glass still stands clear of it
-      var wp = wired(o.plain ? pic : inlaid(pic, px, o.kind === 'drink' ? 0.2 : 0.46), px), m = Math.round(4 * U); if (pic.over) wp.getContext('2d').drawImage(pic.over, 4, 4); // steam is laid on after the wire: none is run round it
+      var wp = hers ? setIn(hers, px) : wired(o.plain ? pic : inlaid(pic, px, o.kind === 'drink' ? 0.2 : 0.46), px), m = Math.round(4 * U); if (!hers && pic.over) wp.getContext('2d').drawImage(pic.over, 4, 4); // steam is laid on after the wire: none is run round it
       var sub = canvasOf(wp.width + 2 * m, wp.height + 2 * m), sg = sub.getContext('2d');
       sg.shadowColor = 'rgba(0,0,0,0.6)'; sg.shadowBlur = 2.4 * U; sg.shadowOffsetX = 0.5 * U; sg.shadowOffsetY = 1.1 * U; sg.drawImage(wp, m, m);
       c.subject = { img: sub, x: CX - sub.width / 2, y: CY - sub.height / 2, w: sub.width, h: sub.height }; // the thing itself stands a little off the card: the scene sets it there
