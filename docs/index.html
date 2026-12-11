@@ -4900,11 +4900,23 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   }
   function setOf(who) {
     var S = SETS[who]; if (S) return S; var D = root.TSPuppetData[who], n = 0, need = 1 + (D.bg ? 1 : 0);
-    S = SETS[who] = { D: D, M: MOVES[who], ready: false, key: null, things: {}, rgb: null, by: {}, order: D.pieces.slice().sort(function (a, b) { return b.z - a.z; }), cache: cv(CS, CS), W: {} };
+    S = SETS[who] = { D: D, M: MOVES[who], ready: false, key: null, things: {}, grounds: {}, rgb: null, by: {}, order: D.pieces.slice().sort(function (a, b) { return b.z - a.z; }), cache: cv(CS, CS), W: {} };
     D.pieces.forEach(function (p) { S.by[p.id] = p; });
-    function got() { if (++n >= need) { S.ready = true; setTimeout(function () { bakeNext(S); }, 60); } }
+    function got() { if (++n >= need) { S.ready = true; if (S.want) groundOf(S, S.want); setTimeout(function () { bakeNext(S); }, 60); } } // her ground is coloured for this person as soon as it has come, not when she is first shown
     S.atlas = new Image(); S.atlas.onload = got; S.atlas.src = D.atlas; if (D.bg) { S.bg = new Image(); S.bg.onload = got; S.bg.src = D.bg.src; }
     return S;
+  }
+  function hsl2rgb(h, s, l) { function f(n) { var k = (n + h / 30) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); } h = ((h % 360) + 360) % 360; return [f(0), f(8), f(4)]; }
+  function groundOf(S, ground) { // her ground in the colour of this person's card: what is blue in it goes to the element's own colour, as the card's own ground does; its gold stays gold
+    var P = root.TSPaint, tone = P && P.TONE ? P.TONE[ground] : null; if (!S.bg || !tone || ground === 'water') return S.bg; if (S.grounds[ground]) return S.grounds[ground];
+    var c = cv(S.bg.naturalWidth, S.bg.naturalHeight), g = c.getContext('2d'), i; g.drawImage(S.bg, 0, 0);
+    try {
+      var im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+      for (i = 0; i < d.length; i += 4) { var q = P.toHsl(d[i], d[i + 1], d[i + 2]), w = (1 - smooth(36, 66, Math.abs(((q[0] - 226 + 540) % 360) - 180))) * smooth(0.05, 0.18, q[1]); if (w < 0.01) continue;
+        var n = hsl2rgb(tone[0] + (q[0] - 226) * 0.5, clamp(q[1] * tone[1], 0, 1), clamp(q[2] * tone[2], 0, 1)); d[i] += (n[0] - d[i]) * w; d[i + 1] += (n[1] - d[i + 1]) * w; d[i + 2] += (n[2] - d[i + 2]) * w; }
+      g.putImageData(im, 0, 0);
+    } catch (err) { var m = hsl2rgb(tone[0], Math.min(1, 0.6 * tone[1]), 0.3); g.globalCompositeOperation = 'color'; g.fillStyle = css(m, 0.92); g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; } // where the picture may not be read, the whole of it is washed in that colour
+    return (S.grounds[ground] = c);
   }
   function world(S, pose, id) { // where a piece stands: its parent's place, then its own turn about its pin
     var w = S.W[id]; if (w) return w; var p = S.by[id]; if (!p) return (S.W[id] = [1, 0, 0, 1, 0, 0]);
@@ -4912,10 +4924,10 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     if (ps) { var c = Math.cos(ps.r || 0), s = Math.sin(ps.r || 0), sx = ps.sx || 1, sy = ps.sy || 1, ax = p.pin[0], ay = p.pin[1]; m = [c * sx, s * sx, -s * sy, c * sy, ax + (ps.dx || 0) - (c * sx * ax - s * sy * ay), ay + (ps.dy || 0) - (s * sx * ax + c * sy * ay)]; }
     return (S.W[id] = p.parent ? mul(world(S, pose, p.parent), m) : m);
   }
-  function build(S, pose, held) { // all the pieces laid down, from the back to the front; held: what stands over her open hand in place of her own thing
+  function build(S, pose, held, ground) { // all the pieces laid down, from the back to the front; held: what stands over her open hand in place of her own thing
     var D = S.D, M = S.M, g = S.cache.getContext('2d'), sc = CS / (2 * D.r), V = [sc, 0, 0, sc, -(D.cx - D.r) * sc, -(D.cy - D.r) * sc], i, p, m; S.W = {}; S.pose = pose;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, CS, CS); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    if (S.bg) { g.setTransform(V[0], V[1], V[2], V[3], V[4], V[5]); g.drawImage(S.bg, D.bg.box[0], D.bg.box[1], D.bg.box[2], D.bg.box[3]); }
+    if (S.bg) { g.setTransform(V[0], V[1], V[2], V[3], V[4], V[5]); g.drawImage(groundOf(S, ground), D.bg.box[0], D.bg.box[1], D.bg.box[2], D.bg.box[3]); }
     for (i = 0; i < S.order.length; i++) {
       p = S.order[i];
       if (held && p.id === M.held) { // it rides her hand and stays upright
@@ -4927,15 +4939,15 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
-  function prepare(who) { if (!MOVES[who] || !root.TSPuppetData || !root.TSPuppetData[who]) return false; setOf(who); return true; } // her pieces are sent for ahead of the moment she is wanted
-  function draw(ctx, who, cx, cy, R, t, o) { // o: { rgb, house, tone, ang, since, gone: { house, tone, since }, still, al }
+  function prepare(who, ground) { if (!MOVES[who] || !root.TSPuppetData || !root.TSPuppetData[who]) return false; var S = setOf(who); if (ground) { if (S.ready) groundOf(S, ground); else S.want = ground; } return true; } // her pieces are sent for ahead of the moment she is wanted
+  function draw(ctx, who, cx, cy, R, t, o) { // o: { ground, rgb, house, tone, ang, since, gone: { house, tone, since }, still, al }
     o = o || {}; if (!MOVES[who] || !root.TSPuppetData || !root.TSPuppetData[who]) return false; var S = setOf(who), D = S.D, M = S.M; if (!S.ready) return false; if (o.rgb && !S.rgb) S.rgb = o.rgb;
     var k = R / 500, tq = o.still ? 0 : Math.floor(t * 12 + 1e-6) / 12, h = o.house || 0, tone = o.tone || '', since = o.still || o.since === undefined ? 9 : Math.max(0, Math.floor(o.since * 12 + 1e-6) / 12), i;
     var g0 = o.gone && !o.still ? o.gone : null, h0 = g0 ? g0.house || 0 : 0, e = easeOut(since / 0.6), q = mixq(qOf(h0, g0 ? g0.tone || '' : ''), qOf(h, tone), e);
     function inHand(x) { return x && x !== M.holds && x !== 1 && THING[x] ? x : 0; }
     var cur = inHand(h), prev = inHand(h0), changed = cur !== prev && !o.still, after = since >= PEAK - 1e-6 || !changed, shown = after ? cur : prev, pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1, held = null;
     if (shown) { var mv = thingMove(ACT[shown].th, tq, after ? tone : ''), th = thingFor(S, shown); if (th) held = { cv: th, r: mv[0], dx: mv[1], dy: mv[2], k: mv[3] * pop, pv: mv[4], al: tone === 'm' && after ? 0.86 : 1 }; } else q.pop = pop; // her own mask comes back the same way
-    var key = [tq, h, h0, tone, Math.min(since, 2), shown, held ? 1 : 0].join('|'); if (S.key !== key) { build(S, M.pose(tq, q), held); S.key = key; }
+    var key = [tq, h, h0, tone, Math.min(since, 2), shown, held ? 1 : 0, o.ground || ''].join('|'); if (S.key !== key) { build(S, M.pose(tq, q), held, o.ground); S.key = key; }
     function U(pt) { return [(pt[0] - D.cx) / D.r * 500, (pt[1] - D.cy) / D.r * 500]; } // a place in her picture, on the stage
     function W(id) { return world(S, S.pose, id); }
     ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.globalAlpha *= o.al === undefined ? 1 : o.al; ctx.beginPath(); ctx.arc(0, 0, 500, 0, TAU); ctx.clip();
@@ -6446,7 +6458,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     var dk = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.03); dk.addColorStop(0, rgb(INK, 0.9 * come * al)); dk.addColorStop(0.82, rgb(INK, 0.74 * come * al)); dk.addColorStop(1, rgb(INK, 0)); ctx.fillStyle = dk; ctx.beginPath(); ctx.arc(cx, cy, R * 1.03, 0, TAU); ctx.fill(); // the middle of the wheel darkens to receive it
     if (staged(n.who)) { // the paper theatre: the wheel's middle darkens, a peak of light, and the stage is there, a little too large, and settles
       var th = still || c >= 0.26, t1h = Math.max(n.t1 === undefined ? n.t0 : n.t1, n.t0 + 0.9), gone = n.p0 ? { house: n.p0.house, tone: n.p0.tone, since: t - t1h } : null;
-      if (th) root.TSPuppet.draw(ctx, n.who, cx, cy, R * (1 + 0.05 * (1 - set)), t, { rgb: n.rgb, house: n.house, tone: n.tone || 'm', ang: bd.a, since: still ? 9 : t - t1h, gone: gone, still: still, al: al * (1 - smooth(0, 0.8, shut)) });
+      if (th) root.TSPuppet.draw(ctx, n.who, cx, cy, R * (1 + 0.05 * (1 - set)), t, { ground: st.ground, rgb: n.rgb, house: n.house, tone: n.tone || 'm', ang: bd.a, since: still ? 9 : t - t1h, gone: gone, still: still, al: al * (1 - smooth(0, 0.8, shut)) });
       if (!still && peak > 0.01 && n.out === null) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, cx, cy, R * 1.15, [255, 250, 230], 0.85 * peak * al); ctx.globalCompositeOperation = 'source-over'; }
       else if (!still && !th) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, cx, cy, R * 0.5 * come, [255, 246, 220], 0.5 * come * al); ctx.globalCompositeOperation = 'source-over'; }
       ctx.restore(); return true;
@@ -6801,7 +6813,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     D.card = D.open ? E.drawCard({ y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: S.opened.mood, energy: S.opened.energy === undefined ? null : S.opened.energy, natal: E.planets(birthJd()), system: 'mix', where: 'anywhere', part: S.opened.part, restrictions: S.R }, n) : null;
     D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
     D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: E.planets(birthJd()), guard: TRY_GUARD }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
-    if (D.bead && D.bead.guard && window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false) window.TSPuppet.prepare(D.bead.guard.who); // her pieces are sent for ahead of the moment she is wanted
+    if (D.bead && D.bead.guard && window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false) window.TSPuppet.prepare(D.bead.guard.who, D.youEl >= 0 ? E.ELS[D.youEl] : null); // her pieces are sent for ahead of the moment she is wanted
     D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, E.planets(birthJd())), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
     if (window.TSGuardian) { if (D.bead) { D.bead.list.forEach(function (x) { if (x && x.who && window.TSGuardian.has(x.who)) window.TSGuardian.want(x.who); }); if (D.bead.guard && window.TSGuardian.has(D.bead.guard.who)) window.TSGuardian.want(D.bead.guard.who); } /* only the guardians who keep a house today, and the one on duty, are fetched */ MOOD_ORDER.forEach(function (k) { window.TSGuardian.want('win-' + k); }); ['flames', 'rays', 'clouds', 'poppies', 'water', 'feast', 'door-frame', 'door-leaves', 'props'].forEach(function (k) { window.TSGuardian.want('fx-' + k); }); } // what the firefly on the rim has to say in each house today
     if (D.bead) { // it rests in the sign of today's Moon, on the side of it the Moon itself is not
