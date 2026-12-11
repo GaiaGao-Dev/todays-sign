@@ -15,7 +15,7 @@ it; anything that costs money is quoted to her first.
 python3 build.py                 # assemble src/ into docs/index.html
 node test/engine.test.js         # must end "N passed, 0 failed"
 python3 test/smoke.py open mood-calm bazi                               # the page opened and played; must end "console: clean"
-python3 test/frames.py reveal kinds ceremony peel stitch arc lean       # exact frames of the motion, clock stopped
+python3 test/frames.py reveal kinds ceremony peel stitch arc lean opening   # exact frames of the motion, clock stopped
 ```
 
 Look at frames after any change to motion: a frame that is wrong for a twentieth of a second does not show in a
@@ -155,8 +155,19 @@ beyond concatenation, no dependencies at run time except web fonts.
   a peak of light, those in the house being read brighter, the one that decides how the house stands ringed with the
   sign of its angle. They stay while the bead is held or the one on duty is out, and five seconds more. The person's
   own planets are under the stage meanwhile.
-- Coming in, the page shows today's Moon and three lucky things, a colour, a direction and a number (`todayLuck()` in
-  the engine, `duty()` and `moonFace()` in the scene). No guardian is shown there.
+- Coming in, the page shows three things, none of them the person's: today's Moon, the solar term the day is in, and
+  whatever is special in the sky (`todayOpens()` in the engine: `moonOfDay()`, `termOfDay()`, `skyNotes()`; in the
+  scene `duty()`, `moonFace()`, `termRoundel()`, `noteSign()`; in the page `D.opens`, `dutyState()`). They land one
+  after another, each after a peak of light of its own; no guardian is shown there. The sky's notes are two at most,
+  and on most days there is none: an eclipse (the `ECLIPSES` table ends with 2032: add rows from NASA's tables before
+  then), a meteor shower at its height, Mercury, Venus or Mars turning, a new or full Moon, Mercury still retrograde.
+  Whatever is to be seen is said as something that may be seen. Real weather has one place kept for it and nothing in
+  it yet (`weatherNotes()`, marked `[weather]`): the engine never touches the network. A term's own picture is
+  `docs/terms/<id>.webp` (or `.png`; the ids are `TERMS` in the engine, `lichun`, `yushui` … `dahan`): `build.py`
+  lists the ones that are there, the page asks only for those, and a term whose picture has not come is a roundel of
+  beads and enamel with its two characters. The lucky colour, direction and number (`todayLuck()`) stay in the engine
+  for a card of their own and are no longer shown here. `lab8/bead/opening.py` takes every frame of the opening, a
+  film and stills of days of each kind; `test/frames.py opening` a short sheet.
 - New functions in the engine are kept under marks of their own (`[stream:…]`, `[exports:…]`, `[tests:…]`): `STREAMS.md`.
 
 ## Known limits
@@ -173,3 +184,7 @@ tried on a wide range of phones.
 The stroke outlines and stroke order in `src/hanzi.js` are from hanzi-writer-data (the Make Me a Hanzi project),
 derived from Arphic Technology's fonts under the Arphic Public License: `LICENSES/ARPHICPL.TXT`. Keep that file and
 the note at the head of `hanzi.js` with the data.
+
+The table of eclipses in `src/engine.js` (`ECLIPSES`) is taken from NASA's eclipse pages, which ask for this line with
+the data: "Eclipse Predictions by Fred Espenak, NASA's GSFC". Keep it at the table. The longitudes at which the meteor
+showers are at their height (`SHOWERS`) are the International Meteor Organization's working list.
