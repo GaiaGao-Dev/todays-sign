@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""film.py <dir> <fps> <seconds> <house[tone]@sec,...> [birth] [scale] [mood]: every frame of the paper theatre in the real card, the page's clock held.
+"""[GUARD=sun] film.py <dir> <fps> <seconds> <house[tone]@sec,...> [birth] [scale] [mood]: every frame of the paper theatre in the real card, the page's clock held.
 The plan says which house the bead is at from which second (0 = none), with the day's standing of that house after the number: g well, t badly,
 m nobody home, h the Moon in it (as the house really stands today if left out). Example: film.py /tmp/f 12 8 0@0,5g@1.5,9t@4,1@6"""
 import asyncio, json, pathlib, sys, os, re
@@ -20,6 +20,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--allow-file-access-from-files'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=DSF, timezone_id='America/New_York', locale='zh-CN', has_touch=True); page = await ctx.new_page(); errs = []
         page.on('pageerror', lambda e: errs.append(str(e)[:400])); page.on('console', lambda m: errs.append(m.text[:300]) if m.type == 'error' else None)
+        if os.environ.get('GUARD'): await page.add_init_script("window.__TS_GUARD = '%s';" % os.environ['GUARD'])  # GUARD=sun python3 film.py ...: which of the layered guardians is on duty
         await page.add_init_script("window.__TS_NOW = new Date('2026-12-09T19:30:00').getTime(); if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('todays-sign-v5', %s); }" % json.dumps(json.dumps(ST)))
         await page.goto(URL); await page.wait_for_function('window.__TS2 && window.__TS2.layout() && window.__TS2.V.boot >= 3', timeout=30000)
         try: await page.wait_for_function('window.__TS2.V.dutyKey', timeout=12000); await page.wait_for_timeout(900); await page.mouse.click(200, 760); await page.wait_for_function('!window.__TS2.V.duty', timeout=8000); await page.wait_for_timeout(1200)
@@ -34,6 +35,6 @@ async def main():
                 nic = {'t0': T0, 't1': T0 + cur[2], 'house': cur[0], 'tone': cur[1], 'sky0': T0 + next((at for (hh, tt, at) in PLAN if hh), 0)}; a = ANG[cur[0]]
                 if prv: nic['p0'] = {'house': prv[0], 'tone': prv[1], 't1': T0 + prv[2], 'sg': 1}
             await page.evaluate(DRAW, [T0 + t, a, nic]); await page.screenshot(path='%s/f%04d.png' % (OUT, i), clip=clip)
-        cost = await page.evaluate("(() => { const P = window.TSPuppet; let n = 0, t0 = performance.now(); const c = document.createElement('canvas').getContext('2d'); for (let i = 0; i < 24; i++) { P.draw(c, 'venus', 0, 0, 100, 30 + i / 12, {}); n++; } return (performance.now() - t0) / n; })()")
+        cost = await page.evaluate("(() => { const P = window.TSPuppet; let n = 0, t0 = performance.now(); const c = document.createElement('canvas').getContext('2d'); for (let i = 0; i < 24; i++) { P.draw(c, '%s', 0, 0, 100, 30 + i / 12, {}); n++; } return (performance.now() - t0) / n; })()" % os.environ.get('GUARD', 'venus'))
         print(OUT, int(round(SECS * FPS)), 'frames; putting her together once: %.1f ms' % cost, 'errors:', errs[:4]); await b.close()
 asyncio.run(main())
