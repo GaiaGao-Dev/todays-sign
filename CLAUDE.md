@@ -22,10 +22,18 @@ Look at frames after any change to motion: a frame that is wrong for a twentieth
 screenshot taken by hand. The scripts that draw exact frames of the bead, the door and the guardians are in
 `lab8/bead/` (usage at the head of each; they need Playwright and Chrome, whose path is written into them).
 
-`docs/` is the site. GitHub Pages serves https://gaiagao-dev.github.io/todays-sign/ from the `gh-pages` branch, which
-holds the contents of `docs/` and nothing else. With every change to `src/`: rebuild, commit `docs/index.html` on
-`main`, push, then `git subtree push --prefix docs origin gh-pages`. That is how a release goes out, and it is done
-only when she says so: until then everything is committed on `dev`.
+`docs/` is the site. GitHub Pages serves https://gaiagao-dev.github.io/todays-sign/ from the `gh-pages` branch. That
+branch holds two things: at its root, the public page (the contents of `docs/` as of the last release), and in `demo/`
+a copy of the current work for her friends to look at (https://gaiagao-dev.github.io/todays-sign/demo/). Neither is
+changed without her word; until then everything is committed on `dev`.
+
+- The demo is made by `python3 build.py demo <folder>` (its own key for what it keeps, not indexed, no guardian films)
+  and put on `gh-pages` by hand: `git worktree add --detach ../ts-pages origin/gh-pages`, replace `demo/` there with
+  the folder just built, commit, `git push origin HEAD:gh-pages`. She says "update the demo"; the address stays.
+- A release of the public page: rebuild, commit `docs/index.html` on `main`, push; then in the same kind of worktree
+  copy the contents of `docs/` over the root of `gh-pages` (leave `demo/` alone), commit, push. The old way
+  (`git subtree push --prefix docs origin gh-pages`) no longer works, because `gh-pages` now has commits of its own.
+- After either, fetch the two addresses and compare what is served with what was built.
 
 ## Shape of the code
 
