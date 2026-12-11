@@ -30,7 +30,7 @@ only when she says so: until then everything is committed on `dev`.
 ## Shape of the code
 
 Plain scripts, concatenated in this order (see `build.py`):
-`engine, artdata, hanzi, paint, food, places, card, looks, dusk, bazi, glass, guardian, clips, puppet, scene, page`. Each
+`engine, artdata, hanzi, paint, food, places, card, looks, dusk, bazi, glass, guardian, clips, puppetdata, puppet, scene, page`. Each
 attaches one object to `window` (`TSEngine`, `TSArtData`, `TSHanzi`, `TSPaint`, `TSFood`, `TSCard`, `TSBazi`, `TSGlass`,
 `TSGuardian`, `TSClips`, `TSPuppet`, `TSScene`). No modules, no build step
 beyond concatenation, no dependencies at run time except web fonts.
@@ -119,12 +119,26 @@ beyond concatenation, no dependencies at run time except web fonts.
   `pairOfDay()`), the thing each house keeps is `propLive()` (cut from `docs/fx/props.webp` by `FXC.props`). Their
   pictures are loaded by `guardian.js`, which also lays the card's own gold leaf into them (`gild()`). How they are
   to MOVE has been changed several times (`MEMORY.md`, sections 5 and 6). As it stands: a guardian who has a paper
-  theatre (`puppet.js`: stiff flat pieces pinned at the joints, each turning a little, twelve times a second, every
-  frame a function of time) is shown in it in the middle of the wheel (`staged()` and the first branch of `niche()`
-  in the scene); only Venus has one, drawn in code as a stand-in. The owner is making the pieces herself, as layered
-  pictures; they replace the drawn shapes, the pins and the motion stay. What she refused: films of the guardian
-  (`clips.js`), and one whole picture warped softly ("an AI video, not made by hand"). The old painted figure moved
-  as one soft sheet (`liveFigure()`) is what the other nine still use.
+  theatre is shown in it in the middle of the wheel (`staged()` and the first branch of `niche()` in the scene). The
+  theatre (`puppet.js`) is the owner's own layered drawing of that guardian: stiff pieces, each a picture with a pin and
+  a parent, turned about their pins twelve times a second, nothing bent or stretched; every frame a function of time.
+  Her pack lies in `art/guardians2/<who>/` (layers, `pivots.json`); `lab8/puppet/pack_layers.py <who>` cuts the pieces
+  onto one sheet (`docs/guardian2/<who>/atlas.webp`, ground `bg.webp`) and writes `src/puppetdata.js`; it also mends
+  what her pack left rough under other pieces (`MEND`), without touching her files. `MOVES[who].pose(t, q)` says how
+  far each piece turns; `ACT[house]` says what she does at each of the twelve houses (how the open hand rises and
+  comes in, where she looks, how she leans, how the thing moves) and `qOf()` colours it by how the house stands today.
+  What a house holds stands over her fingers in place of her own mask; the eleven things are drawn as shapes (`THING`)
+  and cut out of her own stuffs (`MOVES[who].stuff`: patches of her gold, ivory, teal and red), with a gold wire round
+  them (`thingOf()`). Her ground takes the colour of the person's card (`groundOf()`). How far her pieces bear turning
+  was tried with `lab8/puppet/pose.py` (arms 14 degrees, head 9); `lab8/puppet/film.py` films her in the real card.
+  Only Venus has a pack. What the owner refused: films of the guardian (`clips.js`), one whole picture warped softly
+  ("an AI video, not made by hand"), and a figure drawn flat in code ("too plain"). The old painted figure moved as
+  one soft sheet (`liveFigure()`) is what the other nine still use.
+- A touch on the bead turns the chart to today's sky (`transitRing()`, `trSpots()` in the scene; `V.bead.sky`,
+  `D.transit` in the page): the eight planets of the card day land on the rim beside the Sun and the Moon, each with
+  a peak of light, those in the house being read brighter, the one that decides how the house stands ringed with the
+  sign of its angle. They stay while the bead is held or the one on duty is out, and five seconds more. The person's
+  own planets are under the stage meanwhile.
 - Coming in, the page shows today's Moon and three lucky things, a colour, a direction and a number (`todayLuck()` in
   the engine, `duty()` and `moonFace()` in the scene). No guardian is shown there.
 - New functions in the engine are kept under marks of their own (`[stream:…]`, `[exports:…]`, `[tests:…]`): `STREAMS.md`.
