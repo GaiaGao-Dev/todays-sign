@@ -1686,6 +1686,150 @@
     return { phase: { idx: ctx.phase, en: PHASES[ctx.phase].en, zh: PHASES[ctx.phase].zh, elong: ctx.elong, lit: (1 - Math.cos(ctx.elong * Math.PI / 180)) / 2 }, colour: w, dir: { en: d[0], zh: d[1], angle: d[2], noteEn: d[3] || '', noteZh: d[4] || '' }, num: LUCK_NUM[w.el][yang ? 0 : 1] };
   }
 
+  // ---- [stream:opening] ----
+  /* What the page opens on (her word of 11 December 2026): the Moon's phase, what is special in the sky today, and the solar term. The three lucky things
+     above are kept for a card of their own and are no longer shown as the day begins. None of this is read off the person: only off the card day, and of
+     that only ctx.jd, the noon of the card day by the clock on the wall, as a Julian date in universal time. So ctx.jd - 0.5 to ctx.jd + 0.5 is that
+     calendar date where the reader is, and (t - ctx.jd) * 24 + 12 is the hour the clock there shows at the moment t.
+     Which day a thing belongs to: a term beginning, a planet turning and a new or full Moon go by the calendar date, as every printed calendar has them.
+     A shower of meteors goes by the night: from the noon of the card day to the next noon. An eclipse is said on the card day it falls in (04:00 to 03:59)
+     and also the day before when it comes before the next noon, so that one at dawn is not first heard of at dawn. */
+  var TERMS = [ // the twenty-four, one to every fifteen degrees of the Sun's longitude, from the March equinox on. id: also the name of its picture (docs/terms/<id>.webp)
+    ['chunfen', '春分', 'Spring Equinox'], ['qingming', '清明', 'Pure Brightness'], ['guyu', '谷雨', 'Grain Rain'], ['lixia', '立夏', 'Beginning of Summer'], ['xiaoman', '小满', 'Grain Buds'], ['mangzhong', '芒种', 'Grain in Ear'],
+    ['xiazhi', '夏至', 'Summer Solstice'], ['xiaoshu', '小暑', 'Minor Heat'], ['dashu', '大暑', 'Major Heat'], ['liqiu', '立秋', 'Beginning of Autumn'], ['chushu', '处暑', 'End of Heat'], ['bailu', '白露', 'White Dew'],
+    ['qiufen', '秋分', 'Autumn Equinox'], ['hanlu', '寒露', 'Cold Dew'], ['shuangjiang', '霜降', 'Frost’s Descent'], ['lidong', '立冬', 'Beginning of Winter'], ['xiaoxue', '小雪', 'Minor Snow'], ['daxue', '大雪', 'Major Snow'],
+    ['dongzhi', '冬至', 'Winter Solstice'], ['xiaohan', '小寒', 'Minor Cold'], ['dahan', '大寒', 'Major Cold'], ['lichun', '立春', 'Beginning of Spring'], ['yushui', '雨水', 'Rain Water'], ['jingzhe', '惊蛰', 'Awakening of Insects']
+  ].map(function (t, k) { return { idx: k, id: t[0], zh: t[1], en: t[2], lon: 15 * k, season: ['wood', 'fire', 'metal', 'water'][Math.floor(mod(k + 3, 24) / 6)] }; }); // season: spring from 立春, summer from 立夏, autumn from 立秋, winter from 立冬, each by the element it goes with
+  function wrap180(x) { return mod(x + 180, 360) - 180; }
+  function sunReaches(lon, near) { // the moment the Sun stands at this longitude (of the date), nearest the moment given
+    var t = near, i; for (i = 0; i < 7; i++) t += wrap180(lon - sunLon(t)) / 0.98565; return t;
+  }
+  // The term the card day is in. begins: it begins on this calendar date (at: the hour the clock shows then). day: the first day of a term is 1.
+  // next: the one after, and in how many days its day comes (1: tomorrow). The Sun here is good to about a quarter of an hour.
+  function termOfDay(ctx) {
+    if (!ctx) return null;
+    var a = ctx.jd - 0.5, b = ctx.jd + 0.5, k = Math.floor(mod(sunLon(b), 360) / 15) % 24, t0 = sunReaches(15 * k, b);
+    if (t0 >= b) { k = mod(k - 1, 24); t0 = sunReaches(15 * k, b - 8); } // it turns on the stroke of midnight: that is tomorrow's
+    var T = TERMS[k], n = TERMS[(k + 1) % 24], t1 = sunReaches(n.lon, t0 + 15.22), begins = t0 >= a;
+    return { idx: k, id: T.id, zh: T.zh, en: T.en, lon: T.lon, season: T.season, begins: begins, at: begins ? (t0 - ctx.jd) * 24 + 12 : null, day: 1 - Math.floor(t0 - a), jd: t0,
+      next: { idx: n.idx, id: n.id, zh: n.zh, en: n.en, days: Math.floor(t1 - a), jd: t1 } };
+  }
+  function termWords(t) { // its name, and one line under it: that it begins today, said plainly; otherwise how far in the day is and what comes next
+    if (!t) return null; var n = t.next;
+    return { zh: t.zh, en: t.en, lineZh: t.begins ? '今天开始' : '第 ' + t.day + ' 天 · ' + (n.days === 1 ? '明天' : n.days + ' 天后') + n.zh,
+      lineEn: t.begins ? 'Begins today' : 'Day ' + t.day + ' · ' + n.en + (n.days === 1 ? ' tomorrow' : ' in ' + n.days + ' days') };
+  }
+  function moonOfDay(ctx) { // the Moon as she is at the noon of the card day: the same phase and the same light as context() and todayLuck() have
+    if (!ctx) return null; var e = mod(moonLon(ctx.jd) - sunLon(ctx.jd), 360), i = Math.floor(mod(e + 22.5, 360) / 45);
+    return { idx: i, zh: PHASES[i].zh, en: PHASES[i].en, elong: e, lit: (1 - Math.cos(e * Math.PI / 180)) / 2 };
+  }
+
+  /* What is special in the sky on a card day (天象): two things at most, and on most days nothing. An eclipse; a shower of meteors at its height; Mercury,
+     Venus or Mars turning backward or forward again; a new or a full Moon; and, last, Mercury still going backward. The engine does not know where the
+     reader is or whether the sky is clear, so whatever is to be SEEN is said as something that may be seen. */
+  // The showers people go out for, each at the Sun's longitude (equinox of 2000) at which it is at its height: the International Meteor Organization's
+  // working list (Meteor Shower Calendar 2026 and 2027, table 5). A longitude and not a date, because the date moves by a day from year to year.
+  var SHOWERS = [
+    { id: 'quadrantids', zh: '象限仪座流星雨', en: 'Quadrantids', lon: 283.15 }, { id: 'lyrids', zh: '天琴座流星雨', en: 'Lyrids', lon: 32.32 }, { id: 'eta-aquariids', zh: '宝瓶座η流星雨', en: 'Eta Aquariids', lon: 45.5 },
+    { id: 'perseids', zh: '英仙座流星雨', en: 'Perseids', lon: 140.0 }, { id: 'orionids', zh: '猎户座流星雨', en: 'Orionids', lon: 208 }, { id: 'leonids', zh: '狮子座流星雨', en: 'Leonids', lon: 235.27 }, { id: 'geminids', zh: '双子座流星雨', en: 'Geminids', lon: 262.2 }
+  ];
+  function showerPeak(s, near) { // the moment a shower is at its height, nearest the moment given: its longitude is carried from the equinox of 2000 to that of the date, as the planets are
+    var t = near, i; for (i = 0; i < 3; i++) { var T = (t - 2451545.0) / 36525; t = sunReaches(mod(s.lon + 1.3969713 * T + 0.0003086 * T * T, 360), t); } return t;
+  }
+  // Eclipses of the Sun (S) and of the Moon (L), 2026 to 2032: the moment of greatest eclipse in universal time (year, month, day, hour, minute), the kind
+  // (T total, A annular, H both along one path, P partial), and where on Earth some of it can be seen. Eclipse Predictions by Fred Espenak, NASA's GSFC
+  // (the decade tables at eclipse.gsfc.nasa.gov; their terrestrial time less 70 seconds; the places are their "region of eclipse visibility", put into
+  // words here). Eclipses of the Moon in the penumbra alone are left out: the eye hardly sees them. AFTER THE LAST ROW NO ECLIPSE IS SAID until rows are added.
+  var ECLIPSES = [
+    [2026, 2, 17, 12, 12, 'SA', '阿根廷和智利南部、非洲南部、南极洲', 'southern Argentina and Chile, southern Africa, Antarctica'],
+    [2026, 3, 3, 11, 34, 'LT', '东亚、澳大利亚、太平洋、美洲', 'eastern Asia, Australia, the Pacific, the Americas'],
+    [2026, 8, 12, 17, 46, 'ST', '北美北部、非洲西部、欧洲', 'northern North America, western Africa, Europe'],
+    [2026, 8, 28, 4, 13, 'LP', '东太平洋、美洲、欧洲、非洲', 'the eastern Pacific, the Americas, Europe, Africa'],
+    [2027, 2, 6, 16, 0, 'SA', '南美、南极洲、非洲西部和南部', 'South America, Antarctica, western and southern Africa'],
+    [2027, 8, 2, 10, 7, 'ST', '非洲、欧洲、中东、亚洲西部和南部', 'Africa, Europe, the Middle East, western and southern Asia'],
+    [2028, 1, 12, 4, 13, 'LP', '美洲、欧洲、非洲', 'the Americas, Europe, Africa'],
+    [2028, 1, 26, 15, 8, 'SA', '北美东部、中美、南美、欧洲西部、非洲西北部', 'eastern North America, Central and South America, western Europe, north-western Africa'],
+    [2028, 7, 6, 18, 20, 'LP', '欧洲、非洲、亚洲、澳大利亚', 'Europe, Africa, Asia, Australia'],
+    [2028, 7, 22, 2, 55, 'ST', '东南亚、印尼一带、澳大利亚、新西兰', 'South-East Asia, the East Indies, Australia, New Zealand'],
+    [2028, 12, 31, 16, 52, 'LT', '欧洲、非洲、亚洲、澳大利亚、太平洋', 'Europe, Africa, Asia, Australia, the Pacific'],
+    [2029, 1, 14, 17, 13, 'SP', '北美、中美', 'North and Central America'],
+    [2029, 6, 12, 4, 5, 'SP', '北极、北欧、阿拉斯加、亚洲北部、加拿大北部', 'the Arctic, Scandinavia, Alaska, northern Asia, northern Canada'],
+    [2029, 6, 26, 3, 22, 'LT', '美洲、欧洲、非洲、中东', 'the Americas, Europe, Africa, the Middle East'],
+    [2029, 7, 11, 15, 36, 'SP', '智利南部、阿根廷南部', 'southern Chile, southern Argentina'],
+    [2029, 12, 5, 15, 3, 'SP', '阿根廷南部、智利南部、南极洲', 'southern Argentina, southern Chile, Antarctica'],
+    [2029, 12, 20, 22, 42, 'LT', '美洲、欧洲、非洲、亚洲', 'the Americas, Europe, Africa, Asia'],
+    [2030, 6, 1, 6, 28, 'SA', '欧洲、非洲北部、中东、亚洲、北极、阿拉斯加', 'Europe, northern Africa, the Middle East, Asia, the Arctic, Alaska'],
+    [2030, 6, 15, 18, 33, 'LP', '欧洲、非洲、亚洲、澳大利亚', 'Europe, Africa, Asia, Australia'],
+    [2030, 11, 25, 6, 50, 'ST', '非洲南部、印度洋南部、印尼一带、澳大利亚、南极洲', 'southern Africa, the southern Indian Ocean, the East Indies, Australia, Antarctica'],
+    [2031, 5, 21, 7, 15, 'SA', '非洲、亚洲南部、印尼一带、澳大利亚', 'Africa, southern Asia, the East Indies, Australia'],
+    [2031, 11, 14, 21, 6, 'SH', '太平洋、美国南部、中美、南美西北部', 'the Pacific, the southern United States, Central America, north-western South America'],
+    [2032, 4, 25, 15, 14, 'LT', '东非、亚洲、澳大利亚、太平洋', 'eastern Africa, Asia, Australia, the Pacific'],
+    [2032, 5, 9, 13, 26, 'SA', '南美南部、非洲南部', 'southern South America, southern Africa'],
+    [2032, 10, 18, 19, 3, 'LT', '非洲、欧洲、亚洲、澳大利亚', 'Africa, Europe, Asia, Australia'],
+    [2032, 11, 3, 5, 33, 'SP', '亚洲', 'Asia']
+  ];
+  var ECLIPSE_KIND = { ST: ['日全食', 'Total solar eclipse'], SA: ['日环食', 'Annular solar eclipse'], SH: ['日全环食', 'Hybrid solar eclipse'], SP: ['日偏食', 'Partial solar eclipse'], LT: ['月全食', 'Total lunar eclipse'], LP: ['月偏食', 'Partial lunar eclipse'] };
+  var TURNERS = ['mercury', 'venus', 'mars']; // the three whose turning is spoken of; the slow ones go backward for months of every year
+  var SKY_SAY = { // what is said of each kind. {W}: when, by the reader's clock. {K}: which eclipse. {R}: where it can be seen. {S}: the shower. {P}: the planet. {N}: a count of days
+    sun: ['{K} {W}: it may be visible from {R}{M}. Never look straight at the Sun.', '{W} 前后有{K}，{R}可能看到{M}。别直接看太阳。'],
+    sunMost: [' (partial for most)', '（多为偏食）'],
+    moon: ['{K} {W}: it may be visible from {R}.', '{W} 前后有{K}，{R}可能看到。'],
+    meteors: ['The {S} are at their height tonight, into the small hours. Under a dark, clear sky you may see a few.', '{S}今晚到凌晨最多。天黑、天晴的地方可能看到几颗。'],
+    bright: [' The Moon is bright: only the brightest will show.', '月亮很亮，只看得见亮的。'],
+    retro: ['{P} turns retrograde today, for {N} days.', '{P}今天开始逆行，要走 {N} 天。'],
+    direct: ['{P} turns direct today.', '{P}今天恢复顺行。'],
+    full: ['Full Moon today. Look up tonight, if the sky is clear.', '今天满月。天晴的话，今晚抬头就能看到。'],
+    'new': ['New Moon today: no moonlight tonight, and more stars if it is clear.', '今天新月，夜里没有月光。天晴的话，星星会多一些。'],
+    still: ['Mercury is retrograde: {N} more days.', '水星逆行中，还有 {N} 天。'],
+    still1: ['Mercury is retrograde, and turns direct tomorrow.', '水星逆行中，明天恢复顺行。']
+  };
+  function elongAt(jd) { return mod(moonLon(jd) - sunLon(jd), 360); }
+  function moonMeets(a, b, full) { // the moment between a and b (a day apart at most) at which the Moon is new, or full; null if there is none
+    var off = full ? 180 : 0, fa = wrap180(elongAt(a) - off), fb = wrap180(elongAt(b) - off), i, m;
+    if (!(fa < 0 && fb >= 0) || fb - fa > 60) return null; // she gains some twelve degrees a day on the Sun
+    for (i = 0; i < 26; i++) { m = (a + b) / 2; if (wrap180(elongAt(m) - off) < 0) a = m; else b = m; }
+    return (a + b) / 2;
+  }
+  function speedOf(name, jd) { return wrap180(planetLon(name, jd + 0.5) - planetLon(name, jd - 0.5)); } // degrees a day, reckoned as planets() reckons `retro`
+  function turnIn(name, a, b) { var va = speedOf(name, a) < 0, vb = speedOf(name, b) < 0; return va === vb ? null : vb ? 'retro' : 'direct'; } // does it turn between a and b, and which way
+  function daysBack(name, b) { for (var n = 1; n <= 120; n++) if (speedOf(name, b + n) >= 0) return n; return null; } // going backward at b, the end of a day: on which day after it turns forward again
+  function clockWords(h, byDay) { // h: hours since the midnight the card's date began. byDay: a thing of the daylight (an eclipse of the Sun) is never "tonight". [English, Chinese]
+    var m = Math.round(mod(h, 24) * 60) % 1440, hm = pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+    return h < (byDay ? 24 : 18) ? ['today at about ' + hm, '今天 ' + hm] : h < 24 ? ['tonight at about ' + hm, '今晚 ' + hm] : h < 29 ? ['after midnight, at about ' + hm, '凌晨 ' + hm] : ['tomorrow morning at about ' + hm, '明早 ' + hm];
+  }
+  function skyFill(pair, o) { return [0, 1].map(function (i) { var s = pair[i], k; for (k in o) s = s.split('{' + k + '}').join(o[k][i]); return s; }); }
+  // Each note: { kind, en, zh } and what it is about. kind: 'eclipse-sun', 'eclipse-moon', 'meteors', 'turn' (body, dir: 'retro' or 'direct'), 'full', 'new',
+  // 'retro' (body: 'mercury'). The scene draws a small sign for each kind; the words are whole sentences.
+  function skyNotes(ctx) {
+    if (!ctx) return [];
+    var a = ctx.jd - 0.5, b = ctx.jd + 0.5, out = [], sunEc = false, moonEc = false, i, w;
+    ECLIPSES.forEach(function (e) { // on its own card day, and the day before one that comes before the next noon
+      var t = jdn(e[0], e[1], e[2]) - 0.5 + (e[3] + e[4] / 60) / 24, h = (t - ctx.jd) * 24 + 12, S = e[5].charAt(0) === 'S'; if (h < 4 || h >= 36) return;
+      w = skyFill(S ? SKY_SAY.sun : SKY_SAY.moon, { K: [ECLIPSE_KIND[e[5]][1], ECLIPSE_KIND[e[5]][0]], W: clockWords(h, S), R: [e[7], e[6]], M: S && e[5] !== 'SP' ? SKY_SAY.sunMost : ['', ''] });
+      out.push({ kind: S ? 'eclipse-sun' : 'eclipse-moon', type: e[5], jd: t, at: h, en: w[0], zh: w[1] }); if (S) sunEc = true; else moonEc = true;
+    });
+    SHOWERS.forEach(function (s) { // the night it is at its height: from this noon to the next
+      var t = showerPeak(s, ctx.jd + 0.5); if (t < ctx.jd || t >= ctx.jd + 1) return;
+      var e = elongAt(ctx.jd + 0.5), bright = (1 - Math.cos(e * Math.PI / 180)) / 2 >= 0.6; w = skyFill(SKY_SAY.meteors, { S: [s.en, s.zh] });
+      out.push({ kind: 'meteors', id: s.id, jd: t, bright: bright, en: w[0] + (bright ? SKY_SAY.bright[0] : ''), zh: w[1] + (bright ? SKY_SAY.bright[1] : '') });
+    });
+    TURNERS.forEach(function (name) {
+      var dir = turnIn(name, a, b); if (!dir) return; var n = dir === 'retro' ? daysBack(name, b) : null;
+      w = skyFill(dir === 'retro' && n ? SKY_SAY.retro : dir === 'retro' ? ['{P} turns retrograde today.', '{P}今天开始逆行。'] : SKY_SAY.direct, { P: [PLANET_EN[name], PLANET_ZH[name]], N: [String(n), String(n)] });
+      out.push({ kind: 'turn', body: name, dir: dir, days: n, en: w[0], zh: w[1] });
+    });
+    if (!moonEc && moonMeets(a, b, true) !== null) out.push({ kind: 'full', en: SKY_SAY.full[0], zh: SKY_SAY.full[1] });
+    if (!sunEc && moonMeets(a, b, false) !== null) out.push({ kind: 'new', en: SKY_SAY['new'][0], zh: SKY_SAY['new'][1] });
+    if (speedOf('mercury', a) < 0 && speedOf('mercury', b) < 0) { i = daysBack('mercury', b); if (i) { w = skyFill(i === 1 ? SKY_SAY.still1 : SKY_SAY.still, { N: [String(i), String(i)] }); out.push({ kind: 'retro', body: 'mercury', days: i, en: w[0], zh: w[1] }); } }
+    return out.slice(0, 2);
+  }
+  // [weather] REAL WEATHER GOES HERE, if "今日可能的特殊天气" is to mean rain and snow and not the sky. The engine never touches the network: the page would
+  // fetch a report for where the reader is and hand it in as `report` (todayOpens(ctx, report) in page.js passes null today); this function turns it into
+  // notes shaped like the sky's ({ kind, en, zh }), the most pressing first, and they are shown before the sky's. Until then it returns nothing.
+  function weatherNotes(ctx, report) { return []; }
+  function dayNotes(ctx, report) { return weatherNotes(ctx, report).concat(skyNotes(ctx)).slice(0, 2); } // what is special today: two things at most, weather before sky
+  function todayOpens(ctx, report) { return ctx ? { moon: moonOfDay(ctx), term: termOfDay(ctx), notes: dayNotes(ctx, report) } : null; } // the three things the page opens on
+
   // ---- [stream:pair] ----
   // A card for two. Each of the two has a guardian on duty today (as above). How those two stand to each other is the angle between the two bodies themselves,
   // yours in your chart and the other's in theirs: the closest of the five angles, if it is within twelve degrees (0 of one mind; 60, 120 get on; 90, 180 at
@@ -1734,6 +1878,10 @@
   api.transitsOf = transitsOf; api.BEAD_DO = BEAD_DO; api.TR_HARD = TR_HARD; api.TR_KIND = TR_KIND; api.TR_ORB = TR_ORB;
   // ---- [exports:today] ----
   api.todayLuck = todayLuck; api.LUCK_DIR = LUCK_DIR; api.LUCK_NUM = LUCK_NUM;
+  // ---- [exports:opening] ----
+  api.TERMS = TERMS; api.termOfDay = termOfDay; api.termWords = termWords; api.moonOfDay = moonOfDay; api.sunReaches = sunReaches;
+  api.SHOWERS = SHOWERS; api.showerPeak = showerPeak; api.ECLIPSES = ECLIPSES; api.ECLIPSE_KIND = ECLIPSE_KIND; api.SKY_SAY = SKY_SAY; api.moonMeets = moonMeets; api.turnIn = turnIn;
+  api.skyNotes = skyNotes; api.weatherNotes = weatherNotes; api.dayNotes = dayNotes; api.todayOpens = todayOpens;
   // ---- [exports:pair] ----
   api.pairOfDay = pairOfDay; api.pairWords = pairWords; api.PAIR_TOPIC = PAIR_TOPIC; api.PAIR_APART = PAIR_APART; api.PAIR_REL = PAIR_REL; api.PAIR_LEAD = PAIR_LEAD;
 
