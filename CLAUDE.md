@@ -141,12 +141,15 @@ beyond concatenation, no dependencies at run time except web fonts.
   (`DRESS`, by day master; `MOVES[who].cloth` says which pieces are clothes), and the mood works on her clothes as on the
   card (`TSPaint.MOOD`); the sheet is coloured ahead of time, piece by piece (`sheetFor()`, `prepare()`). How far her pieces bear turning
   was tried with `lab8/puppet/pose.py` (arms 14 degrees, head 9); `lab8/puppet/film.py` films her in the real card.
-  Only Venus has a pack; flat sketches of the other nine, for the owner to paint and layer from, are made by
+  Venus and the Sun have packs (the Sun's: `MOVES.sun`; he was painted for a card of fire, so his entry names which of his
+  hues is the ground's and which pieces keep their colour; what he holds floats straight above his palm, `heldUp`); `WHO=sun`
+  and `GUARD=sun` point pose.py and film.py at him, and in the sample the two take the duty turn and turn about
+  (`TRY_GUARDS` in page.js, temporary). Flat sketches of the other eight, for the owner to paint and layer from, are made by
   `lab8/sketches/render.py`. They are not all women and not all people, and no two stand alike (a lion-headed Sun, a knight,
   horse, goat and ox heads, an ibis, a mermaid, a child, the Moon in her crescent: the owner asked for exactly that), so each
   will need a `pose` of its own. What the owner refused: films of the guardian (`clips.js`), one whole picture warped softly
   ("an AI video, not made by hand"), and a figure drawn flat in code ("too plain"). The old painted figure moved as
-  one soft sheet (`liveFigure()`) is what the other nine still use.
+  one soft sheet (`liveFigure()`) is what the other eight still use.
 - A touch on the bead turns the chart to today's sky (`transitRing()`, `trSpots()` in the scene; `V.bead.sky`,
   `D.transit` in the page): the eight planets of the card day land on the rim beside the Sun and the Moon, each with
   a peak of light, those in the house being read brighter, the one that decides how the house stands ringed with the
