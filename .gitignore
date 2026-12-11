@@ -19,3 +19,4 @@ NOTES.md
 *.env
 /lab8/video/jobs*.json
 /lab8/video/v14/
+!/lab8/sketches
