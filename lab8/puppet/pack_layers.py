@@ -10,9 +10,11 @@ The pieces are made smaller with their colour weighed by how solid it is, so no 
 import json, pathlib, sys
 from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[2]; WHO = sys.argv[1]; SCALE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.75
-STAGE = {'venus': (543, 612, 566), 'sun': (543, 612, 566)}  # the round of the stage in her picture: its middle and how far it reaches
+STAGE = {'venus': (543, 612, 566), 'sun': (543, 612, 566), 'moon': (540, 591, 590)}  # the round of the stage in her picture: its middle and how far it reaches (the Moon's: the middle of her orbit ring, and a little past it, so that the ring and its beads stand whole inside the stage's own wire)
 # What lies behind the figure and does not move (a ring, rays, gold leaf in the corners, hanging threads) is laid onto the ground, from the back to the front, and is not a piece.
-BACK = {'sun': ['solar_rim', 'solar_rays', 'star_threads', 'foil_right', 'foil_lower_left', 'foil_upper_left']}
+BACK = {'sun': ['solar_rim', 'solar_rays', 'star_threads', 'foil_right', 'foil_lower_left', 'foil_upper_left'],
+        'moon': ['moon_orbit'] + ['star_%02d' % i for i in range(10, 0, -1)] + ['threads_lower', 'threads_right', 'threads_left', 'foil_bottom_right', 'foil_bottom_left', 'foil_top_right', 'foil_top_left'] + ['lunar_phase_%02d' % i for i in range(4, 0, -1)]}
+WIDE = ['moon']  # one whose stage reaches well past the sides of her canvas: her ground is carried on there as a mirror at the canvas's edge would show it
 SHEET = 1400; GAP = 2
 # What the pack left rough where one piece lies under another, and so is seen only when the piece above it moves far, is mended here (her files are not
 # changed). 'trim_x' cuts a piece off outside two lines; 'mirror_up' continues what is below a line upward over a rough patch, as a mirror would;
@@ -65,9 +67,12 @@ for c in cut: sheet.paste(c['im'], (c['at'][0], c['at'][1]))
 sheet.save(out / 'atlas.webp', quality=90, alpha_quality=100, exact=True, method=6)
 data = {'w': W, 'h': H, 'cx': cx, 'cy': cy, 'r': r, 'atlas': 'guardian2/%s/atlas.webp' % WHO, 'pieces': [{k: c[k] for k in ('id', 'z', 'parent', 'pin', 'box', 'at')} for c in cut]}
 if ground is not None:
-    for name in BACK.get(WHO, []): ground.alpha_composite(back[name])
-    gx0, gy0, gx1, gy1 = max(0, cx - r), max(0, cy - r), min(W, cx + r), min(H, cy + r)
-    g = ground.crop((gx0, gy0, gx1, gy1)).convert('RGB'); g = g.resize((round(g.width * SCALE), round(g.height * SCALE)), Image.LANCZOS); g.save(out / 'bg.webp', quality=86, method=6)
+    pad = max(0, r - cx, cx + r - W) if WHO in WIDE else 0
+    if pad:  # the bare paper first, so that nothing laid on it (her ring, her stars) is seen twice
+        wide = Image.new('RGBA', (W + 2 * pad, H)); wide.paste(ground, (pad, 0)); wide.paste(ground.crop((0, 0, pad, H)).transpose(Image.FLIP_LEFT_RIGHT), (0, 0)); wide.paste(ground.crop((W - pad, 0, W, H)).transpose(Image.FLIP_LEFT_RIGHT), (W + pad, 0)); ground = wide
+    for name in BACK.get(WHO, []): ground.alpha_composite(back[name], (pad, 0))
+    gx0, gy0, gx1, gy1 = max(-pad, cx - r), max(0, cy - r), min(W + pad, cx + r), min(H, cy + r)
+    g = ground.crop((gx0 + pad, gy0, gx1 + pad, gy1)).convert('RGB'); g = g.resize((round(g.width * SCALE), round(g.height * SCALE)), Image.LANCZOS); g.save(out / 'bg.webp', quality=86, method=6)
     data['bg'] = {'src': 'guardian2/%s/bg.webp' % WHO, 'box': [gx0, gy0, gx1 - gx0, gy1 - gy0]}
 js = ROOT / 'src/puppetdata.js'; HEAD = "/* Today's Sign: where the pieces of each layered guardian are. Written by lab8/puppet/pack_layers.py from art/guardians2: not to be changed by hand. */\nwindow.TSPuppetData = "
 allp = {}
