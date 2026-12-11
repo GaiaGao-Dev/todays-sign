@@ -30,6 +30,7 @@
   // (dx, dy) or stretched (sx, sy). A piece not named stays as its parent carries it. Left and right are the viewer's. GAIN makes all of it larger. ----
   var GAIN = 1;
   var MOVES = { venus: { holds: 5, held: 'mask', hand: 'mask_palm', heldAt: [925, 338], thingH: 290, stuff: { gold: ['hair_r_fall', 681, 515, 120], ivory: ['skirt_l', 185, 1296, 142, 0.42], teal: ['skirt_center', 470, 1250, 130], red: ['halo', 400, 230, 120] }, glass: 'mirror_glass', glint: [108, 410], halo: 'halo',
+    cloth: ['corset', 'neckline', 'belt', 'skirt_center', 'skirt_l', 'skirt_r', 'mirror_upperarm', 'mirror_forearm', 'mirror_cuff', 'mirror_sleeve_tail', 'mask_upperarm', 'mask_forearm', 'mask_cuff', 'mask_sleeve_tail'], own: 174, // her clothes, and the hue their colour has as she was painted
     sky: [[745, 200, 15], [896, 205, 17], [160, 226, 13], [1020, 795, 17]], // stars painted in her ground, which are made to twinkle
     pose: function (t, q) {
       var G = GAIN, calm = 1 - 0.5 * (q.calm || 0), br = 0.5 + 0.5 * wave(t, 4.2), sway = wave(t, 6.4, 0.7) * calm, w2 = wave(t, 6.4, 0.95) * calm, w3 = wave(t, 6.4, 1.25) * calm, w4 = wave(t, 6.4, 1.6) * calm;
@@ -106,16 +107,16 @@
   };
   // What a house holds is cut out of her own stuffs (MOVES.stuff: patches of her picture, laid mirrored so that they repeat without a seam). The flat
   // drawing gives the shapes, each colour of it one stuff; then a light from the upper left along its edges, a gold wire run round it, a dark seat.
-  function stuffOf(S) {
-    if (S.stuff) return S.stuff; var out = {}, name, a, b;
+  function stuffOf(S, T) {
+    if (T.stuff) return T.stuff; var out = {}, name, a, b;
     for (name in S.M.stuff) { var d = S.M.stuff[name], p = S.by[d[0]], k = p.at[2] / p.box[2], w = Math.max(8, Math.round(d[3] * k)), c = cv(w * 2, w * 2), g = c.getContext('2d'), sx = p.at[0] + (d[1] - p.box[0]) * k, sy = p.at[1] + (d[2] - p.box[1]) * k;
-      for (a = 0; a < 2; a++) for (b = 0; b < 2; b++) { g.save(); g.translate(a ? 2 * w : 0, b ? 2 * w : 0); g.scale(a ? -1 : 1, b ? -1 : 1); g.drawImage(S.atlas, sx, sy, w, w, 0, 0, w, w); g.restore(); }
+      for (a = 0; a < 2; a++) for (b = 0; b < 2; b++) { g.save(); g.translate(a ? 2 * w : 0, b ? 2 * w : 0); g.scale(a ? -1 : 1, b ? -1 : 1); g.drawImage(T.cv, sx, sy, w, w, 0, 0, w, w); g.restore(); }
       if (d[4]) { g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(252,246,232,' + d[4] + ')'; g.fillRect(0, 0, w * 2, w * 2); g.globalCompositeOperation = 'source-over'; } // made paler: paper, sails and linen are whiter than her skirt
       out[name] = { cv: c, k: k }; }
-    return (S.stuff = out);
+    return (T.stuff = out);
   }
-  function thingOf(S, h) {
-    var px = TPX, st = stuffOf(S), flat = cv(px, px), g = flat.getContext('2d'), e = px / 176, SC = 1.16 * e, tk = px / S.M.thingH, c = cv(px, px), q = c.getContext('2d'), m = cv(px, px), mq = m.getContext('2d'), i;
+  function thingOf(S, h, T) {
+    var px = TPX, st = stuffOf(S, T), flat = cv(px, px), g = flat.getContext('2d'), e = px / 176, SC = 1.16 * e, tk = px / S.M.thingH, c = cv(px, px), q = c.getContext('2d'), m = cv(px, px), mq = m.getContext('2d'), i;
     function pat(name) { var x = st[name], p = g.createPattern(x.cv, 'repeat'); if (p.setTransform) p.setTransform(new DOMMatrix().scaleSelf(tk / x.k / SC)); return p; } // her stuff at the size it has in her picture
     g.translate(px / 2, px / 2 + 4 * e); g.scale(SC, SC); THING[h](g, { metal: pat('gold'), light: pat('ivory'), halo: pat('red'), glass: pat('teal'), ground: '#1A0F1C' });
     for (i = 0; i < 20; i++) q.drawImage(flat, 3.5 * e * Math.cos(i * TAU / 20), 3.5 * e * Math.sin(i * TAU / 20)); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1C0E06'; q.fillRect(0, 0, px, px); q.globalCompositeOperation = 'source-over'; // the seat
@@ -128,17 +129,49 @@
 
 
   function ready() { return !!(root.TSPaint && root.TSPaint.isReady && root.TSPaint.isReady()); }
-  function thingFor(S, h) { if (!S.things[h] && THING[h] && S.ready) S.things[h] = thingOf(S, h); return S.things[h] || null; }
-  function bakeNext(S) { // what the houses hold is made one at a time while nothing is asked of her, never in the middle of a movement
-    for (var h = 2; h <= 12; h++) if (THING[h] && !S.things[h]) { thingFor(S, h); setTimeout(function () { bakeNext(S); }, 40); return; }
+  function thingFor(S, h, T) { T = T || S.plain; if (!T.things[h] && THING[h] && S.ready) T.things[h] = thingOf(S, h, T); return T.things[h] || null; }
+  function bakeNext(S) { // what the houses hold is made one at a time while nothing is asked of her, never in the middle of a movement: for the sheet she will be shown in
+    var T = S.want ? sheetFor(S, S.want[0], S.want[1]) : S.plain, key = S.want ? sheetKey(S.want[0], S.want[1]) : ''; if (T.key !== key) { setTimeout(function () { bakeNext(S); }, 60); return; } // her sheet is still being coloured
+    for (var h = 2; h <= 12; h++) if (THING[h] && !T.things[h]) { thingFor(S, h, T); setTimeout(function () { bakeNext(S); }, 40); return; }
   }
   function setOf(who) {
     var S = SETS[who]; if (S) return S; var D = root.TSPuppetData[who], n = 0, need = 1 + (D.bg ? 1 : 0);
-    S = SETS[who] = { D: D, M: MOVES[who], ready: false, key: null, things: {}, grounds: {}, rgb: null, by: {}, order: D.pieces.slice().sort(function (a, b) { return b.z - a.z; }), cache: cv(CS, CS), W: {} };
+    S = SETS[who] = { D: D, M: MOVES[who], ready: false, key: null, sheets: {}, plain: null, last: null, grounds: {}, rgb: null, by: {}, order: D.pieces.slice().sort(function (a, b) { return b.z - a.z; }), cache: cv(CS, CS), W: {} };
     D.pieces.forEach(function (p) { S.by[p.id] = p; });
-    function got() { if (++n >= need) { S.ready = true; if (S.want) groundOf(S, S.want); setTimeout(function () { bakeNext(S); }, 60); } } // her ground is coloured for this person as soon as it has come, not when she is first shown
+    function got() { if (++n >= need) { S.plain = { key: '', cv: S.atlas, done: true, things: {}, stuff: null }; S.ready = true; if (S.want) { groundOf(S, S.want[0]); sheetFor(S, S.want[0], S.want[1]); } setTimeout(function () { bakeNext(S); }, 60); } } // her ground is coloured for this person as soon as it has come, not when she is first shown
     S.atlas = new Image(); S.atlas.onload = got; S.atlas.src = D.atlas; if (D.bg) { S.bg = new Image(); S.bg.onload = got; S.bg.src = D.bg.src; }
     return S;
+  }
+  // ---- her colours for this person and this mood. The card's ground takes the day master's colour, and so does hers; her clothes go to a colour that
+  // sits beside it (DRESS: the hue her own dress colour is taken to, and how much richer and lighter; a water card leaves her as she was painted), and
+  // the mood works on her clothes as it works on the card (TSPaint.MOOD: duller and darker on a tired or a low day). Gold, ivory, her hair, her
+  // halo and her glass are not touched. The sheet is coloured piece by piece between frames, ahead of the moment she is wanted. ----
+  var DRESS = { wood: [158, 1, 1, 0.6], fire: [332, 1.2, 1.08, 0.3], earth: [72, 1.05, 1.05, 0.3], metal: [208, 0.5, 1.04, 0.5] }, MOODK = 0.85; // by day master: [the hue, how much richer, how much lighter, how much of the painted variation of hue is kept]
+  function moodOf(look) { var M = root.TSPaint && root.TSPaint.MOOD, m = M && look ? M[look] : null; return !m || (m[1] === 1 && m[2] === 1) ? null : [1 + (m[1] - 1) * MOODK, 1 + (m[2] - 1) * MOODK]; } // look: the mood given today, by its name
+  function sheetKey(ground, look) { var g = DRESS[ground] ? ground : '', m = moodOf(look) ? look : ''; return g || m ? g + '|' + m : ''; }
+  function colourPiece(g, p, cloth, tone, dress, own, mood) { // one piece of the sheet, in place
+    var im = g.getImageData(p.at[0], p.at[1], p.at[2], p.at[3]), d = im.data, i, r, gg, b, mx, mn, l, dl, h, sat, w, t, n;
+    for (i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue; r = d[i] / 255; gg = d[i + 1] / 255; b = d[i + 2] / 255; mx = Math.max(r, gg, b); mn = Math.min(r, gg, b); l = (mx + mn) / 2; dl = mx - mn; h = 0; sat = 0;
+      if (dl > 1e-5) { sat = dl / (1 - Math.abs(2 * l - 1) + 1e-6); h = mx === r ? ((gg - b) / dl) % 6 : mx === gg ? (b - r) / dl + 2 : (r - gg) / dl + 4; h *= 60; if (h < 0) h += 360; }
+      t = false;
+      if (tone) { w = (1 - smooth(22, 40, Math.abs(h - 226))) * smooth(0.05, 0.18, sat); if (w > 0.01) { n = hsl2rgb(tone[0] + (h - 226) * 0.5, clamp(sat * tone[1], 0, 1), clamp(l * tone[2], 0, 1)); r += (n[0] / 255 - r) * w; gg += (n[1] / 255 - gg) * w; b += (n[2] / 255 - b) * w; t = true; } } // what is night-blue in her (the ring of her halo) goes with the ground
+      if (cloth && dress && !t) { w = (1 - smooth(34, 54, Math.abs(h - own))) * smooth(0.02, 0.07, sat); if (w > 0.01) { n = hsl2rgb(dress[0] + (h - own) * (dress[3] === undefined ? 0.6 : dress[3]), clamp(sat * dress[1], 0, 1), clamp(l * dress[2], 0, 1)); r += (n[0] / 255 - r) * w; gg += (n[1] / 255 - gg) * w; b += (n[2] / 255 - b) * w; t = true; } }
+      if (cloth && mood) { mx = Math.max(r, gg, b); mn = Math.min(r, gg, b); l = (mx + mn) / 2; r = (l + (r - l) * mood[0]) * mood[1]; gg = (l + (gg - l) * mood[0]) * mood[1]; b = (l + (b - l) * mood[0]) * mood[1]; t = true; } // the mood: duller (toward its own grey) and darker, or richer
+      if (t) { d[i] = clamp(r, 0, 1) * 255; d[i + 1] = clamp(gg, 0, 1) * 255; d[i + 2] = clamp(b, 0, 1) * 255; }
+    }
+    g.putImageData(im, p.at[0], p.at[1]);
+  }
+  function sheetFor(S, ground, look, now) { // the sheet to cut her pieces from: coloured for this person and mood. If it is not made yet it is begun, and until it is done the last one made serves
+    var key = sheetKey(ground, look); if (!key) return S.plain; var T = S.sheets[key]; if (T && T.done) return T;
+    if (!T) {
+      var P = root.TSPaint, c = cv(S.atlas.naturalWidth, S.atlas.naturalHeight), g = c.getContext('2d', { willReadFrequently: true }), tone = ground !== 'water' && P && P.TONE && DRESS[ground] ? P.TONE[ground] : null, dress = DRESS[ground] || null, mood = moodOf(look), q = S.D.pieces.slice(), cl = {};
+      (S.M.cloth || []).forEach(function (id) { cl[id] = 1; }); g.drawImage(S.atlas, 0, 0); T = S.sheets[key] = { key: key, cv: c, done: false, things: {}, stuff: null };
+      T.step = function (all) { var t0 = Date.now(); try { while (q.length && (all || Date.now() - t0 < 10)) { var p = q.pop(); colourPiece(g, p, !!cl[p.id], tone, dress, S.M.own, mood); } } catch (err) { q.length = 0; T.failed = true; } // where the sheet may not be read she stays as she was painted
+        if (!q.length) { T.done = true; if (T.failed) T.cv = S.atlas; S.key = null; S.last = T; } else setTimeout(function () { T.step(); }, 0); };
+      if (now) T.step(true); else setTimeout(function () { T.step(); }, 0);
+    }
+    return T.done ? T : (S.last || S.plain);
   }
   function hsl2rgb(h, s, l) { function f(n) { var k = (n + h / 30) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); } h = ((h % 360) + 360) % 360; return [f(0), f(8), f(4)]; }
   function groundOf(S, ground) { // her ground in the colour of this person's card: what is blue in it goes to the element's own colour, as the card's own ground does; its gold stays gold
@@ -158,7 +191,7 @@
     if (ps) { var c = Math.cos(ps.r || 0), s = Math.sin(ps.r || 0), sx = ps.sx || 1, sy = ps.sy || 1, ax = p.pin[0], ay = p.pin[1]; m = [c * sx, s * sx, -s * sy, c * sy, ax + (ps.dx || 0) - (c * sx * ax - s * sy * ay), ay + (ps.dy || 0) - (s * sx * ax + c * sy * ay)]; }
     return (S.W[id] = p.parent ? mul(world(S, pose, p.parent), m) : m);
   }
-  function build(S, pose, held, ground) { // all the pieces laid down, from the back to the front; held: what stands over her open hand in place of her own thing
+  function build(S, pose, held, ground, T) { // all the pieces laid down, from the back to the front; held: what stands over her open hand in place of her own thing
     var D = S.D, M = S.M, g = S.cache.getContext('2d'), sc = CS / (2 * D.r), V = [sc, 0, 0, sc, -(D.cx - D.r) * sc, -(D.cy - D.r) * sc], i, p, m; S.W = {}; S.pose = pose;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, CS, CS); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     if (S.bg) { g.setTransform(V[0], V[1], V[2], V[3], V[4], V[5]); g.drawImage(groundOf(S, ground), D.bg.box[0], D.bg.box[1], D.bg.box[2], D.bg.box[3]); }
@@ -169,19 +202,20 @@
         m = mul(V, mul(w, [k * c, k * s, -k * s, k * c, M.heldAt[0] + held.dx + k * (px - (c * px - s * py)), M.heldAt[1] + held.dy + k * (py - (s * px + c * py))]));
         g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.globalAlpha = held.al; g.drawImage(held.cv, -TPX / 2, -TPX / 2); g.globalAlpha = 1; continue;
       }
-      m = mul(V, world(S, pose, p.id)); g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.drawImage(S.atlas, p.at[0], p.at[1], p.at[2], p.at[3], p.box[0], p.box[1], p.box[2], p.box[3]);
+      m = mul(V, world(S, pose, p.id)); g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.drawImage(T.cv, p.at[0], p.at[1], p.at[2], p.at[3], p.box[0], p.box[1], p.box[2], p.box[3]);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
-  function prepare(who, ground) { if (!MOVES[who] || !root.TSPuppetData || !root.TSPuppetData[who]) return false; var S = setOf(who); if (ground) { if (S.ready) groundOf(S, ground); else S.want = ground; } return true; } // her pieces are sent for ahead of the moment she is wanted
-  function draw(ctx, who, cx, cy, R, t, o) { // o: { ground, rgb, house, tone, ang, since, gone: { house, tone, since }, still, al }
+  function prepare(who, ground, look) { if (!MOVES[who] || !root.TSPuppetData || !root.TSPuppetData[who]) return false; var S = setOf(who); S.want = [ground, look]; if (S.ready) { if (ground) groundOf(S, ground); sheetFor(S, ground, look); setTimeout(function () { bakeNext(S); }, 80); } return true; } // her pieces are sent for ahead of the moment she is wanted
+  function draw(ctx, who, cx, cy, R, t, o) { // o: { ground, look, rgb, house, tone, ang, since, gone: { house, tone, since }, still, al }
     o = o || {}; if (!MOVES[who] || !root.TSPuppetData || !root.TSPuppetData[who]) return false; var S = setOf(who), D = S.D, M = S.M; if (!S.ready) return false; if (o.rgb && !S.rgb) S.rgb = o.rgb;
     var k = R / 500, tq = o.still ? 0 : Math.floor(t * 12 + 1e-6) / 12, h = o.house || 0, tone = o.tone || '', since = o.still || o.since === undefined ? 9 : Math.max(0, Math.floor(o.since * 12 + 1e-6) / 12), i;
     var g0 = o.gone && !o.still ? o.gone : null, h0 = g0 ? g0.house || 0 : 0, e = easeOut(since / 0.6), q = mixq(qOf(h0, g0 ? g0.tone || '' : ''), qOf(h, tone), e);
+    var T = sheetFor(S, o.ground, o.look, !!o.still);
     function inHand(x) { return x && x !== M.holds && x !== 1 && THING[x] ? x : 0; }
     var cur = inHand(h), prev = inHand(h0), changed = cur !== prev && !o.still, after = since >= PEAK - 1e-6 || !changed, shown = after ? cur : prev, pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1, held = null;
-    if (shown) { var mv = thingMove(ACT[shown].th, tq, after ? tone : ''), th = thingFor(S, shown); if (th) held = { cv: th, r: mv[0], dx: mv[1], dy: mv[2], k: mv[3] * pop, pv: mv[4], al: tone === 'm' && after ? 0.86 : 1 }; } else q.pop = pop; // her own mask comes back the same way
-    var key = [tq, h, h0, tone, Math.min(since, 2), shown, held ? 1 : 0, o.ground || ''].join('|'); if (S.key !== key) { build(S, M.pose(tq, q), held, o.ground); S.key = key; }
+    if (shown) { var mv = thingMove(ACT[shown].th, tq, after ? tone : ''), th = thingFor(S, shown, T); if (th) held = { cv: th, r: mv[0], dx: mv[1], dy: mv[2], k: mv[3] * pop, pv: mv[4], al: tone === 'm' && after ? 0.86 : 1 }; } else q.pop = pop; // her own mask comes back the same way
+    var key = [tq, h, h0, tone, Math.min(since, 2), shown, held ? 1 : 0, o.ground || '', T.key].join('|'); if (S.key !== key) { build(S, M.pose(tq, q), held, o.ground, T); S.key = key; }
     function U(pt) { return [(pt[0] - D.cx) / D.r * 500, (pt[1] - D.cy) / D.r * 500]; } // a place in her picture, on the stage
     function W(id) { return world(S, S.pose, id); }
     ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.globalAlpha *= o.al === undefined ? 1 : o.al; ctx.beginPath(); ctx.arc(0, 0, 500, 0, TAU); ctx.clip();
@@ -204,5 +238,5 @@
     K.wire(ctx, K.circle(0, 0, 497), 2.2, 0.9, true);
     ctx.restore(); return true;
   }
-  root.TSPuppet = { has: function (who) { return !!(MOVES[who] && root.TSPuppetData && root.TSPuppetData[who]); }, draw: draw, prepare: prepare, MOVES: MOVES, ACT: ACT, gain: function (g) { if (g !== undefined) { GAIN = g; for (var w in SETS) SETS[w].key = null; } return GAIN; } };
+  root.TSPuppet = { has: function (who) { return !!(MOVES[who] && root.TSPuppetData && root.TSPuppetData[who]); }, draw: draw, prepare: prepare, MOVES: MOVES, ACT: ACT, DRESS: DRESS, forget: function () { for (var w in SETS) { SETS[w].sheets = {}; SETS[w].last = null; SETS[w].key = null; } }, gain: function (g) { if (g !== undefined) { GAIN = g; for (var w in SETS) SETS[w].key = null; } return GAIN; } };
 })(window);

@@ -10,9 +10,11 @@ OUT = sys.argv[1]; POSES = json.load(open(sys.argv[2])); TILE = int(sys.argv[3])
 CROP = [float(v) for v in sys.argv[5].split(',')] if len(sys.argv) > 5 else None; SIZE = 1000
 JS = """async ([poses, size]) => { const P = window.TSPuppet; P.prepare('venus'); const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); const out = [];
   for (let i = 0; i < 200; i++) { if (P.draw(g, 'venus', size / 2, size / 2, size / 2, 0, {})) break; await new Promise(r => setTimeout(r, 50)); }
-  await new Promise(r => setTimeout(r, 900)); const DEG = Math.PI / 180; let n = 1; const keep = P.MOVES.venus.pose;
+  for (const ps of poses) if (ps.o) P.draw(g, 'venus', size / 2, size / 2, size / 2, 0, ps.o); // her colours for each person and mood asked for are begun, and given time
+  await new Promise(r => setTimeout(r, 2500)); const DEG = Math.PI / 180; let n = 1; const keep = P.MOVES.venus.pose;
   for (const ps of poses) { const pose = {}; for (const k in (ps.p || {})) { const v = ps.p[k]; pose[k] = { r: (v.r || 0) * DEG, dx: v.dx || 0, dy: v.dy || 0, sx: v.sx || 1, sy: v.sy || 1 }; }
     P.MOVES.venus.pose = ps.live ? keep : () => pose;
+    if (ps.dress) { P.DRESS[ps.o.ground] = ps.dress; P.forget(); P.draw(g, 'venus', size / 2, size / 2, size / 2, 0, ps.o); await new Promise(r => setTimeout(r, 1500)); } // a colour for her clothes on trial
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#101018'; g.fillRect(0, 0, size, size);
     P.draw(g, 'venus', size / 2, size / 2, size / 2 - 4, ps.t !== undefined ? ps.t : 100 + (n++), ps.o || {}); out.push(c.toDataURL('image/jpeg', 0.93)); }
   P.MOVES.venus.pose = keep; return out; }"""

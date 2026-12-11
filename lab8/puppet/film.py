@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""film.py <dir> <fps> <seconds> <house[tone]@sec,...> [birth] [scale]: every frame of the paper theatre in the real card, the page's clock held.
+"""film.py <dir> <fps> <seconds> <house[tone]@sec,...> [birth] [scale] [mood]: every frame of the paper theatre in the real card, the page's clock held.
 The plan says which house the bead is at from which second (0 = none), with the day's standing of that house after the number: g well, t badly,
 m nobody home, h the Moon in it (as the house really stands today if left out). Example: film.py /tmp/f 12 8 0@0,5g@1.5,9t@4,1@6"""
 import asyncio, json, pathlib, sys, os, re
 from playwright.async_api import async_playwright
 URL = (pathlib.Path(__file__).resolve().parents[2] / 'docs/index.html').as_uri(); OUT = sys.argv[1]; FPS = int(sys.argv[2]); SECS = float(sys.argv[3])
 PLAN = [(int(re.match(r'\d+', x).group()), (re.sub(r'[\d.@]', '', x.split('@')[0]) or 'r'), float(x.split('@')[1])) for x in sys.argv[4].split(',')]
-BIRTH = sys.argv[5] if len(sys.argv) > 5 else '1995-06-10'; DSF = float(sys.argv[6]) if len(sys.argv) > 6 else 3
+BIRTH = sys.argv[5] if len(sys.argv) > 5 else '1995-06-10'; DSF = float(sys.argv[6]) if len(sys.argv) > 6 else 3; MOOD = sys.argv[7] if len(sys.argv) > 7 else None
 ST = {'lang': 'zh', 'birth': BIRTH, 'btime': '08:30', 'btz': '8', 'gender': 'f', 'R': {}, 'opened': None, 'hintSwipe': True, 'hintHold': True, 'hintPic': True, 'hintBead': True, 'beadSelf': 'x'}
+if MOOD: ST['opened'] = {'key': '2026-12-09', 'half': 'night', 'mood': MOOD, 'part': 'dinner', 'energy': 0.5}  # the day's cards already turned in this mood
 DRAW = """([t, a, niche]) => { const T = window.__TS2, E = window.TSEngine, st = T.state(t), g = T.D.bead.guard, C = E.GUARD_COLOR[g.who], h = niche.house, row = h ? T.D.bead.list[h] : null;
   const sign = h ? E.mod(T.D.person.sunSign + h - 1, 12) : st.bead.sign, ang = h ? window.TSPaint.ringAngle(sign * 30 + 15) : st.bead.a; // the bead stands in the middle of the sign that is this person's house h
   if (niche.tone === 'r') niche.tone = row ? row.tone || 'm' : 'm'; if (niche.p0 && niche.p0.tone === 'r') niche.p0.tone = (T.D.bead.list[niche.p0.house] || {}).tone || 'm'; // r: as the house really stands today

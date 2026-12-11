@@ -1569,7 +1569,7 @@
     var dk = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.03); dk.addColorStop(0, rgb(INK, 0.9 * come * al)); dk.addColorStop(0.82, rgb(INK, 0.74 * come * al)); dk.addColorStop(1, rgb(INK, 0)); ctx.fillStyle = dk; ctx.beginPath(); ctx.arc(cx, cy, R * 1.03, 0, TAU); ctx.fill(); // the middle of the wheel darkens to receive it
     if (staged(n.who)) { // the paper theatre: the wheel's middle darkens, a peak of light, and the stage is there, a little too large, and settles
       var th = still || c >= 0.26, t1h = Math.max(n.t1 === undefined ? n.t0 : n.t1, n.t0 + 0.9), gone = n.p0 ? { house: n.p0.house, tone: n.p0.tone, since: t - t1h } : null;
-      if (th) root.TSPuppet.draw(ctx, n.who, cx, cy, R * (1 + 0.05 * (1 - set)), t, { ground: st.ground, rgb: n.rgb, house: n.house, tone: n.tone || 'm', ang: bd.a, since: still ? 9 : t - t1h, gone: gone, still: still, al: al * (1 - smooth(0, 0.8, shut)) });
+      if (th) root.TSPuppet.draw(ctx, n.who, cx, cy, R * (1 + 0.05 * (1 - set)), t, { ground: st.ground, look: st.look, rgb: n.rgb, house: n.house, tone: n.tone || 'm', ang: bd.a, since: still ? 9 : t - t1h, gone: gone, still: still, al: al * (1 - smooth(0, 0.8, shut)) });
       if (!still && peak > 0.01 && n.out === null) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, cx, cy, R * 1.15, [255, 250, 230], 0.85 * peak * al); ctx.globalCompositeOperation = 'source-over'; }
       else if (!still && !th) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, cx, cy, R * 0.5 * come, [255, 246, 220], 0.5 * come * al); ctx.globalCompositeOperation = 'source-over'; }
       ctx.restore(); return true;
