@@ -209,7 +209,7 @@
       titleZ: Z() ? '今天心情怎么样' : '', titleE: N() ? 'How are you today?' : '', ok: both('就这个', 'THIS ONE'), hint: both('左右滑动', 'SWIPE') };
     if (m.step === 'energy') { // the second question: how much is left in her today
       var W = ENERGY_WORDS[energyLevel(m.e)];
-      st.step = 'energy'; st.e = m.e; st.moodKey = m.moodKey; st.st0 = m.st0; st.touched = !!m.touched; st.wordT = m.lvT; st.trail = m.trail; st.sunA = m.sunA || 0; st.goT = m.goT; st.titleZ = Z() ? '你还剩多少精力' : ''; st.titleE = N() ? 'How much is left in you?' : '';
+      st.step = 'energy'; st.e = m.e; st.moodKey = m.moodKey; st.st0 = m.st0; st.touched = !!m.touched; st.wordT = m.lvT; st.trail = m.trail; st.hist = m.hist; st.flow = m.flow; st.sunA = m.sunA || 0; st.goT = m.goT; st.titleZ = Z() ? '你还剩多少精力' : ''; st.titleE = N() ? 'How much is left in you?' : '';
       st.wordZ = Z() ? W[0] : ''; st.wordE = N() ? W[1] : ''; st.lowZ = Z() ? '快见底' : ''; st.lowE = N() ? 'low' : ''; st.highZ = Z() ? '很充足' : ''; st.highE = N() ? 'full' : ''; st.hint = both('拖动那颗星', 'DRAG THE STAR');
     }
     return st;
@@ -217,11 +217,15 @@
   var SHORT = [['去', 'GO'], ['吃', 'EAT'], ['喝', 'DRINK']], ENERGY_WORDS = [['见底了', 'Running on empty'], ['不多了', 'Not much'], ['还剩一半', 'About half'], ['还不少', 'A good deal'], ['很充足', 'Plenty']];
   function energyLevel(e) { return e < 0.15 ? 0 : e < 0.4 ? 1 : e < 0.6 ? 2 : e < 0.85 ? 3 : 4; } // which of the five lines of words stands over the bar
   function setEnergy(m, e, t, drawn) { // the star is moved: by a finger, a touch on the bar or a key. drawn: it is being drawn along, and throws a few sparks behind it (the scene draws them from m.trail: where, when, which way)
-    var lv = energyLevel(e), n, k, dir; t = t === undefined ? clock : t;
+    var lv = energyLevel(e), n, k, dir, h = m.hist, was; t = t === undefined ? clock : t;
+    if (h && !reduced && e !== m.e) { was = h[h.length - 1]; if (was && t - was[0] < 0.008) was[2] = e; else h.push([t, m.e, e]); while (h.length && (t - h[0][0] > 3.2 || h.length > 200)) h.shift(); } /* every step the star takes: when, from where, to where. The scene swings the metal and the chains from these, and lights the marks and the teeth that were passed; three seconds of them are enough */
     if (!drawn || reduced || !m.trail || m.trailE === undefined || m.trailE === null) m.trailE = e; /* where the last spark was thrown, or where the finger took hold */
     else if (Math.abs(e - m.trailE) > 0.06) { dir = e > m.trailE ? 1 : -1; n = Math.min(4, Math.floor(Math.abs(e - m.trailE) / 0.06)); for (k = 1; k <= n; k++) m.trail.push([m.trailE + dir * 0.06 * k, t, dir]); m.trailE += dir * 0.06 * n; while (m.trail.length && (t - m.trail[0][1] > 1 || m.trail.length > 14)) m.trail.shift(); }
     if (lv !== m.lv) { m.lv = lv; m.lvT = t; } // the words change: the scene gives them a flare from this moment
     m.e = e; m.touched = true;
+  }
+  function energyTick(m, t, dt) { // what the second question adds up from frame to frame, since a speed that changes cannot be read off the clock: how far the Sun's rays have turned (faster the nearer the star is to it), and the metal's own time (m.flow: it runs slow when little is left and fast when much is). Steps of the star that have died away are dropped
+    if (reduced) return; m.sunA = (m.sunA || 0) + dt * Sc.sunSpin(m.e); m.flow = (m.flow || 0) + dt * Sc.flowRate(m.e); while (m.hist && m.hist.length && t - m.hist[0][0] > 3.2) m.hist.shift();
   }
   function dutyState() { // what is shown as the day begins: the Moon as she is today, and the day's lucky colour, quarter and number
     var t = E.todayLuck(D.person, D.ctx), z = Z(), pc = Math.round(t.phase.lit * 100), nm = t.phase.en.replace(/^[a-z]/, function (c) { return c.toUpperCase(); });
@@ -282,7 +286,7 @@
       if (!(drag && drag.kind === 'mood') && m.pos !== m.to) m.pos = reduced || Math.abs(m.to - m.pos) < 0.002 ? m.to : m.pos + (m.to - m.pos) * Math.min(1, dt * 10);
       if (m.a !== m.aTo) m.a = reduced || Math.abs(m.aTo - m.a) < 0.01 ? m.aTo : m.a + (m.aTo - m.a) * Math.min(1, dt * 8);
       if (m.aTo === 0 && m.a === 0) V.mood = null;
-      if (m.step === 'energy' && !reduced) m.sunA = (m.sunA || 0) + dt * Sc.sunSpin(m.e); // the Sun's rays turn faster the nearer the star is to it: a speed that changes has to be added up
+      if (m.step === 'energy') energyTick(m, t, dt);
     }
     ticks++;
     if (window.__TS_HOLD) { requestAnimationFrame(frame); return; }
@@ -313,7 +317,7 @@
   // where their gold lies), and only then does anything move, so that nothing stalls half way through.
   function toEnergy(mood) { // the mood is given: the button lights, and the second question takes the place of the first
     var m = V.mood; if (!m || m.go) return; m.go = mood;
-    setTimeout(function () { if (V.mood !== m) return; if (L && P.isReady()) Sc.readyEnergy(L, state(clock), mood); /* its pieces are cut now, in the pause, and its clock starts after */ m.go = null; m.step = 'energy'; m.moodKey = mood; m.e = 0.5; m.touched = false; m.trail = []; m.trailE = null; m.sunA = 0; m.goT = null; m.lv = energyLevel(0.5); m.st0 = m.lvT = reduced ? clock : performance.now() / 1000 + 0.02; }, reduced ? 0 : 190);
+    setTimeout(function () { if (V.mood !== m) return; if (L && P.isReady()) Sc.readyEnergy(L, state(clock), mood); /* its pieces are cut now, in the pause, and its clock starts after */ m.go = null; m.step = 'energy'; m.moodKey = mood; m.e = 0.5; m.touched = false; m.trail = []; m.trailE = null; m.hist = []; m.flow = 0; m.sunA = 0; m.goT = null; m.lv = energyLevel(0.5); m.st0 = m.lvT = reduced ? clock : performance.now() / 1000 + 0.02; }, reduced ? 0 : 190);
   }
   function confirmMood(mood, energy) {
     var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; /* the star answers from this moment */
@@ -673,5 +677,5 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(warm);
   requestAnimationFrame(frame);
   function drawAt(t, over) { var st = state(t); for (var k in over || {}) st[k] = over[k]; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); L = Sc.render(ctx, cw, ch, st); return true; }
-  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state, setEnergy: setEnergy, toEnergy: toEnergy, confirmMood: confirmMood };
+  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state, setEnergy: setEnergy, energyTick: energyTick, toEnergy: toEnergy, confirmMood: confirmMood };
 })();
