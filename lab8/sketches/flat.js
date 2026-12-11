@@ -1,7 +1,7 @@
 /* Today's Sign: flat sketches of the guardians, for the owner to paint from.
    Her layered Venus was painted from a sketch like these. Each stands on the same canvas (1086 by 1448) and the same round stage (its middle at
    543, 612, reaching 566; only what is inside the round shows in the card). They are not all women and not all people, and no two stand alike:
-   a lion-headed Sun, the Moon sitting in her crescent, an ibis-headed Mercury in stride, Mars a knight, a horse-headed Jupiter, a goat-headed
+   a lion-headed Sun, the Moon sitting in her crescent, a falcon-headed Mercury in stride, Mars a knight, a horse-headed Jupiter, a goat-headed
    Saturn, the child Uranus in a hoop, Neptune of the sea people, an ox-headed Pluto. What they share is what the theatre needs: one hand keeps
    what is the guardian's own, the other is open with something of a house standing over it (a layer to itself). Flat inks only. These are
    sketches of who stands how and wears what; the painting, and the cutting into layers, is hers. `python3 lab8/sketches/render.py` writes them
@@ -57,7 +57,7 @@
   };
 
   // ---- the measure of a figure: (0, 0) is the pit of the neck; it is set on the stage 1.62 times this size (the stage is 500 in radius), times its own k ----
-  var FS = 1.62, FY = 14, KNOW = 1, LEAN = 0; // KNOW, LEAN: the size and the lean of the figure being drawn, so that what a house holds is as large, and as upright, in every sketch
+  var FS = 1.62, FY = 14, KNOW = 1, LEAN = 0, VARIANT = null; // KNOW, LEAN: the size and the lean of the figure being drawn, so that what a house holds is as large, and as upright, in every sketch
   var HEAD = 'M0,-153 C30,-153 45,-128 45,-98 C45,-68 26,-42 0,-38 C-26,-42 -45,-68 -45,-98 C-45,-128 -30,-153 0,-153 Z', HAIRLINE = 'M0,-160 C-26,-158 -49,-136 -51,-94 C-40,-122 -18,-138 0,-140 C18,-138 40,-122 51,-94 C49,-136 26,-158 0,-160 Z';
   var SHOULDERS = 'M-17,-50 L-20,2 C-48,8 -80,16 -96,34 L-78,66 L78,66 L96,34 C80,16 48,8 20,2 L17,-50 Z', SHOULDERS_M = 'M-21,-50 L-24,0 C-54,6 -90,14 -110,34 L-90,70 L90,70 L110,34 C90,14 54,6 24,0 L21,-50 Z';
   var BODICE = 'M-78,42 C-46,56 -24,62 0,62 C24,62 46,56 78,42 C84,92 62,150 42,200 L-42,200 C-62,150 -84,92 -78,42 Z', CHEST = 'M-92,42 C-54,58 -26,62 0,62 C26,62 54,58 92,42 C96,96 80,150 64,200 L-64,200 C-80,150 -96,96 -92,42 Z';
@@ -178,11 +178,52 @@
     at(ctx, 24, -22, 0, function () { ell(ctx, 268, 182, 34, 25, -0.2, C.light); disc(ctx, 298, 194, 9, C.light); disc(ctx, 242, 154, 19, C.light);
       fl(ctx, 'M236,140 C228,120 230,100 238,88 C246,102 248,122 247,140 Z', C.light); fl(ctx, 'M249,140 C247,120 252,102 262,92 C267,108 265,126 259,142 Z', C.light); ln(ctx, 'M240,132 C237,118 237,106 240,98', C.gownB, 2.4); disc(ctx, 234, 152, 2.6, C.sil); });
   } };
-  // ---- Mercury: the quick-tongued messenger, with the head of an ibis (the long bill for the quick tongue; the ibis is the scribe's bird). Seen whole and in mid stride: a short tunic, a cloak that flies behind, wings at his heels and on his cap; the staff of two snakes held high, a letter held out ahead ----
+  // ---- Mercury: the quick-tongued messenger, with the head of a bird. The first sketch gave him an ibis, which the owner found ugly; now it is a falcon (the quickest thing that flies), and two others are kept here to choose from (BIRD: an owl, a crane). Seen whole and in mid stride: a short tunic, a cloak that flies behind, a collar of feathers, wings at his heels and at his temple; the staff of two snakes held high, a letter held out ahead ----
   var SLIM = 'M-72,40 C-42,54 -20,58 0,58 C20,58 42,54 72,40 C76,100 64,150 52,196 L-52,196 C-64,150 -76,100 -72,40 Z';
   function wing(ctx, C, n, len) { for (var i = 0; i < n; i++) at(ctx, 0, 0, (-34 + i * 17) * DEG, function () { ell(ctx, len * (0.62 - i * 0.04), 0, len * (0.5 - i * 0.04), len * 0.1, 0, i % 2 ? C.metal : C.light); }); }
-  WHO.mercury = { thing: 3, k: 0.72, oy: -56, lean: 5, draw: function (ctx, C) {
-    var cream = C.gownA, blue = C.gownB, yellow = C.gownC, pale = C.hair;
+  function ruff(ctx, C) { for (var i = -4; i <= 4; i++) leaf(ctx, i * 12, 2 + Math.abs(i) * 2.4, 36, (90 - i * 13) * DEG, i % 2 ? C.gownB : C.hair); ln(ctx, 'M-26,5 Q0,15 26,5', C.gownC, 5); disc(ctx, 0, 11, 5, C.thingRed); }
+  var FALCON = 'M-34,-64 C-46,-92 -46,-128 -24,-146 C-6,-158 26,-159 44,-148 C52,-143 55,-136 55,-126 L54,-102 C50,-90 44,-76 34,-60 Z';
+  var OWLFACE = 'M0,-148 C-20,-166 -54,-154 -55,-116 C-55,-82 -28,-56 0,-44 C28,-56 55,-82 55,-116 C54,-154 20,-166 0,-148 Z';
+  var BIRD = {
+    // a falcon, seen from the side: a dark hood, the stripe under the eye, a hooked bill, a wing at the temple
+    falcon: function (ctx, C) { var pale = C.hair, slate = '#3b4856', dark = C.sil, yellow = C.gownC;
+      fl(ctx, 'M-30,12 C-34,-20 -36,-44 -34,-64 L34,-60 C36,-40 34,-14 30,12 Z', pale); ln(ctx, 'M-12,-42 L0,-35 L12,-42 M-13,-25 L0,-18 L13,-25', slate, 2.6);
+      grow(ctx, 0, -64, 1.06, -5 * DEG, function () {
+        fl(ctx, FALCON, pale);
+        fl(ctx, 'M-34,-64 C-46,-92 -46,-128 -24,-146 C-6,-158 26,-159 44,-148 C50,-144 54,-139 55,-133 C44,-142 28,-146 14,-140 C0,-134 -8,-116 -8,-92 C-8,-78 -16,-68 -34,-64 Z', slate);
+        fl(ctx, 'M27,-120 C37,-106 37,-86 26,-68 C18,-84 16,-102 19,-118 Z', slate); ln(ctx, 'M22,-122 C8,-116 -4,-106 -10,-92', yellow, 2.6);
+        fl(ctx, 'M52,-137 C63,-140 76,-133 82,-121 C86,-111 84,-100 77,-93 C77,-101 73,-107 65,-110 L54,-110 Z', dark);
+        fl(ctx, 'M52,-137 C59,-139 66,-136 70,-130 L65,-112 L54,-110 Z', yellow); disc(ctx, 61, -126, 2.2, dark);
+        fl(ctx, 'M54,-110 L68,-109 C66,-103 60,-100 54,-100 Z', slate);
+        disc(ctx, 34, -128, 11, yellow); disc(ctx, 34, -128, 8, dark); disc(ctx, 36.6, -130.6, 2.2, C.light);
+        fl(ctx, 'M10,-140 C26,-147 44,-145 55,-136 C44,-139 30,-139 15,-134 Z', dark);
+        at(ctx, -8, -134, -158 * DEG, function () { wing(ctx, C, 4, 82); });
+        ln(ctx, 'M-8,-136 C8,-153 30,-157 47,-146', yellow, 4); disc(ctx, -8, -134, 7.4, yellow); disc(ctx, -8, -134, 3, dark);
+      });
+      ruff(ctx, C); },
+    // an owl, seen from the front: a pale face shaped like a heart, dark eyes, small wings where the ears would be
+    owl: function (ctx, C) { var pale = C.hair, slate = C.gownB, dark = C.sil, yellow = C.gownC;
+      fl(ctx, 'M-30,12 C-34,-10 -34,-30 -30,-48 L30,-48 C34,-30 34,-10 30,12 Z', slate);
+      mirror(ctx, function () { at(ctx, 50, -138, -46 * DEG, function () { wing(ctx, C, 4, 58); }); });
+      fl(ctx, 'M0,-172 C-46,-172 -68,-142 -64,-100 C-60,-64 -34,-40 0,-30 C34,-40 60,-64 64,-100 C68,-142 46,-172 0,-172 Z', slate);
+      [[-30, -158], [-12, -165], [10, -166], [30, -158], [-46, -142], [46, -142], [-58, -112], [58, -112], [-52, -82], [52, -82]].forEach(function (p) { disc(ctx, p[0], p[1], 2.6, pale); });
+      fl(ctx, OWLFACE, pale); ln(ctx, OWLFACE, yellow, 2.6); ln(ctx, 'M0,-148 L0,-106', C.skinShade, 2);
+      mirror(ctx, function () { disc(ctx, 24, -112, 14, C.skinShade); disc(ctx, 24, -112, 10.4, dark); disc(ctx, 27, -115.4, 2.8, C.light); ln(ctx, 'M10,-128 C20,-134 34,-132 42,-124', slate, 2.6); });
+      fl(ctx, 'M-7,-101 C-5,-87 -2,-77 0,-70 C2,-77 5,-87 7,-101 C3,-106 -3,-106 -7,-101 Z', yellow);
+      ruff(ctx, C); },
+    // a crane, seen from the side: a long neck with black down its front, a red crown, a long straight bill
+    crane: function (ctx, C) { var pale = C.light, dark = C.sil, red = C.thingRed, yellow = C.gownC;
+      fl(ctx, 'M-18,12 C-22,-30 -20,-70 -6,-108 C0,-126 8,-140 14,-150 L38,-142 C30,-128 23,-112 21,-92 C17,-56 18,-22 18,12 Z', pale);
+      fl(ctx, 'M18,12 C18,-22 17,-56 21,-92 C23,-112 30,-128 38,-142 L27,-146 C17,-128 11,-108 9,-88 C5,-52 6,-20 6,12 Z', dark);
+      at(ctx, 8, -164, -166 * DEG, function () { wing(ctx, C, 3, 62); });
+      ell(ctx, 26, -160, 25, 19, -0.2, pale); fl(ctx, 'M5,-171 C13,-187 39,-187 47,-171 C37,-177 15,-177 5,-171 Z', red);
+      fl(ctx, 'M30,-148 C40,-148 47,-153 48,-161 L46,-151 C41,-145 35,-145 30,-148 Z', dark);
+      fl(ctx, 'M45,-169 L138,-150 L45,-152 Z', yellow); ln(ctx, 'M47,-161 L130,-150', dark, 1.6);
+      disc(ctx, 33, -163, 5, yellow); disc(ctx, 33, -163, 3.2, dark);
+      ruff(ctx, C); }
+  };
+  WHO.mercury = { thing: 3, k: 0.76, oy: -82, lean: 5, head: 'falcon', draw: function (ctx, C) {
+    var cream = C.gownA, blue = C.gownB, yellow = C.gownC;
     halo(ctx, 0, -104, function () { mirror(ctx, function () { at(ctx, 150, 30, 0, function () { wing(ctx, C, 5, 230); }); }); disc(ctx, 0, 0, 186, C.halo); ring(ctx, 0, 0, 204, C.rim, 3); });
     fl(ctx, 'M-66,34 C-130,14 -222,34 -298,98 C-248,106 -216,138 -206,196 C-166,152 -112,132 -62,124 Z', blue); ln(ctx, 'M-298,98 C-248,106 -216,138 -206,196', yellow, 3.4); ln(ctx, 'M-80,60 C-140,56 -200,76 -246,110 M-76,92 C-124,96 -170,120 -198,160', C.sil, 2.6);
     // the leg behind, the leg in front, a wing at each heel
@@ -196,12 +237,7 @@
     clipTo(ctx, SLIM, function () { poly(ctx, [-80, 40, -50, 40, 64, 200, 28, 200], blue); ln(ctx, 'M-50,40 L64,200', yellow, 3); });
     fl(ctx, 'M-54,184 L54,184 L52,200 L-52,200 Z', yellow); disc(ctx, 0, 192, 10, C.metal); ring(ctx, 0, 192, 5, C.ground, 2.2);
     poly(ctx, [40, 182, 66, 176, 72, 200, 44, 204], C.light); fl(ctx, 'M30,198 L80,198 L82,248 L32,248 Z', blue); ln(ctx, 'M30,198 L55,222 L80,198', yellow, 3);
-    // the neck, the plumes at the back of the head, the bill, the head, the cap and its wing
-    fl(ctx, 'M-16,8 C-18,-30 -13,-60 -7,-88 L22,-92 C22,-60 20,-30 18,8 Z', pale); ln(ctx, 'M-20,5 Q0,16 22,5', C.gownC, 6);
-    leaf(ctx, -18, -122, 76, 166 * DEG, pale); leaf(ctx, -20, -110, 64, 182 * DEG, C.metal); leaf(ctx, -14, -134, 58, 150 * DEG, C.metal);
-    fl(ctx, 'M34,-131 C78,-131 128,-100 160,-32 C114,-78 74,-98 36,-97 Z', yellow); ln(ctx, 'M40,-114 C80,-110 124,-86 154,-40', C.sil, 2);
-    disc(ctx, 8, -112, 37, pale); disc(ctx, 22, -118, 8.6, yellow); disc(ctx, 22, -118, 4.6, C.sil);
-    fl(ctx, 'M-27,-134 C-23,-168 33,-170 43,-138 Z', blue); ln(ctx, 'M-37,-132 C-10,-142 32,-144 55,-136', yellow, 5); at(ctx, -2, -152, -152 * DEG, function () { wing(ctx, C, 3, 54); });
+    BIRD[VARIANT && BIRD[VARIANT] ? VARIANT : this.head](ctx, C); // his neck and head
     // the hand that holds the staff high
     seg(ctx, [-146, -16], [-136, -112], 28, 20, blue); seg(ctx, [-138, -92], [-136, -112], 26, 25, yellow);
     grip(ctx, C, [-136, -112], -84 * DEG, -90 * DEG, function (ctx, C) { var p = new Path2D(), q = new Path2D(), i, x, y; ln(ctx, 'M-40,0 L112,0', C.metal, 6); for (i = 0; i <= 40; i++) { x = 14 + i * 2; y = 13 * Math.sin(i / 40 * TAU * 1.5) * (1 - i / 60); p.lineTo(x, y); q.lineTo(x, -y); } ln(ctx, p, C.light, 4.4); ln(ctx, q, yellow, 4.4); disc(ctx, 96, 15, 5, C.light); disc(ctx, 96, -15, 5, yellow);
@@ -393,8 +429,8 @@
     open(ctx, C, [92, 176], -22 * DEG, -1, 8, -38, -112);
   } };
 
-  function draw(ctx, who) { // the whole canvas of a sketch: her painted Venus stands on the same one
-    var C = INK[who], F = WHO[who]; if (!F) return false; ctx.save(); ctx.translate(543, 612); ctx.scale(566 / 500, 566 / 500); figure(ctx, C, F); ctx.restore(); return true;
+  function draw(ctx, who, variant) { // the whole canvas of a sketch: her painted Venus stands on the same one. variant: another head to try on one who has several (Mercury)
+    var C = INK[who], F = WHO[who]; if (!F) return false; VARIANT = variant || null; ctx.save(); ctx.translate(543, 612); ctx.scale(566 / 500, 566 / 500); figure(ctx, C, F); ctx.restore(); return true;
   }
   root.TSFlat = { draw: draw, who: Object.keys(WHO), INK: INK };
 })(window);
