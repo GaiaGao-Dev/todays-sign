@@ -12,6 +12,33 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[2]; WHO = sys.argv[1]; SCALE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.75
 STAGE = {'venus': (543, 612, 566)}  # the round of the stage in her picture: its middle and how far it reaches
 SHEET = 1400; GAP = 2
+# What the pack left rough where one piece lies under another, and so is seen only when the piece above it moves far, is mended here (her files are not
+# changed). 'trim_x' cuts a piece off outside two lines; 'mirror_up' continues what is below a line upward over a rough patch, as a mirror would;
+# 'calm' gives pixels much redder-brighter than the piece is the piece's own colour from the other side of its pin.
+MEND = {'venus': {'neckline': [('trim_x', 386, 684)], 'corset': [('mirror_up', 334, 384, 722), ('mirror_up', 688, 742, 730)], 'shoulders': [('calm', 56)]}}
+def mend(l, im):
+    px = im.load(); w, h = im.size
+    for m in MEND.get(WHO, {}).get(l['id'], []):
+        if m[0] == 'trim_x':
+            for y in range(h):
+                for x in list(range(0, m[1] + 4)) + list(range(m[2] - 4, w)):
+                    r, g, b, a = px[x, y]
+                    if a: k = max(0.0, min(1.0, (x - m[1]) / 4.0)) if x < m[1] + 4 else max(0.0, min(1.0, (m[2] - x) / 4.0)); px[x, y] = (r, g, b, int(a * k))
+        elif m[0] == 'mirror_up':
+            for y in range(0, m[3]):
+                for x in range(m[1], m[2]):
+                    if px[x, y][3]:
+                        q = px[x, min(h - 1, 2 * m[3] - y)]
+                        if q[3] > 200: px[x, y] = (q[0], q[1], q[2], px[x, y][3])
+        elif m[0] == 'calm':
+            ax = int(round(l['anchor_px'][0])); good = [px[x, y] for y in range(0, h, 3) for x in range(0, w, 3) if px[x, y][3] > 250 and px[x, y][0] <= m[1]]; mean = tuple(sum(c[i] for c in good) // len(good) for i in range(3)); n = 0
+            for y in range(h):
+                for x in range(w):
+                    r, g, b, a = px[x, y]
+                    if a and r > m[1]:
+                        x2 = 2 * ax - x; q = px[x2, y] if 0 <= x2 < w else (0, 0, 0, 0); px[x, y] = (q[0], q[1], q[2], a) if q[3] > 250 and q[0] <= m[1] else (mean[0], mean[1], mean[2], a); n += 1
+            print('  mended', l['id'], n, 'pixels')
+    return im
 src = ROOT / 'art/guardians2' / WHO; piv = json.load(open(src / 'pivots.json')); W, H = piv['canvas_px']; cx, cy, r = STAGE[WHO]
 out = ROOT / 'docs/guardian2' / WHO; out.mkdir(parents=True, exist_ok=True)
 def path_of(l):
@@ -19,7 +46,7 @@ def path_of(l):
     return p if p.exists() else src / 'layers' / pathlib.Path(l['file']).name
 layers = sorted(piv['layers'], key=lambda l: l['order_top_to_bottom']); last = layers[-1]['order_top_to_bottom']; cut = []; ground = None
 for l in layers:
-    im = Image.open(path_of(l)).convert('RGBA'); assert im.size == (W, H), (l['file'], im.size); bb = im.getchannel('A').getbbox()
+    im = mend(l, Image.open(path_of(l)).convert('RGBA')); assert im.size == (W, H), (l['file'], im.size); bb = im.getchannel('A').getbbox()
     if l.get('parent') is None and l['order_top_to_bottom'] == last and bb == (0, 0, W, H): ground = im; continue
     x0, y0, x1, y1 = max(0, bb[0] - 2), max(0, bb[1] - 2), min(W, bb[2] + 2), min(H, bb[3] + 2); w2, h2 = max(1, round((x1 - x0) * SCALE)), max(1, round((y1 - y0) * SCALE))
     small = im.crop((x0, y0, x1, y1)).convert('RGBa').resize((w2, h2), Image.LANCZOS).convert('RGBA')
