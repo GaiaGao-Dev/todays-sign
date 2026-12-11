@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """pose.py out.jpg poses.json [tile] [cols] [x0,y0,x1,y1]: the layered guardian alone, in given poses, side by side: to find how far a joint
 turns before the pieces part. poses.json: [{"n": "name", "p": {"piece": {"r": degrees, "dx": .., "dy": .., "sx": .., "sy": ..}}}], or
-{"n": .., "live": true, "t": seconds, "o": {what TSPuppet.draw is given: house, tone, since, gone, ang}} for a frame as the page would draw it."""
+{"n": .., "live": true, "t": seconds, "o": {what TSPuppet.draw is given: house, tone, since, gone, ang}} for a frame as the page would draw it.
+On trial in a pose: "dress": a colour for the clothes on that ground; "keep": [pieces] held back from the ground's colour ([] for none more)."""
 import asyncio, json, os, pathlib, sys, io, base64
 from playwright.async_api import async_playwright
 from PIL import Image, ImageDraw
@@ -14,6 +15,7 @@ JS = """async ([poses, size, WHO]) => { const P = window.TSPuppet; P.prepare(WHO
   await new Promise(r => setTimeout(r, 2500)); const DEG = Math.PI / 180; let n = 1; const keep = P.MOVES[WHO].pose;
   for (const ps of poses) { const pose = {}; for (const k in (ps.p || {})) { const v = ps.p[k]; pose[k] = { r: (v.r || 0) * DEG, dx: v.dx || 0, dy: v.dy || 0, sx: v.sx || 1, sy: v.sy || 1 }; }
     P.MOVES[WHO].pose = ps.live ? keep : () => pose;
+    if (ps.keep !== undefined) { if (!P.MOVES[WHO].keep0) P.MOVES[WHO].keep0 = (P.MOVES[WHO].keep || []).slice(); P.MOVES[WHO].keep = P.MOVES[WHO].keep0.concat(ps.keep); P.forget(); P.draw(g, WHO, size / 2, size / 2, size / 2, 0, ps.o); await new Promise(r => setTimeout(r, 1500)); } // pieces held back from the ground's colour, on trial
     if (ps.dress) { P.DRESS[ps.o.ground] = ps.dress; P.forget(); P.draw(g, WHO, size / 2, size / 2, size / 2, 0, ps.o); await new Promise(r => setTimeout(r, 1500)); } // a colour for her clothes on trial
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#101018'; g.fillRect(0, 0, size, size);
     P.draw(g, WHO, size / 2, size / 2, size / 2 - 4, ps.t !== undefined ? ps.t : 100 + (n++), ps.o || {}); out.push(c.toDataURL('image/jpeg', 0.93)); }
