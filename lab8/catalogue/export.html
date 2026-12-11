@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8">
+<body style="margin:0;background:#111">
+<script>
+/* Every picture of the catalogue (what to eat, what to drink, where to go) drawn by itself, for export.py to save as a file.
+   The pictures are not files anywhere: food.js and places.js draw them when a card is made. */
+['engine', 'food', 'places'].forEach(function (n) { document.write('<script src="../../src/' + n + '.js"><\/script>'); });
+</script>
+<script>
+window.LIST = function () { var E = TSEngine, out = []; [['GEN', E.GEN], ['MENU', E.MENU], ['DO', E.DO]].forEach(function (g) { g[1].forEach(function (it) { out.push({ list: g[0], id: it.id, cat: it.cat, kind: it.kind, en: it.en, zh: it.zh, nEn: it.nEn || '', nZh: it.nZh || '', glyph: it.glyph || '', has: TSFood.has(it.id) }); }); }); return out; };
+window.SHOT = function (id, px, gilt, bg, type, q) { var cv = TSFood.draw(id, px, gilt), c = document.createElement('canvas'); c.width = c.height = px; var g = c.getContext('2d'); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, px, px); } g.drawImage(cv, 0, 0, px, px); if (cv.over) g.drawImage(cv.over, 0, 0, px, px); return c.toDataURL(type || 'image/png', q); };
+</script>
