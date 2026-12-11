@@ -13,7 +13,6 @@
                                                stop on), rest.jpg and rest-high.jpg (every frame of a stretch at rest), bar-in.jpg bar-idle.jpg
                                                bar-drag.jpg bar-answer.jpg (the bar alone, large), film.mp4, bar.mp4 (the bar alone: at rest, and the
                                                quick drag with what follows it)
-  energyfilm.py keys OUT.jpg                   the arrow keys: one frame before each of six steps and a few after it (the wheels step with the star)
   energyfilm.py reduced OUT.jpg                the same moments with prefers-reduced-motion: states must switch at once, nothing may move by itself,
                                                and the wheels must still stand where the star puts them
   energyfilm.py cost [OUT.json] [BASE]         what one frame of the screen costs (390x844, device scale factor 3); BASE: another checkout to set beside it
@@ -185,7 +184,8 @@ STEP = """(o) => { const T = window.__TS2, V = T.V, Sc = window.TSScene; window.
     for (const s of o.moves) {                                                    // the page's own way of moving the star: the words' moment, the sparks and the list of its steps come from it
       if (s.grab) T.setEnergy(m, m.e, s.t, false);                                // the finger takes hold: where the sparks are counted from
       if (Math.abs(s.e - m.e) > 1e-9) T.setEnergy(m, s.e, s.t, s.drawn); }
-    T.energyTick(m, o.t, o.dt);                                                   // and its own way of adding up what cannot be read off the clock
+    const K = window.__film || (window.__film = { flow: 0, sunA: 0 }); if (o.since0) { K.flow = 0; K.sunA = 0; }
+    m.flow = K.flow; m.sunA = K.sunA; T.energyTick(m, o.t, o.dt); K.flow = m.flow; K.sunA = m.sunA;   // its own way of adding up what cannot be read off the clock; what the page's own clock has added meanwhile (it runs on while a frame is being photographed) is thrown away
     if (o.go && !m.go) { m.go = o.mood; m.goT = o.t; }
   }
   T.drawAt(o.t, o.over || {}); return { e: m.e, trail: (m.trail || []).length, hist: (m.hist || []).length, flow: m.flow, lv: m.lv }; }"""
@@ -198,7 +198,7 @@ async def film(outdir, el='water', mood='calm', lang='zh', reduced=False, width=
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--allow-file-access-from-files']); errs = []
         ctx, page = await open_page(b, BIRTH[el], lang, reduced=reduced, errs=errs)
         ramp = await page.evaluate("JSON.stringify(window.TSGlass.MOOD['%s'].ramp)" % mood)
-        n = PRE + round(T_ANSWER * FPS) + 1; st0 = T0 + PRE / FPS; log = []; k = 0; gone = 0.0; held = False; was = False
+        n = PRE + round(T_ANSWER * FPS) + 1; st0 = T0 + PRE / FPS; log = []; k = 0; gone = 0.0; held = False; was = False; begun = False
         for i in range(n):
             t = T0 + i / FPS + gone; since = t - st0; o = {'t': t, 'dt': 1 / FPS, 'mood': mood, 'begin': i == 0, 'a': 1, 'st0': st0, 'ready': True}
             if since < -1e-9: o['phase'] = 'mood'
@@ -206,7 +206,7 @@ async def film(outdir, el='water', mood='calm', lang='zh', reduced=False, width=
                 moves = []
                 for j in range(SUB):   # where the finger was at each of its moves since the last frame
                     tj = t - (SUB - 1 - j) / (FPS * SUB); e, drawn = star_at(tj - st0); moves.append({'t': tj, 'e': e, 'drawn': drawn, 'grab': drawn and not was}); was = drawn
-                o.update(phase='energy', moves=moves, go=since >= T_HOLD - 1e-9)
+                o.update(phase='energy', moves=moves, go=since >= T_HOLD - 1e-9, since0=not begun); begun = True
                 if held: after = since - go_at - STALL; o['a'] = max(0.02, 2.718281828 ** (-8 * after)); o['over'] = {'flash': {'t0': go_at + STALL + 0.03 - 1 / FPS + st0, 'ramp': json.loads(ramp), 'sunny': mood in ('great', 'celebrating', 'restless')}}   # the cards are made, the question goes and the ceremony begins
             r = await page.evaluate(STEP, o); log.append((k, round(since, 3), r)); shot = await page.screenshot(type='jpeg', quality=93)
             bar = await page.screenshot(type='png', clip={'x': BAR[0], 'y': BAR[1], 'width': BAR[2] - BAR[0], 'height': BAR[3] - BAR[1]})
