@@ -38,7 +38,7 @@ changed without her word; until then everything is committed on `dev`.
 ## Shape of the code
 
 Plain scripts, concatenated in this order (see `build.py`):
-`engine, artdata, hanzi, paint, food, places, card, looks, dusk, bazi, glass, guardian, clips, puppetdata, puppet, scene, page`. Each
+`engine, artdata, hanzi, paint, food, places, picdata, pics, card, looks, dusk, bazi, glass, guardian, clips, puppetdata, puppet, scene, page`. Each
 attaches one object to `window` (`TSEngine`, `TSArtData`, `TSHanzi`, `TSPaint`, `TSFood`, `TSCard`, `TSBazi`, `TSGlass`,
 `TSGuardian`, `TSClips`, `TSPuppet`, `TSScene`). No modules, no build step
 beyond concatenation, no dependencies at run time except web fonts.
@@ -101,8 +101,14 @@ beyond concatenation, no dependencies at run time except web fonts.
   at the noon of the card day, an angle of the Moon's or one between two slow planets giving way to anything else
   nearly as close. Its pendant is `yoke()`: two planet medallions on a beam, the sign of the angle between them. It
   is shown and explained; it does not change what is picked.
-- A new dish, drink or place needs an entry in the engine's lists and a drawing with the same id in `food.js` or
-  `places.js`.
+- The picture of a dish, a drink or an outing is the owner's own: a fine icon filed by the entry's id (`docs/pic/<id>.webp`, made from
+  the PNG files she sends by `python3 -I lab8/catalogue/pack_pics.py <folder>`, which also writes `src/picdata.js`). `pics.js`
+  (`TSPics`) fetches a card's three in the pause before the card is turned (`openToday()` in `page.js` takes the answer once they are
+  in; `V.own` names the pictures a face may be cut with, so one that comes late is let in only at a quiet moment), and `picture()` in
+  `card.js` sets her picture as it is. Where it cannot be had, the drawing made in code (`food.js`, `places.js`) is shown, for the
+  entries that have one. The engine offers only what can be shown: the page passes the ids that have a picture (`input.have`), so a new
+  dish, drink or place needs an entry in the engine's lists and then her picture with the same id; until the picture comes it is not
+  offered. `python3 lab8/catalogue/look.py out.jpg <id> ...` draws any entries on the real card for a look.
 - The card of a tired day (`dusk`) is drawn with a finer hand and has a file to itself, `dusk.js`: every form closed
   by a gold wire and filled a little below it, shade hatched with lines that follow the form, texture set piece by
   piece, light from the right. It takes what it shares with the other compositions from `P.mat` (`ground`, `wheel`,
