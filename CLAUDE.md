@@ -129,9 +129,12 @@ beyond concatenation, no dependencies at run time except web fonts.
   comes in, where she looks, how she leans, how the thing moves) and `qOf()` colours it by how the house stands today.
   What a house holds stands over her fingers in place of her own mask; the eleven things are drawn as shapes (`THING`)
   and cut out of her own stuffs (`MOVES[who].stuff`: patches of her gold, ivory, teal and red), with a gold wire round
-  them (`thingOf()`). Her ground takes the colour of the person's card (`groundOf()`). How far her pieces bear turning
+  them (`thingOf()`). Her ground takes the colour of the person's card (`groundOf()`), her clothes a colour beside it
+  (`DRESS`, by day master; `MOVES[who].cloth` says which pieces are clothes), and the mood works on her clothes as on the
+  card (`TSPaint.MOOD`); the sheet is coloured ahead of time, piece by piece (`sheetFor()`, `prepare()`). How far her pieces bear turning
   was tried with `lab8/puppet/pose.py` (arms 14 degrees, head 9); `lab8/puppet/film.py` films her in the real card.
-  Only Venus has a pack. What the owner refused: films of the guardian (`clips.js`), one whole picture warped softly
+  Only Venus has a pack; flat sketches of the other nine, for the owner to paint and layer from, are made by
+  `lab8/sketches/render.py` (same canvas, same stance). What the owner refused: films of the guardian (`clips.js`), one whole picture warped softly
   ("an AI video, not made by hand"), and a figure drawn flat in code ("too plain"). The old painted figure moved as
   one soft sheet (`liveFigure()`) is what the other nine still use.
 - A touch on the bead turns the chart to today's sky (`transitRing()`, `trSpots()` in the scene; `V.bead.sky`,
