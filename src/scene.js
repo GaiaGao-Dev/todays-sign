@@ -545,7 +545,7 @@
     g.drawImage(st.still ? face : shownOf(face, px), 0, 0, K.W, K.H);
     g.save(); g.clip(K.edgePath(0));
     if (up && bz < 2) { // what stands off the card lands after it, nearest last
-      if (i === 0) { layer(g, st, face.medals, 1.2, backOut((b - 0.05) / 0.5)); K.chartCharms({ today: st.todayW, you: st.youW }).forEach(function (h, j) { hung(g, st, h, j, backOut((b - 0.14 - j * 0.07) / 0.5), 2); }); }
+      if (i === 0) { layer(g, st, face.medals, 1.2, backOut((b - 0.05) / 0.5)); K.chartCharms({ today: st.todayW, you: st.youW }).forEach(function (h, j) { hung(g, st, h, j, charmDrop(st, j, b), 2); }); }
       else { subject(g, st, face.subject, i, backOut((b - 0.06) / 0.5), live); hung(g, st, face.charm, i, backOut((b - 0.16) / 0.5), 2); hung(g, st, face.sky, i + 4, backOut((b - 0.24) / 0.5), 2); }
     }
     if (up && b >= o.openT && bz < 2) {
@@ -561,6 +561,7 @@
     }
     if (up && b >= o.openT && st.bead && near > 0.3 && !(i === 0 && (bz || pre))) beadOn(g, st, made * o.lightUp * smooth(0.3, 0.9, near), i); // it is on every card that has been turned
     if (i === 0 && up && b >= o.openT) { if (bz || pre) bazi(g, st, px, pre); holdMark(g, st); }
+    if (i === 0 && up && b >= o.openT && bz < 2 && st.ask) askOn(g, st, o); // she asks: her stage in the wheel, the calendar drum, the seal, the ten enamels (the last section of this file)
     if (up) ripple(g, st, i);
     if (up && b < 0.6) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,242,212,' + 0.88 * o.glare * (1 - easeOut(b / 0.55)) + ')'; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; } // too bright at first, as the eye is after a flash
     var dark = 0.56 * o.dim + (up ? 0 : 0.3 * o.turn); if (dark > 0.01) { g.fillStyle = 'rgba(4,6,10,' + dark + ')'; g.fillRect(0, 0, K.W, K.H); }
@@ -1450,6 +1451,7 @@
       if (i === 0) leafFall(ctx, L, sl, st);
     });
     if (st.bead && !st.share) { if (!niche(ctx, L, st, lightUp)) ghostOut(ctx, L, st, lightUp); beadWords(ctx, L, st, lightUp); } // the one who speaks stands in the door in the middle of the wheel; until the door has come, she is thrown from the bead as before
+    if (st.ask && !st.share) askOver(ctx, L, st, lightUp); // she asks: her words over the top of the wheel, and the light that gathers when the seal is pressed
     motes(ctx, L, st, 1 - 0.5 * peek);
     var hush = st.bead ? beadReading(st) : 0; if (hush > 0.01) { ctx.save(); ctx.globalAlpha = 1 - 0.94 * hush; header(ctx, L, st); ctx.restore(); } else header(ctx, L, st); // the bead's reading is set where the name and the date are: they give way to it
     pager(ctx, L, st, st.share ? 0 : 1 - peek); // a saved picture carries no controls
@@ -1952,4 +1954,266 @@
   }
 
   root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, DUTY: DUTY, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, readyEnergy: readyEnergy, sunSpin: sunSpin, flowRate: flowRate, gearTurn: gearTurn, beadXY: beadXY, cardPoint: function (L, st, x, y) { var sl = slot(L, st, 0); return [(x - sl.x) / (sl.w / K.W), (y - sl.y) / (sl.h / K.H)]; }, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
+  // ---- [she asks: begin] ----
+  /* ---------- she asks: the first visit ----------
+     Until a birthday is kept there is no chart, and so nobody on duty. Once the first card has come up the Moon comes out in the middle of its wheel, in
+     her paper theatre, and asks for it herself: nothing on the page is a form. Her words stand where a guardian's do, over the top of the wheel. The
+     answer is given on the card, in the card's own stuff. A calendar drum hangs under the wheel on two bead chains: three wheels on one axle (the year,
+     the month, the day), each turned by the finger as the date wheels of an old clock are, and each able to stand only where a real day is. Under it, on
+     the ruled line at the foot of the card where the date is written, lies one gold seal, the only thing here that is pressed. Pressed, it casts the
+     chart: light gathers, peaks, and when it clears the card is the person's own, their planets in the wheel. Then she asks one thing more, once: what is
+     not eaten. Ten small enamels are let down from the rim on their chains, each with a thing drawn on it in gold wire; touched, one turns over and shows
+     its other face, lit and struck through; the same seal ends it.
+     All of it is drawn from st.ask, which the page makes (page.js, "she asks"). What is on the card is drawn in the card's own measure by askOn(), called
+     from inside(), so that it leans, settles and is dealt with the card; her words and the light of the casting are drawn on the screen by askOver().
+     Every piece is baked once (drumSprites, sealSprites, medalSprites). A wheel's place at any moment is drumAt(): where the finger holds it, or a run
+     to its rest that is a function of the time since it was let go. Like everything else here, a thing is not put together in front of the eye: a short
+     gathering, a peak of light, and it is there, a little too large and too bright, and settles. With motion reduced, states change at once. */
+  var ASK_X = 0.505 * K.W, DRUM_Y = 1062, DRUM_R = 68, DRUM_STEP = 0.9, DRUM_PITCH = DRUM_R * DRUM_STEP, DRUM_OM = 11, DRUM_FS = 50; // the axis the foot of the card is built on; the drum's axle, its radius, the angle and the distance from one row to the next, how fast a wheel comes to rest, the size of its numbers
+  var SEAL = { x: ASK_X, y: 1.375 * K.W - 0.95 * K.U, r: 47 }, ASK_SPR = {}, ASK_PEARL = [240, 238, 228], ASK_GATHER = R_SLIT; // the seal lies on the ruled line of the title; ASK_GATHER: how long light gathers before the chart is cast
+  var MEDAL_R = 45, MEDAL_AT = [[-2.5, 1030], [-1.5, 1046], [-0.5, 1054], [0.5, 1054], [1.5, 1046], [2.5, 1030], [-2, 1150], [-1, 1172], [1, 1172], [2, 1150]].map(function (q) { return { x: ASK_X + q[0] * 126, y: q[1] }; }); // ten enamels in two rows, the lower set in the gaps of the upper, the seal in the middle of the lower
+  function hexRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function rimUnder(x) { var dx = x - K.CX; return K.CY + Math.sqrt(Math.max(0, K.ROUT * K.ROUT - dx * dx)); } // the foot of the wheel's rim above a place: what hangs, hangs from here
+  function roundRect(x, y, w, h, r) { var p = new Path2D(); p.moveTo(x + r, y); p.arcTo(x + w, y, x + w, y + h, r); p.arcTo(x + w, y + h, x, y + h, r); p.arcTo(x, y + h, x, y, r); p.arcTo(x, y, x + w, y, r); p.closePath(); return p; }
+  function chainTo(g, x, y0, y1, heavy) { var p = new Path2D(), y; p.moveTo(x, y0); p.lineTo(x, y1); K.wire(g, p, heavy ? 1.2 : 0.8, heavy ? 1 : 0.9); for (y = y0 + 1.2 * K.U; y < y1 - 0.7 * K.U; y += 1.5 * K.U) K.bead(g, x, y, (heavy ? 0.24 : 0.17) * K.U, heavy ? 1 : 0.95); } // a bead chain, as the charms have
+  function leafPatch(n, seed) { // a square of beaten gold leaf
+    var M = P.mat, f = M.foil(n, n, seed), c = canvasOf(n, n), g = c.getContext('2d'), im = g.createImageData(n, n), d = im.data, col = [0, 0, 0], i, o;
+    for (i = 0, o = 0; i < f.length; i++, o += 4) { M.ramp(M.leaf, clamp(0.6 + f[i] * 0.17, 0, 1), col); d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; }
+    g.putImageData(im, 0, 0); return c;
+  }
+  function charmDrop(st, j, b) { // how far each of the four charms under the wheel is let down: as the card comes up; not at all while she asks (the drum and the enamels hang there); and again, one at a time, when she has done
+    var a = st.ask; if (!a || st.share || st.still) return backOut((b - 0.14 - j * 0.07) / 0.5); if (a.step !== 'gone') return 0;
+    return st.reduced ? 1 : backOut((st.t - a.end - 0.12 - j * 0.07) / 0.5);
+  }
+
+  // ---- the calendar drum ----
+  function drumAt(d, t) { // where a wheel stands: under the finger, or on its way to rest: a run that sets out at the finger's own speed and dies away
+    if (d.held) return d.p; var s = t - d.t0; if (s <= 0) return d.p; if (s > 1.4) return d.to;
+    var A = d.p - d.to, B = (d.v || 0) + DRUM_OM * A; return d.to + (A + B * s) * Math.exp(-DRUM_OM * s);
+  }
+  function drumGeo(en) { // the three wheels on their axle: where each begins and how wide it is. Chinese sets the unit on a small plate beside each number (年 月 日); English names the month, and needs none
+    var ws = en ? [178, 152, 118] : [216, 150, 150], cap = 22, col = 16, tot = ws[0] + ws[1] + ws[2] + 2 * col + 2 * cap, x = ASK_X - tot / 2 + cap, parts = [], i;
+    for (i = 0; i < 3; i++) { parts.push({ x: x, w: ws[i], cx: en ? x + ws[i] / 2 : x + (ws[i] - 44) / 2 + 3 }); x += ws[i] + col; } // cx: the middle of the room its numbers have
+    return { x0: ASK_X - tot / 2, x1: ASK_X + tot / 2, parts: parts, cap: cap, col: col, en: en };
+  }
+  function drumSprites(ground, en) { // baked once for a ground and a way of writing the date: what lies under the turning rows, and what lies over them
+    var gk = P.TONE[ground] ? ground : 'none', id = 'drum|' + gk + '|' + (en ? 'en' : 'zh'); if (ASK_SPR[id]) return ASK_SPR[id];
+    var G0 = drumGeo(en), E0 = K.ENAMEL[gk] || K.ENAMEL.none, e0 = hexRgb(E0[0]), e1 = hexRgb(E0[1]), U = K.U, top = DRUM_Y - DRUM_R, bot = DRUM_Y + DRUM_R, xl = G0.x0 + 17, xr = G0.x1 - 17, i;
+    var bx = Math.floor(G0.x0 - 30), by = Math.floor(Math.min(rimUnder(xl), rimUnder(xr)) - 8), bw = Math.ceil(G0.x1 + 30) - bx, bh = Math.ceil(bot + 36) - by;
+    function sheet(fn) { var c = canvasOf(bw, bh), g = c.getContext('2d'); g.translate(-bx, -by); g.lineJoin = 'round'; g.lineCap = 'round'; fn(g); return c; }
+    function round(g, x, w, a) { var lg = g.createLinearGradient(0, top - 5, 0, bot + 5); lg.addColorStop(0, 'rgba(4,2,2,' + 0.9 * a + ')'); lg.addColorStop(0.14, 'rgba(4,2,2,' + 0.56 * a + ')'); lg.addColorStop(0.34, 'rgba(4,2,2,0)'); lg.addColorStop(0.64, 'rgba(4,2,2,0)'); lg.addColorStop(0.85, 'rgba(4,2,2,' + 0.6 * a + ')'); lg.addColorStop(1, 'rgba(4,2,2,' + 0.92 * a + ')'); g.fillStyle = lg; g.fillRect(x, top - 6, w, 2 * DRUM_R + 12); } // the shade that makes a thing round about a level axis: dark above and below
+    var under = sheet(function (g) {
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.62)'; g.shadowBlur = 2.4 * U; g.shadowOffsetX = 0.5 * U; g.shadowOffsetY = 1.3 * U; g.fillStyle = 'rgba(0,0,0,0.9)'; g.fill(roundRect(G0.x0 + 8, top + 6, G0.x1 - G0.x0 - 16, 2 * DRUM_R - 12, 12)); g.restore(); // its shadow on the card
+      G0.parts.forEach(function (pt) { // each wheel: enamel cut from the card's own stone, and round
+        g.save(); g.beginPath(); g.rect(pt.x, top, pt.w, 2 * DRUM_R); g.clip();
+        g.fillStyle = rgb(mix(e0, e1, 0.34)); g.fillRect(pt.x, top, pt.w, 2 * DRUM_R);
+        var mp = g.createPattern(P.marble(gk), 'repeat'); mp.setTransform(new DOMMatrix([0.8, 0, 0, 0.8, pt.x * 0.37, 11])); g.globalAlpha = 0.5; g.fillStyle = mp; g.fillRect(pt.x, top, pt.w, 2 * DRUM_R); g.globalAlpha = 1;
+        var hl = g.createLinearGradient(0, top, 0, bot); hl.addColorStop(0.2, rgb(e1, 0)); hl.addColorStop(0.4, rgb(mix(e1, IVORY, 0.25), 0.34)); hl.addColorStop(0.58, rgb(e1, 0)); g.fillStyle = hl; g.fillRect(pt.x, top, pt.w, 2 * DRUM_R); // the light lies along it a little above the middle
+        round(g, pt.x, pt.w, 1); g.restore();
+      });
+    });
+    var over = sheet(function (g) {
+      function collar(x, w) { // a gold band round the axle, beaded: the beads grow small toward its top and its foot, as they would going round
+        var p = roundRect(x, top - 5, w, 2 * DRUM_R + 10, 3.5), lg = g.createLinearGradient(x, 0, x + w, 0), th;
+        lg.addColorStop(0, '#8A5A20'); lg.addColorStop(0.3, '#F3D089'); lg.addColorStop(0.5, '#FFF2CC'); lg.addColorStop(0.74, '#C8923A'); lg.addColorStop(1, '#7A4C18'); g.fillStyle = lg; g.fill(p);
+        g.save(); g.clip(p); round(g, x, w, 0.82); g.restore(); g.lineWidth = 0.6; g.strokeStyle = 'rgba(52,28,6,0.85)'; g.stroke(p);
+        for (th = -72; th <= 72; th += 18) { var cs = Math.cos(rad(th)); K.bead(g, x + w / 2, DRUM_Y + (DRUM_R + 3.4) * Math.sin(rad(th)), w * 0.2 * cs + 0.5, 0.35 + 0.65 * cs); }
+      }
+      function point(x, s) { var p = new Path2D(); p.moveTo(x, DRUM_Y - 6.5); p.lineTo(x + s * 10.5, DRUM_Y); p.lineTo(x, DRUM_Y + 6.5); p.closePath(); g.fillStyle = 'rgba(6,4,2,0.55)'; g.save(); g.translate(0.7, 1.1); g.fill(p); g.restore(); g.fillStyle = K.goldFill(g, x - 6, DRUM_Y - 7, x + 6, DRUM_Y + 7); g.fill(p); g.lineWidth = 0.5; g.strokeStyle = 'rgba(52,28,6,0.85)'; g.stroke(p); } // the pointer: a small gold point at the row that counts
+      G0.parts.forEach(function (pt, k) {
+        g.save(); g.beginPath(); g.rect(pt.x, top, pt.w, 2 * DRUM_R); g.clip(); round(g, pt.x, pt.w, 0.72); // the rows that have turned away are in its shade
+        var sh = g.createLinearGradient(pt.x, 0, pt.x + 12, 0); sh.addColorStop(0, 'rgba(4,2,2,0.5)'); sh.addColorStop(1, 'rgba(4,2,2,0)'); g.fillStyle = sh; g.fillRect(pt.x, top, 12, 2 * DRUM_R); sh = g.createLinearGradient(pt.x + pt.w, 0, pt.x + pt.w - 12, 0); sh.addColorStop(0, 'rgba(4,2,2,0.5)'); sh.addColorStop(1, 'rgba(4,2,2,0)'); g.fillStyle = sh; g.fillRect(pt.x + pt.w - 12, top, 12, 2 * DRUM_R); g.restore(); // and the bands stand a little proud of it
+        var fr = new Path2D(), fy = DRUM_PITCH / 2 + 1; fr.moveTo(pt.x + 13, DRUM_Y - fy); fr.lineTo(pt.x + pt.w - 13, DRUM_Y - fy); fr.moveTo(pt.x + 13, DRUM_Y + fy); fr.lineTo(pt.x + pt.w - 13, DRUM_Y + fy); K.wire(g, fr, 0.7, 0.62, true); // two hair-lines: the row between them is the one that counts
+        point(pt.x + 1.5, 1);
+        if (en) point(pt.x + pt.w - 1.5, -1);
+        else { // the unit, on a small plate of its own beside the pointer: it does not turn
+          var px = pt.x + pt.w - 45, pp = roundRect(px, DRUM_Y - 22, 38, 44, 6); g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 0.8 * U; g.shadowOffsetY = 0.3 * U; g.fillStyle = rgb(mix(e0, INK, 0.5)); g.fill(pp); g.restore();
+          var pg = g.createLinearGradient(0, DRUM_Y - 22, 0, DRUM_Y + 22); pg.addColorStop(0, rgb(mix(e1, IVORY, 0.2), 0.3)); pg.addColorStop(0.5, rgb(e1, 0)); pg.addColorStop(1, 'rgba(0,0,0,0.3)'); g.fillStyle = pg; g.fill(pp); K.wire(g, pp, 0.9, 0.95);
+          g.font = '700 27px "Noto Serif SC","Songti SC",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(8,5,2,0.7)'; g.fillText('年月日'.charAt(k), px + 19.8, DRUM_Y + 2.2); g.fillStyle = K.goldFill(g, px + 6, DRUM_Y - 14, px + 32, DRUM_Y + 14); g.fillText('年月日'.charAt(k), px + 19, DRUM_Y + 1);
+        }
+      });
+      [[G0.x0 - 4, 1], [G0.x1 + 4, -1]].forEach(function (q) { // each end of the axle: a shallow boss of leaf, and a bead on its point
+        var x = q[0], s = q[1], p = new Path2D(); p.moveTo(x + s * 16, top + 9); p.bezierCurveTo(x - s * 5, top + 26, x - s * 5, bot - 26, x + s * 16, bot - 9); p.closePath();
+        g.fillStyle = K.goldFill(g, x, top, x + s * 16, bot); g.fill(p); g.save(); g.clip(p); round(g, x - 8, 32, 0.7); g.restore(); g.lineWidth = 0.6; g.strokeStyle = 'rgba(52,28,6,0.85)'; g.stroke(p);
+        K.bead(g, x - s * 2.5, DRUM_Y, 4.4, 1); K.bead(g, x - s * 9.2, DRUM_Y, 2, 1);
+      });
+      collar(G0.x0 + 12, 10); collar(G0.x1 - 22, 10); collar(G0.parts[1].x - G0.col, G0.col); collar(G0.parts[2].x - G0.col, G0.col);
+      [xl, xr].forEach(function (x) { K.wire(g, K.circle(x, top - 10.5, 5.4), 1, 1); chainTo(g, x, rimUnder(x) - 0.4 * U, top - 15.5, true); }); // it hangs from the rim of the wheel by two chains
+    });
+    return (ASK_SPR[id] = { under: under, over: over, geo: G0, x: bx, y: by });
+  }
+  function drumFace(g, st, d, pt, S) { // the face of one wheel as it stands at this moment: the rows near the pointer, each as a cylinder turned that far shows it
+    var pos = st.reduced ? d.to : drumAt(d, st.t), k0 = Math.round(pos), fs = d.names ? DRUM_FS * 0.76 : DRUM_FS, top = DRUM_Y - DRUM_R, k, asc;
+    g.save(); g.beginPath(); g.rect(pt.x, top, pt.w, 2 * DRUM_R); g.clip();
+    g.save(); g.globalCompositeOperation = 'lighter'; g.translate(pt.cx, DRUM_Y); g.scale(pt.w * 0.46 / 30, 1); var lg = g.createRadialGradient(0, 0, 0, 0, 0, 30); lg.addColorStop(0, 'rgba(255,226,160,0.2)'); lg.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = lg; g.fillRect(-30, -30, 60, 60); g.restore(); // a little light under the number that counts
+    g.font = '600 ' + fs + 'px ' + CAPS; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; asc = g.measureText('0').actualBoundingBoxAscent || fs * 0.7;
+    for (k = k0 - 2; k <= k0 + 2; k++) {
+      var th = (k - pos) * DRUM_STEP, tb = th - DRUM_STEP / 2, idx = d.cyc ? E.mod(k, d.n) : k, there = d.cyc || (idx >= 0 && idx < d.n);
+      if (Math.abs(tb) < PI / 2 && (there || idx === d.n)) { var yb = DRUM_Y + DRUM_R * Math.sin(tb); g.strokeStyle = rgb(GILT, 0.3 * Math.cos(tb)); g.lineWidth = 0.7; g.beginPath(); g.moveTo(pt.x + 10, yb); g.lineTo(pt.x + pt.w - 10, yb); g.stroke(); } // the line ruled between one row and the next
+      if (Math.abs(th) >= PI / 2 - 0.05) continue;
+      var y = DRUM_Y + DRUM_R * Math.sin(th), sy = Math.cos(th), sel = 1 - Math.min(1, Math.abs(k - pos));
+      g.save(); g.translate(pt.cx, y); g.scale(1, sy);
+      if (!there) { if (idx === -1 || idx === d.n) { g.fillStyle = rgb(GILT, 0.5 * sy); g.fill(K.star4(0, 0, 9, 0.22)); } g.restore(); continue; } // past the first or the last there is nothing: a small star marks the end of the scale
+      var str = d.names ? d.names[idx] : String(d.lo + idx);
+      g.fillStyle = 'rgba(6,4,2,' + 0.62 * sy + ')'; g.fillText(str, 0.9, asc / 2 + 1.5);
+      g.fillStyle = rgb([196, 156, 92], (0.24 + 0.6 * sy) * (1 - sel)); g.fillText(str, 0, asc / 2);
+      if (sel > 0.01) { g.globalAlpha = sel; g.fillStyle = K.goldFill(g, -fs, -asc / 2, fs, asc / 2 + 2); g.fillText(str, 0, asc / 2); g.globalAlpha = 0.6 * sel; g.fillStyle = 'rgba(255,248,224,1)'; g.fillText(str, 0, asc / 2); g.globalAlpha = 1; } // the one at the pointer is bright gold
+      g.restore();
+    }
+    g.restore();
+  }
+  function askDrum(g, st, D) {
+    var still = !!st.reduced, t = st.t, c = still ? 9 : t - D.on, S, i; if (c < -0.2) return; S = drumSprites(st.ground, !!D.en);
+    var G0 = S.geo, half = (G0.x1 - G0.x0) / 2;
+    if (c < 0) { var ga = smooth(-0.2, 0, c), hw = half * (0.25 + 0.75 * ga); g.save(); g.globalCompositeOperation = 'lighter'; hair(g, ASK_X, DRUM_Y, ASK_X - hw, DRUM_Y, [255, 244, 214], 0.9 * ga, 0, 1.6); hair(g, ASK_X, DRUM_Y, ASK_X + hw, DRUM_Y, [255, 244, 214], 0.9 * ga, 0, 1.6); glow(g, ASK_X, DRUM_Y, 60 * ga, [255, 240, 200], 0.5 * ga); g.restore(); return; } // a line of light where its axle will lie
+    var set = still ? 1 : easeOut(c / 0.55), pop = 1 + 0.055 * (1 - set), hot = 1 - set, peak = still ? 0 : Math.max(0, 1 - c / 0.08);
+    g.save(); g.translate(ASK_X, DRUM_Y); g.scale(pop, pop); g.translate(-ASK_X, -DRUM_Y);
+    g.drawImage(S.under, S.x, S.y); for (i = 0; i < 3; i++) drumFace(g, st, D.list[i], G0.parts[i], S); g.drawImage(S.over, S.x, S.y);
+    if (hot > 0.02) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6 * hot; g.drawImage(S.over, S.x, S.y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } // too bright at first
+    if (peak > 0.01) { g.globalCompositeOperation = 'lighter'; g.save(); g.translate(ASK_X, DRUM_Y); g.scale(1, 0.2); var pg = g.createRadialGradient(0, 0, 0, 0, 0, half * 1.25); pg.addColorStop(0, rgb([255, 252, 238], 0.95 * peak)); pg.addColorStop(0.5, rgb([255, 226, 160], 0.5 * peak)); pg.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = pg; g.beginPath(); g.arc(0, 0, half * 1.25, 0, TAU); g.fill(); g.restore(); g.globalCompositeOperation = 'source-over'; }
+    g.restore();
+  }
+
+  // ---- the seal ----
+  function sealSprites() { // one gold seal, its edge pinked as a seal's is, her crescent struck in it: once unlit, once lit
+    if (ASK_SPR.seal) return ASK_SPR.seal; var r = SEAL.r, n = 2 * Math.ceil(r * 1.24), c0 = n / 2, leaf = leafPatch(112, 4711);
+    function make(lit) {
+      var c = canvasOf(n, n), g = c.getContext('2d'), i, a, p = new Path2D(), q, s = r * 0.42; g.translate(c0, c0); g.lineJoin = 'round'; g.lineCap = 'round';
+      g.fillStyle = 'rgba(6,4,2,0.5)'; g.beginPath(); g.arc(0.4 * K.U, 0.7 * K.U, r * 1.04, 0, TAU); g.fill();
+      for (i = 0; i < 80; i++) { a = i * TAU / 80; q = i % 2 ? r * 0.945 : r * 1.045; if (i) p.lineTo(q * Math.cos(a), q * Math.sin(a)); else p.moveTo(q, 0); } p.closePath();
+      g.fillStyle = K.goldFill(g, -r, -r, r, r); g.fill(p); g.lineWidth = 0.6; g.strokeStyle = 'rgba(52,28,6,0.85)'; g.stroke(p);
+      g.save(); g.beginPath(); g.arc(0, 0, r * 0.87, 0, TAU); g.clip(); g.fillStyle = K.goldFill(g, -r, -r, r, r); g.fillRect(-r, -r, 2 * r, 2 * r); g.globalAlpha = 0.5; g.drawImage(leaf, -r, -r, 2 * r, 2 * r); g.globalAlpha = 1;
+      var rg = g.createRadialGradient(-r * 0.32, -r * 0.38, r * 0.05, 0, 0, r * 0.9); rg.addColorStop(0, 'rgba(255,252,236,0.5)'); rg.addColorStop(0.45, 'rgba(255,240,200,0)'); rg.addColorStop(1, 'rgba(44,20,2,0.5)'); g.fillStyle = rg; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); // a boss: light on its shoulder, shade under it
+      K.wire(g, K.circle(0, 0, r * 0.87), 1.3, 1); K.wire(g, K.circle(0, 0, r * 0.64), 0.6, 0.8, true);
+      for (i = 0; i < 30; i++) { a = i * TAU / 30; K.bead(g, r * 0.755 * Math.cos(a), r * 0.755 * Math.sin(a), i % 5 ? 1.25 : 1.9, 1); }
+      var cr = new Path2D(); cr.arc(-0.1 * s, 0, 0.78 * s, PI * 0.3, PI * 1.7); cr.arc(0.3 * s, 0, 0.62 * s, PI * 1.56, PI * 0.44, true); cr.closePath(); // her mark: the crescent, a star in its arms
+      g.save(); g.translate(-0.1 * s, 0); g.rotate(-0.3); g.fillStyle = 'rgba(44,20,2,0.6)'; g.save(); g.translate(0.9, 1.4); g.fill(cr); g.restore(); var mg = g.createLinearGradient(-s, -s, s * 0.6, s); mg.addColorStop(0, '#FFFBEA'); mg.addColorStop(1, '#E2B866'); g.fillStyle = mg; g.fill(cr); g.lineWidth = 0.7; g.strokeStyle = 'rgba(70,40,8,0.9)'; g.stroke(cr);
+      g.fillStyle = 'rgba(44,20,2,0.6)'; g.fill(K.star4(0.62 * s + 0.8, -0.04 * s + 1.2, 0.34 * s, 0.22)); g.fillStyle = '#FFF6DA'; g.fill(K.star4(0.62 * s, -0.04 * s, 0.34 * s, 0.22)); g.restore();
+      if (!lit) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,12,10,0.36)'; g.fillRect(-c0, -c0, n, n); g.globalCompositeOperation = 'source-over'; } // unlit, it waits in the shade
+      return c;
+    }
+    return (ASK_SPR.seal = { dim: make(false), lit: make(true), c: c0 });
+  }
+  function askSeal(g, st, S) {
+    var still = !!st.reduced, t = st.t, none = function (v) { return v === null || v === undefined; }, c = still ? 9 : t - S.on; if (c < 0) return;
+    var off = none(S.off) ? -1 : still ? (t >= S.off ? 9 : -1) : t - S.off; if (off > 0.22) return;
+    var sp = sealSprites(), set = still ? 1 : easeOut(c / 0.5), lit = none(S.lit) || t < S.lit ? 0 : still ? 1 : smooth(0, 0.3, t - S.lit), wake = none(S.lit) || still ? 0 : Math.max(0, 1 - Math.abs(t - S.lit - 0.04) / 0.07);
+    var press = Math.max(none(S.down) ? 0 : still ? 1 : smooth(0, 0.07, t - S.down), none(S.go) ? 0 : 1), br = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.1), al = off > 0 ? 1 - off / 0.22 : 1, sc = (1 + 0.12 * (1 - set)) * (1 - 0.06 * press) * (off > 0 ? 1 + 0.5 * off : 1), land = still ? 0 : Math.max(0, 1 - c / 0.08);
+    g.save(); g.globalAlpha = al;
+    if (lit > 0.01) { var Lt = lightSprites(), gr = SEAL.r * (2.7 + 0.25 * br); g.globalCompositeOperation = 'lighter'; g.globalAlpha = al * lit * (0.5 + 0.22 * br) * (1 - 0.35 * press); g.drawImage(Lt.warm, SEAL.x - gr, SEAL.y - gr, 2 * gr, 2 * gr); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al; } // lit, its light lies under it on the card, and breathes
+    g.translate(SEAL.x, SEAL.y); g.scale(sc, sc); g.drawImage(sp.dim, -sp.c, -sp.c); if (lit > 0.01) { g.globalAlpha = al * lit; g.drawImage(sp.lit, -sp.c, -sp.c); g.globalAlpha = al; }
+    if (press > 0.01) { g.fillStyle = 'rgba(30,14,4,' + 0.24 * press + ')'; g.beginPath(); g.arc(0, 0, SEAL.r * 0.87, 0, TAU); g.fill(); } // pressed, it goes down into the card
+    var hot = Math.max(1 - set, wake * 0.9); if (hot > 0.02) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = al * 0.55 * hot; g.drawImage(sp.lit, -sp.c, -sp.c); g.globalAlpha = al; }
+    if (land > 0.01 || wake > 0.01) { var pk = Math.max(land, wake); g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, SEAL.r * 2.3, [255, 250, 232], 0.8 * pk); spark(g, 0, 0, SEAL.r * 2.6 * pk, [255, 246, 220], pk, 0); }
+    g.restore();
+  }
+
+  // ---- the ten enamels ----
+  // What each shows, drawn as the planets' signs are: in a box from -1 to 1, as gold wire. s: lines; f: the few small shapes that are solid gold; w: one that is filled white (milk).
+  var ASK_GLYPH = {
+    pork: function (s, f) { s.arc(0, 0.1, 0.62, 0, TAU); s.moveTo(-0.5, -0.27); s.quadraticCurveTo(-0.84, -0.82, -0.22, -0.48); s.moveTo(0.5, -0.27); s.quadraticCurveTo(0.84, -0.82, 0.22, -0.48); s.moveTo(0.3, 0.32); s.ellipse(0, 0.32, 0.3, 0.2, 0, 0, TAU); f.arc(-0.11, 0.32, 0.05, 0, TAU); f.moveTo(0.16, 0.32); f.arc(0.11, 0.32, 0.05, 0, TAU); f.moveTo(-0.2, -0.08); f.arc(-0.25, -0.08, 0.05, 0, TAU); f.moveTo(0.3, -0.08); f.arc(0.25, -0.08, 0.05, 0, TAU); },
+    beef: function (s, f) { s.moveTo(-0.4, -0.34); s.bezierCurveTo(-0.46, 0.2, -0.32, 0.74, 0, 0.78); s.bezierCurveTo(0.32, 0.74, 0.46, 0.2, 0.4, -0.34); s.quadraticCurveTo(0, -0.52, -0.4, -0.34); s.moveTo(-0.36, -0.4); s.bezierCurveTo(-0.72, -0.4, -0.94, -0.62, -0.8, -0.96); s.bezierCurveTo(-0.74, -0.72, -0.56, -0.6, -0.26, -0.5); s.moveTo(0.36, -0.4); s.bezierCurveTo(0.72, -0.4, 0.94, -0.62, 0.8, -0.96); s.bezierCurveTo(0.74, -0.72, 0.56, -0.6, 0.26, -0.5);
+      s.moveTo(-0.43, -0.2); s.quadraticCurveTo(-0.82, -0.3, -0.86, -0.04); s.quadraticCurveTo(-0.62, 0.02, -0.44, -0.06); s.moveTo(0.43, -0.2); s.quadraticCurveTo(0.82, -0.3, 0.86, -0.04); s.quadraticCurveTo(0.62, 0.02, 0.44, -0.06); s.moveTo(-0.32, 0.36); s.quadraticCurveTo(0, 0.22, 0.32, 0.36); f.arc(-0.13, 0.54, 0.05, 0, TAU); f.moveTo(0.18, 0.54); f.arc(0.13, 0.54, 0.05, 0, TAU); f.moveTo(-0.15, -0.04); f.arc(-0.2, -0.04, 0.05, 0, TAU); f.moveTo(0.25, -0.04); f.arc(0.2, -0.04, 0.05, 0, TAU); },
+    vegetarian: function (s) { s.moveTo(-0.6, 0.64); s.bezierCurveTo(-0.74, -0.14, -0.1, -0.74, 0.72, -0.72); s.bezierCurveTo(0.74, 0.1, 0.14, 0.74, -0.6, 0.64); s.moveTo(-0.84, 0.88); s.lineTo(-0.6, 0.64); s.quadraticCurveTo(-0.02, 0.08, 0.5, -0.5); s.moveTo(-0.32, 0.36); s.quadraticCurveTo(-0.4, 0.04, -0.36, -0.14); s.moveTo(-0.32, 0.36); s.quadraticCurveTo(0, 0.42, 0.18, 0.36); s.moveTo(0.0, 0.04); s.quadraticCurveTo(-0.06, -0.26, 0, -0.44); s.moveTo(0.0, 0.04); s.quadraticCurveTo(0.3, 0.08, 0.46, 0.0); s.moveTo(0.28, -0.26); s.quadraticCurveTo(0.26, -0.48, 0.32, -0.62); s.moveTo(0.28, -0.26); s.quadraticCurveTo(0.5, -0.24, 0.64, -0.3); },
+    vegan: function (s) { s.moveTo(0, 0.74); s.bezierCurveTo(0.02, 0.4, -0.06, 0.12, 0, -0.14); s.bezierCurveTo(-0.2, -0.62, -0.7, -0.7, -0.86, -0.52); s.bezierCurveTo(-0.7, -0.14, -0.32, -0.04, 0, -0.14); s.bezierCurveTo(0.14, -0.74, 0.62, -0.92, 0.86, -0.76); s.bezierCurveTo(0.8, -0.32, 0.38, -0.08, 0, -0.14); s.moveTo(-0.56, 0.8); s.quadraticCurveTo(0, 0.58, 0.56, 0.8); s.moveTo(-0.12, -0.2); s.quadraticCurveTo(-0.44, -0.4, -0.68, -0.48); s.moveTo(0.12, -0.24); s.quadraticCurveTo(0.42, -0.5, 0.7, -0.68); },
+    seafood: function (s, f) { s.moveTo(-0.86, 0.04); s.bezierCurveTo(-0.52, -0.52, 0.1, -0.52, 0.42, 0.02); s.bezierCurveTo(0.1, 0.54, -0.52, 0.56, -0.86, 0.04); s.moveTo(0.42, 0.02); s.lineTo(0.88, -0.4); s.quadraticCurveTo(0.7, 0.02, 0.88, 0.44); s.closePath(); s.moveTo(-0.42, -0.27); s.quadraticCurveTo(-0.27, 0.02, -0.42, 0.31); s.moveTo(-0.22, -0.4); s.quadraticCurveTo(0, -0.7, 0.2, -0.3); s.moveTo(-0.14, 0.08); s.quadraticCurveTo(-0.04, 0.2, -0.14, 0.32); s.moveTo(0.08, -0.12); s.quadraticCurveTo(0.18, 0.02, 0.08, 0.16); f.arc(-0.62, -0.07, 0.055, 0, TAU); },
+    nuts: function (s) { s.moveTo(-0.52, -0.1); s.bezierCurveTo(-0.54, -0.64, 0.54, -0.64, 0.52, -0.1); s.closePath(); s.moveTo(-0.45, -0.1); s.bezierCurveTo(-0.46, 0.5, -0.14, 0.8, 0, 0.88); s.bezierCurveTo(0.14, 0.8, 0.46, 0.5, 0.45, -0.1); s.moveTo(0, -0.51); s.quadraticCurveTo(0.02, -0.76, 0.2, -0.88); s.moveTo(-0.3, -0.12); s.quadraticCurveTo(-0.26, -0.36, -0.12, -0.5); s.moveTo(-0.02, -0.12); s.quadraticCurveTo(0.04, -0.36, 0.2, -0.47); s.moveTo(0.26, -0.12); s.quadraticCurveTo(0.3, -0.26, 0.4, -0.36); s.moveTo(-0.2, 0.14); s.quadraticCurveTo(-0.2, 0.42, -0.06, 0.6); },
+    gluten: function (s) { var y; s.moveTo(0, 0.92); s.lineTo(0, -0.44); for (y = 0.36; y > -0.3; y -= 0.3) { s.moveTo(0, y); s.quadraticCurveTo(-0.5, y - 0.06, -0.42, y - 0.42); s.quadraticCurveTo(-0.08, y - 0.3, 0, y); s.quadraticCurveTo(0.5, y - 0.06, 0.42, y - 0.42); s.quadraticCurveTo(0.08, y - 0.3, 0, y); } s.moveTo(0, -0.44); s.quadraticCurveTo(-0.2, -0.7, 0, -0.96); s.quadraticCurveTo(0.2, -0.7, 0, -0.44); s.moveTo(0, 0.7); s.quadraticCurveTo(0.34, 0.62, 0.44, 0.4); },
+    dairy: function (s, f, w) { w.moveTo(0, -0.92); w.bezierCurveTo(0.1, -0.52, 0.42, -0.26, 0.42, 0.02); w.arc(0, 0.02, 0.42, 0, PI); w.bezierCurveTo(-0.42, -0.26, -0.1, -0.52, 0, -0.92); s.moveTo(-0.74, 0.5); s.quadraticCurveTo(-0.5, 0.86, 0, 0.86); s.quadraticCurveTo(0.5, 0.86, 0.74, 0.5); s.moveTo(-0.44, 0.62); s.quadraticCurveTo(0, 0.74, 0.44, 0.62); f.arc(-0.84, 0.32, 0.055, 0, TAU); f.moveTo(0.9, 0.32); f.arc(0.84, 0.32, 0.055, 0, TAU); },
+    spicy: function (s) { s.moveTo(-0.5, -0.46); s.bezierCurveTo(-0.06, -0.5, 0.56, -0.08, 0.74, 0.82); s.bezierCurveTo(0.2, 0.36, -0.36, 0.26, -0.64, -0.12); s.bezierCurveTo(-0.74, -0.28, -0.66, -0.44, -0.5, -0.46); s.moveTo(-0.6, -0.4); s.quadraticCurveTo(-0.78, -0.66, -0.6, -0.92); s.moveTo(-0.72, -0.3); s.quadraticCurveTo(-0.5, -0.24, -0.38, -0.46); s.moveTo(-0.3, -0.24); s.bezierCurveTo(0.0, -0.18, 0.3, 0.06, 0.46, 0.4); },
+    alcohol: function (s) { s.moveTo(-0.52, -0.84); s.bezierCurveTo(-0.52, -0.12, -0.2, 0.08, 0, 0.08); s.bezierCurveTo(0.2, 0.08, 0.52, -0.12, 0.52, -0.84); s.closePath(); s.moveTo(-0.46, -0.44); s.quadraticCurveTo(0, -0.34, 0.46, -0.44); s.moveTo(0, 0.08); s.lineTo(0, 0.72); s.moveTo(-0.36, 0.84); s.quadraticCurveTo(0, 0.6, 0.36, 0.84); }
+  };
+  function askGlyph(g, key, x, y, sc, w, lit) { // in gold relief, as the card draws a planet's sign: a dark line beneath, the gold, a light along it
+    var s = new Path2D(), f = new Path2D(), wh = new Path2D(); if (!ASK_GLYPH[key]) return; ASK_GLYPH[key](s, f, wh);
+    g.save(); g.translate(x, y); g.scale(sc, sc); g.lineJoin = 'round'; g.lineCap = 'round';
+    g.save(); g.translate(0.9 / sc, 1.3 / sc); g.lineWidth = (w + 1) / sc; g.strokeStyle = 'rgba(8,5,2,0.62)'; g.fillStyle = 'rgba(8,5,2,0.62)'; g.stroke(s); g.fill(f); g.fill(wh); g.stroke(wh); g.restore();
+    var mg = g.createLinearGradient(-0.5, -0.9, 0.4, 0.5); mg.addColorStop(0, '#FFFDF2'); mg.addColorStop(1, '#C9C2AC'); g.fillStyle = mg; g.fill(wh); // milk is white: pearl, as the Moon's crescent is
+    g.lineWidth = w / sc; g.strokeStyle = lit ? '#FFE9B4' : K.goldFill(g, -0.8, -0.8, 0.8, 0.8); g.stroke(s); g.stroke(wh); g.fillStyle = lit ? '#FFE9B4' : '#EFC777'; g.fill(f);
+    g.lineWidth = w * 0.34 / sc; g.strokeStyle = 'rgba(255,246,214,' + (lit ? 0.9 : 0.7) + ')'; g.stroke(s);
+    g.restore();
+  }
+  function medalSprites(ground) { // baked once for a ground: each of the ten twice (as it hangs, and turned over: lit, in cinnabar, struck through), and its chain
+    var gk = P.TONE[ground] ? ground : 'none', id = 'medal|' + gk; if (ASK_SPR[id]) return ASK_SPR[id];
+    var E0 = K.ENAMEL[gk] || K.ENAMEL.none, e0 = hexRgb(E0[0]), e1 = hexRgb(E0[1]), dim = [rgb(mix(e0, INK, 0.25)), rgb(mix(e0, e1, 0.42)), E0[2]], hot = gk === 'fire' ? ['#4A1804', '#D2581E', '#FFD0A0'] : ['#520C10', '#C02A2C', '#FFB09A'];
+    var r = MEDAL_R, n = 2 * Math.ceil(r * 1.3 + 4), c0 = n / 2, face = {}, chain = [], k;
+    for (k in ASK_GLYPH) face[k] = [0, 1].map(function (lit) {
+      var c = canvasOf(n, n), g = c.getContext('2d'); K.disc(g, c0, c0, r, lit ? hot : dim, { ringed: !!lit }); askGlyph(g, k, c0, c0, r * 0.5, 2.3, !!lit);
+      if (lit) { var a = r * 0.6, p = new Path2D(); p.moveTo(c0 - a, c0 - a); p.lineTo(c0 + a, c0 + a); g.lineCap = 'round'; g.save(); g.translate(0.9, 1.4); g.lineWidth = 6.2; g.strokeStyle = 'rgba(30,6,4,0.75)'; g.stroke(p); g.restore(); g.lineWidth = 4.2; g.strokeStyle = K.goldFill(g, c0 - a, c0 - a, c0 + a, c0 + a); g.stroke(p); g.lineWidth = 1.3; g.strokeStyle = 'rgba(255,248,222,0.9)'; g.stroke(p); } // struck through: one stroke of gold across it
+      return c; });
+    MEDAL_AT.forEach(function (m) { var top = rimUnder(m.x) - 0.4 * K.U, len = m.y - top, c = canvasOf(14, Math.ceil(len)), g = c.getContext('2d'); chainTo(g, 7, 0, len - r - 0.9 * K.U); K.wire(g, K.circle(7, len - r - 0.45 * K.U, 0.5 * K.U), 0.9, 1); chain.push({ img: c, top: top, len: len }); });
+    return (ASK_SPR[id] = { face: face, chain: chain, c: c0 });
+  }
+  function turnOf(st, m) { // an enamel turned over: edge-on in a tenth of a second, a spark, and its other face is up, a little too large, and settles
+    var s = st.reduced || m.t === null || m.t === undefined ? 9 : st.t - m.t, T1 = 0.1, b = s - T1; if (s >= 0.75 || s < 0) return { lit: m.on, sx: 1, pop: 1, peak: 0, hot: 0 };
+    if (b < 0) return { lit: !m.on, sx: Math.max(0.04, Math.cos(PI / 2 * easeIn(s / T1))), pop: 1 + 0.04 * s / T1, peak: 0, hot: 0 };
+    return { lit: m.on, sx: Math.max(0.04, easeOut(b / 0.13)), pop: 1 + (m.on ? 0.15 : 0.06) * (1 - easeOut(b / 0.5)), peak: m.on ? Math.max(0, 1 - Math.abs(b - 0.02) / 0.05) : 0, hot: m.on ? 1 - easeOut(b / 0.5) : 0 };
+  }
+  function askMedals(g, st, md) {
+    var still = !!st.reduced, t = st.t, S = medalSprites(st.ground), Lt = lightSprites(), none = function (v) { return v === null || v === undefined; };
+    md.list.forEach(function (m, j) {
+      var at = MEDAL_AT[j], ch = S.chain[j], f = S.face[m.key], drop = still ? (t >= md.on ? 1 : 0) : backOut((t - md.on - j * 0.055) / 0.5), q, br; if (!f || !at) return;
+      if (!none(md.off)) drop = still ? (t >= md.off ? 0 : 1) : Math.min(drop, 1 - easeIn((t - md.off - (9 - j) * 0.018) / 0.3)); if (drop <= 0) return; // when she has done they are drawn up again behind the rim
+      q = turnOf(st, m); br = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 1.9 + j * 1.3);
+      g.save(); if (drop < 1) { g.beginPath(); g.rect(0, ch.top - 2, K.W, K.H); g.clip(); }
+      g.translate(at.x, ch.top - (1 - drop) * (ch.len + 2.6 * MEDAL_R)); g.rotate(swing(st, j + 5) * (drop < 1 ? 0.3 : 0.6)); g.drawImage(ch.img, -7, 0); g.translate(0, ch.len);
+      if (q.lit && drop >= 1) { var gr = MEDAL_R * (2.2 + 0.2 * br); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.34 + 0.12 * br) * q.sx; g.drawImage(Lt.warm, -gr, -gr, 2 * gr, 2 * gr); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } // turned over, its light lies under it
+      g.save(); g.scale(q.sx * q.pop, q.pop); g.drawImage(f[q.lit ? 1 : 0], -S.c, -S.c); if (q.hot > 0.02) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6 * q.hot; g.drawImage(f[1], -S.c, -S.c); } g.restore();
+      if (q.peak > 0.01) { g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, MEDAL_R * 2.1, [255, 250, 232], 0.75 * q.peak); spark(g, 0, 0, MEDAL_R * 2.7 * q.peak, [255, 246, 220], q.peak, 0); }
+      g.restore();
+    });
+  }
+
+  // ---- her stage, and the whole of it on the card ----
+  function askStage(g, st, M) { // her paper theatre in the middle of the wheel: the middle darkens, a peak, and she is there, a little too large, and settles (as the door does for the one on duty)
+    var Pp = root.TSPuppet, still = !!st.reduced, t = st.t, c = still ? (t >= M.t0 ? 9 : -1) : t - M.t0, none = M.out === null || M.out === undefined; if (c < 0) return;
+    var shut = none ? 0 : still ? (t >= M.out ? 1 : 0) : smooth(0, 0.5, t - M.out), al = 1 - smooth(0.5, 1, shut); if (al <= 0.01) return;
+    var come = still ? 1 : smooth(0, 0.22, c), peak = still ? 0 : Math.max(0, 1 - Math.abs(c - 0.26) / 0.06), set = still ? 1 : easeOut(clamp((c - 0.25) / 0.65, 0, 1)), R = K.RCORE, dk;
+    g.save();
+    dk = g.createRadialGradient(K.CX, K.CY, R * 0.2, K.CX, K.CY, R * 1.03); dk.addColorStop(0, rgb(INK, 0.9 * come * al)); dk.addColorStop(0.82, rgb(INK, 0.74 * come * al)); dk.addColorStop(1, rgb(INK, 0)); g.fillStyle = dk; g.beginPath(); g.arc(K.CX, K.CY, R * 1.03, 0, TAU); g.fill(); // the middle of the wheel darkens to receive her
+    if ((still || c >= 0.26) && Pp) Pp.draw(g, 'moon', K.CX, K.CY, R * (1 + 0.05 * (1 - set)), t, { ground: st.ground, look: st.look, rgb: ASK_PEARL, house: 0, tone: '', since: 9, still: still, al: al * (1 - smooth(0, 0.8, shut)) });
+    if (peak > 0.01 && none) glow(g, K.CX, K.CY, R * 1.15, [255, 250, 230], 0.85 * peak * al); else if (!still && c < 0.26) glow(g, K.CX, K.CY, R * 0.5 * come, [255, 246, 220], 0.5 * come * al);
+    g.restore();
+  }
+  function askOn(g, st, o) { // what she has set on the card, in the card's own measure (called from inside())
+    var a = st.ask; if (!a || a.step === 'gone' || st.share || st.still) return;
+    if (a.moon) askStage(g, st, a.moon);
+    if (a.medals) askMedals(g, st, a.medals);
+    if (a.drum) askDrum(g, st, a.drum);
+    if (a.seal) askSeal(g, st, a.seal);
+    if (a.cast && !st.reduced) { var tau = st.t - a.cast.T + ASK_GATHER; if (tau > 0 && tau < ASK_GATHER) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,244,214,' + 0.42 * easeIn(tau / ASK_GATHER) + ')'; g.fillRect(0, 0, K.W, K.H); glow(g, K.CX, K.CY, K.RCORE * (0.3 + 0.9 * tau / ASK_GATHER), [255, 248, 226], 0.5 * smooth(0, ASK_GATHER, tau)); g.restore(); } } // the seal is pressed: the card whitens, light gathers in the wheel
+  }
+
+  // ---- on the screen: her words, and the light of the casting ----
+  function askWords(ctx, L, st, lightUp) { // her words, set where a guardian's reading is: over the top of the wheel, small, in her own light
+    var a = st.ask, say = a.say; if (!say || !(say.l2 || say.l1) || st.t < say.t0 || (st.mood && st.mood.a > 0.3) || st.peek > 0.3) return;
+    var front = 1 - clamp(Math.abs(st.pos) * 2.6, 0, 1), al = sayAlpha(st, say) * front * lightUp; if (al <= 0.01) return;
+    var sl = slot(L, st, 0), u = L.u, k = sl.w / K.W, hot = st.reduced ? 0 : 1 - easeOut((st.t - say.t0) / 0.5), sc = 1 + 0.05 * hot, dpx = Math.min(2, root.devicePixelRatio || 1), max = sl.w - 26 * u, lines = [], w = 0, h = 0, cx = sl.x + sl.w / 2, top, y;
+    if (say.l1) lines.push({ s: say.l1, f: capsFont(say.l1, u, 10.4, 8.8, '700'), c: rgb(GILT, 0.95), sp: 1.9 * u, lh: 18 * u, glow: 3 });
+    if (say.l2) { var z2 = isZh(say.l2), f2 = z2 ? '600 ' + 16.4 * u + 'px ' + SERIF : 'italic 600 ' + 17.6 * u + 'px ' + SERIF; ctx.font = f2; wrap2(ctx, say.l2, max).forEach(function (s) { lines.push({ s: s, f: f2, c: rgb(ASK_PEARL), sp: z2 ? 0.7 * u : 0, lh: 23 * u, glow: 6 }); }); }
+    if (say.l3) { var f3 = 'italic 500 ' + 13.6 * u + 'px ' + SERIF; ctx.font = f3; wrap2(ctx, say.l3, max).forEach(function (s) { lines.push({ s: s, f: f3, c: rgb(ASK_PEARL, 0.84), sp: 0, lh: 17.5 * u, glow: 2.5 }); }); }
+    lines.forEach(function (l) { ctx.font = l.f; l.w = ctx.measureText(l.s).width + (l.sp ? l.sp * (Array.from(l.s).length - 1) : 0); w = Math.max(w, l.w); h += l.lh; });
+    top = Math.max(50 * u, sl.y + (K.CY - K.ROUT) * k - 20 * u - h); var cy = top + h / 2, rr = w / 2 + 30 * u; y = top;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, (h / 2 + 20 * u) / rr); var sm = ctx.createRadialGradient(0, 0, rr * 0.15, 0, 0, rr); sm.addColorStop(0, rgb(INK, 0.84 * al)); sm.addColorStop(0.66, rgb(INK, 0.58 * al)); sm.addColorStop(1, rgb(INK, 0)); ctx.fillStyle = sm; ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.fill(); ctx.restore(); // a little dark for the light to be read against, with no edge to it
+    ctx.globalAlpha = al; lines.forEach(function (l) { y += l.lh; ctx.shadowColor = 'rgba(206,220,255,0.7)'; ctx.shadowBlur = (l.glow + 12 * hot) * u * dpx; txt(ctx, l.s, cx, y - l.lh * 0.28, { font: l.f, color: l.c, sp: l.sp }); });
+    ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)';
+    if (hot > 0.02) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * hot * 0.6; y = top; lines.forEach(function (l) { y += l.lh; txt(ctx, l.s, cx, y - l.lh * 0.28, { font: l.f, color: rgb([236, 240, 255]), sp: l.sp }); }); } // too bright at first
+    ctx.restore();
+  }
+  function askOver(ctx, L, st, lightUp) {
+    var a = st.ask; if (!a || a.step === 'gone') return;
+    askWords(ctx, L, st, lightUp);
+    if (a.cast && !st.reduced) { var tau = st.t - a.cast.T + ASK_GATHER; if (tau > 0 && tau < ASK_GATHER) flare(ctx, L, slot(L, st, 0), tau, GILT, 5, 0); } // the fan of rays grows through the peak; from the peak on the card itself carries it (it is turned up the "rays" way)
+  }
+  function askHit(a, px, py, t, en) { // what of hers is under a place on the card (in the card's own measure): a wheel of the drum, the seal, an enamel
+    var i, m, best = null, bd = MEDAL_R * 1.3, G0;
+    if (!a) return null;
+    if (a.seal && t >= a.seal.on && (a.seal.off === null || a.seal.off === undefined) && Math.hypot(px - SEAL.x, py - SEAL.y) < SEAL.r * 1.3) return { part: 'seal' };
+    if (a.drum && t >= a.drum.on && Math.abs(py - DRUM_Y) < DRUM_R + 16) { G0 = drumGeo(!!en); for (i = 0; i < 3; i++) { var pt = G0.parts[i], x0 = i ? pt.x - G0.col / 2 : G0.x0 - 8, x1 = i < 2 ? pt.x + pt.w + G0.col / 2 : G0.x1 + 8; if (px >= x0 && px < x1) return { part: 'drum', index: i, up: py < DRUM_Y }; } }
+    if (a.medals && t >= a.medals.on + 0.4 && (a.medals.off === null || a.medals.off === undefined)) for (i = 0; i < a.medals.list.length && i < MEDAL_AT.length; i++) { m = Math.hypot(px - MEDAL_AT[i].x, py - MEDAL_AT[i].y); if (m < bd) { bd = m; best = { part: 'medal', index: i }; } }
+    return best;
+  }
+  root.TSScene.ask = { drumAt: drumAt, hit: askHit, PITCH: DRUM_PITCH, GATHER: ASK_GATHER, MEDALS: ['pork', 'beef', 'seafood', 'nuts', 'gluten', 'dairy', 'vegetarian', 'vegan', 'spicy', 'alcohol'], // MEDALS: the order they hang in: six things above, and below them two ways of eating, then heat and drink
+    warm: function (ground, en) { if (!P.isReady()) return; lightSprites(); sealSprites(); drumSprites(ground, !!en); }, warmMedals: function (ground) { if (P.isReady()) { lightSprites(); sealSprites(); medalSprites(ground); } } }; // warm: the pieces are baked ahead of the moment they are wanted
+  // ---- [she asks: end] ----
 })(typeof window !== 'undefined' ? window : this);
