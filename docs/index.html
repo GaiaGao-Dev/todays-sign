@@ -4877,6 +4877,9 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   // glass and glint (where a light plays), cloth and own (her clothes and their hue), and for one not painted for a card of water: native (the day master
   // she was painted for), hue, win, gwin (the hue in her that is the ground's, and how near it a hue must be, in her pieces and in her ground), dress (her
   // own table of dress colours; {} for none), keep (pieces whose colour never goes with the ground), sky (stars in her ground that twinkle). ----
+  // Two more, for one who holds nothing new: says ({ r, tip, leaf, own }: the thing of a house is shown in a bubble over the piece named by hand, see bubble();
+  // then held is left out) and lamp ({ on, at }: her own thing is a light, which changes with the day's standing of the house and falls on her picture, see LAMP).
+  // To her pose such a one is also told q.say (a thing is being said), q.turn and q.since (it has just changed, and how long ago).
   var GAIN = 1;
   var MOVES = { venus: { holds: 5, held: 'mask', hand: 'mask_palm', heldAt: [925, 338], thingH: 290, stuff: { gold: ['hair_r_fall', 681, 515, 120], ivory: ['skirt_l', 185, 1296, 142, 0.42], teal: ['skirt_center', 470, 1250, 130], red: ['halo', 400, 230, 120] }, glass: 'mirror_glass', glint: [108, 410], halo: 'halo',
     cloth: ['corset', 'neckline', 'belt', 'skirt_center', 'skirt_l', 'skirt_r', 'mirror_upperarm', 'mirror_forearm', 'mirror_cuff', 'mirror_sleeve_tail', 'mask_upperarm', 'mask_forearm', 'mask_cuff', 'mask_sleeve_tail'], own: 174, // her clothes, and the hue their colour has as she was painted
@@ -4940,8 +4943,8 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   // the mood, changes its light with how the house stands today (lamp). The crescent rocks and she rocks with it (parent: her body is hung from the crescent,
   // and so is the cuff of her resting arm, which stays where it lies while the arm above it is kept pointed at it). She was painted on navy, the colour of a
   // card of water; her gown is nearly the hue of her paper, so nothing in her pieces goes with the ground (win) and her clothes take the dress colours.
-  MOVES.moon = { holds: 4, hand: 'crab_body', heldAt: [932, 657], thingH: 176, // hand, heldAt: who speaks, and the middle of its bubble in that piece's own frame
-    says: { r: 93, tip: [909, 753], leaf: ['crescent_moon', 52, 566, 118], own: ['lantern_pane', 'lantern_case', 'lantern_ring', 'lantern_needle', 'lantern_drop'] },
+  MOVES.moon = { holds: 4, hand: 'crab_body', heldAt: [944, 642], thingH: 164, // hand, heldAt: who speaks, and the middle of its bubble in that piece's own frame
+    says: { r: 92, tip: [909, 754], leaf: ['crescent_moon', 52, 566, 118], own: ['lantern_pane', 'lantern_case', 'lantern_ring', 'lantern_needle', 'lantern_drop'] },
     lamp: { on: 'lantern_pane', at: [844, 462] }, parent: { torso_core: 'crescent_moon', left_cuff: 'crescent_moon' },
     stuff: { gold: ['left_cuff', 262, 786, 44], ivory: ['crescent_moon', 56, 566, 110, 0.3], teal: ['hem_center', 628, 1090, 90], red: ['right_forearm', 668, 440, 56] },
     glass: 'lantern_needle', glint: [842, 456], native: 'water', hue: 216, win: [-2, -1], own: 195,
@@ -4951,10 +4954,10 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     pose: function (t, q) {
       function turn(p, c, a) { var co = Math.cos(a * DEG), si = Math.sin(a * DEG), x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * co - y * si, c[1] + x * si + y * co]; }
       var G = GAIN, calm = 1 - 0.5 * (q.calm || 0), o = {}, i, k, raise = q.raise || 0, play = q.play || 0, say = q.say || 0, since = q.since === undefined ? 9 : q.since, moved = q.turn || 0;
-      var br = 0.5 + 0.5 * wave(t, 4.8), by = 1 + 0.012 * br, rock = G * 1.1 * wave(t, 7.8) * calm; // she breathes; the cradle rocks, a degree or so
-      var lean = q.lean * (1 - 2 * Math.min(1, 2.2 * raise)), bodyD = G * (1.1 * wave(t, 9.4, 1.2) * calm + 2.6 * lean), b = bodyD * DEG; // lean: toward her lantern and the crab (ours right); at herself she leans to the lantern she has raised
+      var br = 0.5 + 0.5 * wave(t, 4.8), by = 1 + 0.012 * br, rock = G * 1.5 * wave(t, 7.8) * calm; // she breathes; the cradle rocks, a degree or so
+      var lean = q.lean * (1 - 2 * Math.min(1, 2.2 * raise)), bodyD = G * (1.4 * wave(t, 9.4, 1.2) * calm + 2.6 * lean), b = bodyD * DEG; // lean: toward her lantern and the crab (ours right); at herself she leans to the lantern she has raised
       var sway = wave(t, 6.8, 0.7) * calm, w2 = wave(t, 6.8, 1) * calm, w3 = wave(t, 6.8, 1.35) * calm, w4 = wave(t, 6.8, 1.75) * calm;
-      var hd = clamp(G * (2.2 * sway + 5.5 * q.look + (q.droop || 0)), -9, 10); // her face is in profile toward the lantern: look 1 bows it to the crab and its bubble, -1 lifts it to the lantern
+      var hd = clamp(G * (2.8 * sway + 6.5 * q.look + (q.droop || 0)), -9.5, 10); // her face is in profile toward the lantern: look 1 bows it to the crab and its bubble, -1 lifts it to the lantern
       o.crescent_moon = { r: rock * DEG }; o.torso_core = { r: b, sy: by }; o.hip = { r: -b, sy: 1 / by }; // she sways from the waist; what sits on the Moon stays seated
       o.mantle_left = { r: 0.9 * (br - 0.5) * DEG }; o.mantle_right = { r: -0.9 * (br - 0.5) * DEG }; // her collar rises with her breath
       var P = [503, 697], Sh = [370, 575], Wr = [297, 809], wx = Wr[0] - P[0], wy = Wr[1] - P[1], lx = P[0] + wx * Math.cos(b) + wy * Math.sin(b), ly = P[1] + (-wx * Math.sin(b) + wy * Math.cos(b)) / by;
@@ -4962,7 +4965,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
       o.head = { r: hd * DEG };
       function lock(pin, end) { var p = turn(pin, [479, 402], hd); return (Math.atan2(end[1] - p[1], end[0] - p[0]) - Math.atan2(end[1] - pin[1], end[0] - pin[0])) / DEG - hd; } // a lock pinned at her temple whose end lies on her breast: the end stays
       o.hair_front_near = { r: (lock([409, 386], [468, 596]) + 0.5 * w2) * DEG }; o.hair_front_far = { r: (lock([524, 416], [540, 582]) + 0.5 * w3) * DEG };
-      k = -0.5 * hd - 0.35 * (bodyD + rock); o.hair_curl_near = { r: (k + G * 2.6 * w3) * DEG }; o.hair_back_far = { r: (k + G * 3.2 * w4) * DEG }; // the long hair hangs, and comes after her head
+      k = -0.5 * hd - 0.35 * (bodyD + rock); o.hair_curl_near = { r: (k + G * 3 * w3) * DEG }; o.hair_back_far = { r: (k + G * 3.6 * w4) * DEG }; // the long hair hangs, and comes after her head
       for (i = 1; i <= 8; i++) { k = 1 + 0.07 * Math.max(0, wave(t, 5.2, i * 0.28)); o['crown_pearl_0' + i] = { sx: k, sy: k, r: 5 * wave(t, 3.4, i * 0.2) * DEG }; } // a gleam runs along the pearls in her hair
       k = -(rock + bodyD + hd); o.ear_drop = { r: (k + G * (6 * wave(t, 3.7, 0.5) + 1.6 * wave(t, 1.9)) * calm) * DEG }; o.ear_far = { r: (k + G * (6 * wave(t, 3.7, 0.9) + 1.6 * wave(t, 1.9, 0.3)) * calm) * DEG }; // what hangs, hangs plumb whatever she does, and swings
       o.neck_chain = { r: 0.4 * w2 * DEG }; o.neck_pendant = { r: (-0.8 * (rock + bodyD) + G * 4 * wave(t, 3.9, 0.6) * calm) * DEG };
@@ -4970,19 +4973,19 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
       var rc = G * -0.8 * wave(t, 5.6, 0.95) * calm, rh = G * (-2 * wave(t, 5.6, 1.2) * calm + 3 * q.reach - 2 * raise);
       o.right_upper_arm = { r: ru * DEG }; o.right_forearm = { r: rf * DEG }; o.right_cuff = { r: rc * DEG }; o.right_hand = { r: rh * DEG }; o.right_fingers = { r: 1.6 * wave(t, 5.6, 1.5) * DEG };
       var kick = moved ? -8 * Math.exp(-since / 1.1) * Math.sin(TAU * since / 2.6) : 0, kick2 = moved && since > 0.2 ? -8 * Math.exp(-(since - 0.2) / 1.1) * Math.sin(TAU * (since - 0.2) / 2.6) : 0; // set swinging when her arm has just moved
-      o.lantern_ring = { r: (-(rock + bodyD + ru + rf + rc + rh) + G * (4.2 + 3 * play) * wave(t, 3.9, 0.2) * calm + kick) * DEG }; // the lantern hangs from her fingers, plumb, and swings: ring, case, drop, each a little behind the last
+      o.lantern_ring = { r: (-(rock + bodyD + ru + rf + rc + rh) + G * (5 + 3 * play) * wave(t, 3.9, 0.2) * calm + kick) * DEG }; // the lantern hangs from her fingers, plumb, and swings: ring, case, drop, each a little behind the last
       o.lantern_case = { r: (G * (2 + 1.2 * play) * wave(t, 3.9, 0.55) * calm + 0.4 * kick2) * DEG }; o.lantern_drop = { r: G * 6 * wave(t, 3.9, 0.95) * calm * DEG };
       o.lantern_pane = { r: 0.7 * wave(t, 3.9, 0.8) * DEG }; o.lantern_needle = { r: (14 * wave(t, 7.8, 1.3) + 5 * wave(t, 2.9)) * DEG }; // the star in its pane turns, slowly
       o.thigh_left = { r: 0.7 * wave(t, 4.6, -0.35) * calm * DEG }; o.thigh_right = { r: -0.7 * wave(t, 4.6, 0.05) * calm * DEG }; // her legs swing under the skirt as on a swing, one a little behind the other
-      o.shin_left = { r: (1.6 + G * 4.2 * wave(t, 4.6) * calm) * DEG }; o.shin_right = { r: -G * 4.2 * wave(t, 4.6, 0.4) * calm * DEG };
+      o.shin_left = { r: (1.6 + G * 4.4 * wave(t, 4.6) * calm) * DEG }; o.shin_right = { r: -G * 4.6 * wave(t, 4.6, 0.4) * calm * DEG };
       o.front_skirt_left = { r: G * 0.9 * wave(t, 4.6, 0.45) * calm * DEG }; o.front_skirt_right = { r: -G * 0.9 * wave(t, 4.6, 0.85) * calm * DEG }; // each front pleat goes with its shin, and a little further, later
       o.shoe_left = { r: -3 * wave(t, 4.6, 0.5) * DEG }; o.shoe_right = { r: 3 * wave(t, 4.6, 0.9) * DEG };
       o.hem_center = { r: G * 0.8 * wave(t, 4.6, 0.95) * calm * DEG }; o.train_left = { r: G * 1.1 * wave(t, 4.6, 1.15) * calm * DEG }; o.train_right = { r: -G * wave(t, 4.6, 1.5) * calm * DEG }; // the hem and the train answer
-      var snap = (t % 6.4) < 0.9 ? Math.sin((t % 6.4) / 0.9 * Math.PI) : 0, up = Math.max(moved ? (since < PEAK ? since / PEAK : Math.max(0, 1 - (since - PEAK) / 0.7)) : 0, 0.25 * say), open = Math.max(snap, 0.8 * say * (0.5 + 0.5 * wave(t, 1.4))); // the crab: its claws go up as its bubble comes, open and close while it speaks, and snap now and then
-      o.crab_body = { dy: -2.5 * up - 1.2 * say * Math.abs(wave(t, 2.8)), r: 2 * wave(t, 5.1) * DEG };
-      o.crab_leg_near = { r: (6 * wave(t, 2.6) + 28 * up + 18 * play) * DEG }; o.crab_leg_far = { r: (-6 * wave(t, 2.6, 0.4) - 28 * up) * DEG }; // at the house of home it keeps one claw lifted
-      o.crab_claw_near = { r: (10 * up + 6 * open) * DEG }; o.crab_claw_far = { r: (-10 * up - 6 * open) * DEG }; o.crab_pincer_near = { r: 24 * open * DEG }; o.crab_pincer_far = { r: -24 * open * DEG };
-      o.crab_eye_near = { dx: 1.1 * wave(t, 3.3), dy: -0.8 * say - 0.5 * Math.max(0, wave(t, 4.1)) }; o.crab_eye_far = { dx: 1.1 * wave(t, 3.3, 0.2), dy: -0.8 * say - 0.5 * Math.max(0, wave(t, 4.1, 0.3)) };
+      var snap = (t % 6.4) < 0.9 ? Math.sin((t % 6.4) / 0.9 * Math.PI) : 0, up = Math.max(moved ? (since < PEAK ? Math.min(1, (since + 1 / 12) / PEAK) : Math.max(0, 1 - (since - PEAK) / 0.8)) : 0, 0.22 * say), open = Math.max(snap, say * (0.5 + 0.5 * wave(t, 1.4))); // the crab: its claws go up as its bubble comes, open and close while it speaks, and snap now and then
+      o.crab_body = { dy: -4 * up - 1.5 * say * Math.abs(wave(t, 2.8)), r: 2 * wave(t, 5.1) * DEG };
+      o.crab_leg_near = { r: (6 * wave(t, 2.6) + 46 * up + 22 * play) * DEG }; o.crab_leg_far = { r: (-6 * wave(t, 2.6, 0.4) - 46 * up) * DEG }; // at the house of home it keeps one claw lifted
+      o.crab_claw_near = { r: (22 * up + 9 * open) * DEG }; o.crab_claw_far = { r: (-22 * up - 9 * open) * DEG }; o.crab_pincer_near = { r: 32 * open * DEG }; o.crab_pincer_far = { r: -32 * open * DEG };
+      o.crab_eye_near = { dx: 1.5 * wave(t, 3.3), dy: -1 * say - 0.6 * Math.max(0, wave(t, 4.1)) }; o.crab_eye_far = { dx: 1.5 * wave(t, 3.3, 0.2), dy: -1 * say - 0.6 * Math.max(0, wave(t, 4.1, 0.3)) };
       return o;
     } };
 
@@ -5081,7 +5084,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   // a finer one inside, a dark seat under it. It comes a little too large (held.pop) and settles, growing out of the tail's end. ----
   function bubble(S, g, m, held, T) {
     var M = S.M, B = M.says, c = M.heldAt, r = B.r, tip = B.tip, pop = held.pop || 1, k = held.k * M.thingH / TPX, f = M.thingH / 290, a = held.r * DEG, co = Math.cos(a), si = Math.sin(a), px = held.pv[0], py = held.pv[1];
-    var ang = Math.atan2(tip[1] - c[1], tip[0] - c[0]), d = Math.hypot(tip[0] - c[0], tip[1] - c[1]), body = new Path2D(), a0 = ang - 0.26, a1 = ang + 0.13, mid = [c[0] + Math.cos(ang - 0.02) * (r + (d - r) * 0.45), c[1] + Math.sin(ang - 0.02) * (r + (d - r) * 0.45)];
+    var ang = Math.atan2(tip[1] - c[1], tip[0] - c[0]), d = Math.hypot(tip[0] - c[0], tip[1] - c[1]), body = new Path2D(), a0 = ang - 0.2, a1 = ang + 0.11, mid = [c[0] + Math.cos(ang - 0.02) * (r + (d - r) * 0.45), c[1] + Math.sin(ang - 0.02) * (r + (d - r) * 0.45)];
     body.arc(c[0], c[1], r, a1, a0 + TAU); body.quadraticCurveTo(mid[0] - 3, mid[1] - 2, tip[0], tip[1]); body.quadraticCurveTo(mid[0] + 5, mid[1] + 1, c[0] + Math.cos(a1) * r, c[1] + Math.sin(a1) * r); body.closePath();
     g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.translate(tip[0], tip[1]); g.scale(pop, pop); g.translate(-tip[0], -tip[1]); g.globalAlpha = 1; g.lineJoin = 'round';
     g.save(); g.translate(1.5, 3); g.fillStyle = 'rgba(8,5,12,0.42)'; g.fill(body); g.restore(); g.lineWidth = 6; g.strokeStyle = 'rgba(24,12,6,0.9)'; g.stroke(body); // its shadow on her picture, and its seat
@@ -5095,7 +5098,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   // picture. LAMP: by the day's standing of the house (off: no house read), its colour, strength, reach in her picture, and how much of the paper's own light is held back.
   // Kind: warm, full, steady. Hard: low, pale, a little unsteady. Nobody home: quiet and even. The Moon in the house: at its fullest, with a slow swell.
   // When the house changes the light draws in, peaks for a frame or two, and settles into the new one. ----
-  var LAMP = { off: [[255, 208, 140], 0.5, 340, 0.1], g: [[255, 184, 88], 1, 430, 0.3], t: [[166, 190, 244], 0.44, 320, 0.22], m: [[230, 222, 204], 0.52, 350, 0.16], h: [[255, 236, 186], 1.25, 470, 0.36] };
+  var LAMP = { off: [[255, 206, 136], 0.5, 340, 0.1], g: [[255, 172, 72], 1, 430, 0.3], t: [[150, 182, 255], 0.46, 320, 0.22], m: [[224, 216, 200], 0.5, 350, 0.16], h: [[255, 240, 204], 1.3, 470, 0.36] };
   function lampAt(key, t) { var a = LAMP[key] || LAMP.m, k = a[1];
     if (key === 'off') k *= 1 + 0.07 * wave(t, 4.6); else if (key === 'g') k *= 1 + 0.015 * wave(t, 6.2); else if (key === 'h') k *= 1 + 0.14 * wave(t, 5.6); else if (key === 't') k *= 1 - 0.28 * Math.max(0, Math.sin(t * 9.1) * Math.sin(t * 2.3 + 1)) - 0.1 * Math.max(0, Math.sin(t * 17.3));
     return [a[0], k, a[2] * (0.8 + 0.2 * k / a[1]), a[3]]; }
@@ -5113,12 +5116,12 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(B, x0, y0, ww, hh, x0, y0, ww, hh); g.globalCompositeOperation = 'source-over';
   }
   function lampLight(S, g, V, pose, ground, T) { // on the sheet so far are her pieces alone: the light is laid on them (lighter), fuller along the edges turned to the lamp (worked at half the sheet's size: light is soft); then the paper goes UNDER them, let through a little less the stronger the lamp is, so that it reads
-    var M = S.M, L = M.lamp, lit = S.lit, c = apply(mul(V, world(S, pose, L.on)), L.at[0], L.at[1]), R = lit[2] * V[0], col = lit[0], k = lit[1], e = 1 + (L.rim === undefined ? 0.042 : L.rim), gr;
+    var M = S.M, L = M.lamp, lit = S.lit, c = apply(mul(V, world(S, pose, L.on)), L.at[0], L.at[1]), R = lit[2] * V[0], col = lit[0], k = lit[1], e = 1 + (L.rim === undefined ? 0.05 : L.rim), gr;
     var x0 = Math.max(0, Math.floor((c[0] - R) / 2) * 2), y0 = Math.max(0, Math.floor((c[1] - R) / 2) * 2), ww = Math.min(CS, Math.ceil((c[0] + R) / 2) * 2) - x0, hh = Math.min(CS, Math.ceil((c[1] + R) / 2) * 2) - y0, B = S.lite || (S.lite = cv(CS, CS)), b = B.getContext('2d');
     if (ww > 0 && hh > 0 && k > 0.01) {
       b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.clearRect(x0 / 2, y0 / 2, ww / 2, hh / 2); b.drawImage(S.cache, x0, y0, ww, hh, x0 / 2, y0 / 2, ww / 2, hh / 2);
-      b.globalCompositeOperation = 'destination-out'; b.globalAlpha = 1 - (L.fill === undefined ? 0.18 : L.fill); b.drawImage(S.cache, x0, y0, ww, hh, (c[0] + (x0 - c[0]) * e) / 2, (c[1] + (y0 - c[1]) * e) / 2, ww * e / 2, hh * e / 2); // what is left whole is each piece's edge toward the lamp
-      b.globalAlpha = 1; b.save(); b.beginPath(); b.rect(x0 / 2, y0 / 2, ww / 2, hh / 2); b.clip(); b.globalCompositeOperation = 'source-in'; gr = b.createRadialGradient(c[0] / 2, c[1] / 2, 0, c[0] / 2, c[1] / 2, R / 2); gr.addColorStop(0, css(col, Math.min(1, k))); gr.addColorStop(0.2, css(col, Math.min(1, 0.8 * k))); gr.addColorStop(0.5, css(col, Math.min(1, 0.5 * k))); gr.addColorStop(0.8, css(col, 0.2 * k)); gr.addColorStop(1, css(col, 0)); b.fillStyle = gr; b.fillRect(x0 / 2, y0 / 2, ww / 2, hh / 2); b.restore();
+      b.globalCompositeOperation = 'destination-out'; b.globalAlpha = 1 - (L.fill === undefined ? 0.24 : L.fill); b.drawImage(S.cache, x0, y0, ww, hh, (c[0] + (x0 - c[0]) * e) / 2, (c[1] + (y0 - c[1]) * e) / 2, ww * e / 2, hh * e / 2); // what is left whole is each piece's edge toward the lamp
+      b.globalAlpha = 1; b.save(); b.beginPath(); b.rect(x0 / 2, y0 / 2, ww / 2, hh / 2); b.clip(); b.globalCompositeOperation = 'source-in'; gr = b.createRadialGradient(c[0] / 2, c[1] / 2, 0, c[0] / 2, c[1] / 2, R / 2); gr.addColorStop(0, css(col, Math.min(1, k))); gr.addColorStop(0.2, css(col, Math.min(1, 0.8 * k))); gr.addColorStop(0.5, css(col, Math.min(1, 0.42 * k))); gr.addColorStop(0.8, css(col, 0.12 * k)); gr.addColorStop(1, css(col, 0)); b.fillStyle = gr; b.fillRect(x0 / 2, y0 / 2, ww / 2, hh / 2); b.restore();
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; g.imageSmoothingQuality = 'low'; g.drawImage(B, x0 / 2, y0 / 2, ww / 2, hh / 2, x0, y0, ww, hh); g.imageSmoothingQuality = 'high';
     }
     g.globalCompositeOperation = 'destination-over'; g.globalAlpha = 1 - lit[3];
