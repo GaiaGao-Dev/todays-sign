@@ -26,19 +26,23 @@ MEND = {'venus': {'neckline': [('trim_x', 386, 684)], 'corset': [('mirror_up', 3
         # colour (her skin; the dark of the gown's inside); 'trim_under' cuts it away further than so many pixels from what is seen of the piece (but not
         # inside a box given), so that what is behind shows there and not a flat patch; 'erode_under' cuts it away within so many pixels of the piece's own
         # outline (the gown's inside, which is all underneath: when a pleat swings off it, the Moon behind is seen at the skirt's edge, not a dark strip);
-        # 'patch' lays over a box what is beside it (dx, dy away).
+        # 'patch' lays over a box what is beside it (dx, dy away). Nothing seen with every piece at rest is changed, but for the three pieces of the gown's
+        # inside marked 'soft': of those, the hair-fine dark edge that showed through the soft rim of the pleat above is cut too (it stayed behind as a drawn
+        # line across the Moon when the pleat swung away).
         'moon': {'navy_paper': [('patch', 586, 570, 618, 646, 36, 0)], 'torso_core': [('fill_under', (425, 380, 545, 565), (24, 13, 17)), ('trim_under', 10, (425, 380, 545, 565))],
-                 'front_skirt_left': [('trim_under', 1)], 'front_skirt_right': [('trim_under', 1)], 'train_left': [('trim_under', 2)], 'train_right': [('fill_under', None, (38, 48, 56)), ('erode_under', 36)], 'gown_lining': [('erode_under', 36)],
+                 'front_skirt_left': [('trim_under', 1)], 'front_skirt_right': [('trim_under', 1)], 'train_left': [('soft', 96), ('trim_under', 2)], 'train_right': [('fill_under', None, (38, 48, 56)), ('soft', 96), ('erode_under', 36)], 'gown_lining': [('soft', 96), ('erode_under', 36)],
                  'hair_back_far': [('trim_under', 8)], 'hair_curl_near': [('trim_under', 8)]}}
 def boxed(size, b): m = Image.new('L', size, 0); ImageDraw.Draw(m).rectangle((b[0], b[1], b[2] - 1, b[3] - 1), fill=255); return m
 def mend(l, im, cover=None):
+    thr = 250  # how solid the pieces above must be over a pixel for it to count as underneath ('soft' lowers it for a piece: the hair-fine edge that showed through the soft rim of the piece above goes too)
     for m in MEND.get(WHO, {}).get(l['id'], []):  # the Moon's: by what lies under the pieces above (cover: how solid they are over each pixel)
+        if m[0] == 'soft': thr = m[1]
         if m[0] == 'erode_under':
-            a = im.getchannel('A'); hid = cover.point(lambda v: 255 if v >= 250 else 0); core = a.point(lambda v: 255 if v > 127 else 0); n = sum(a.histogram()[128:])
+            a = im.getchannel('A'); hid = cover.point(lambda v: 255 if v >= thr else 0); core = a.point(lambda v: 255 if v > 127 else 0); n = sum(a.histogram()[128:])
             for i in range((m[1] + 3) // 4): core = core.filter(ImageFilter.MinFilter(9))
             keep = ImageChops.lighter(ImageChops.invert(hid), core).filter(ImageFilter.GaussianBlur(1.2)); im.putalpha(ImageChops.multiply(a, keep)); print('  mended', l['id'], 'eroded', n - sum(im.getchannel('A').histogram()[128:]), 'of', n, 'pixels')
         if m[0] in ('fill_under', 'trim_under'):
-            a = im.getchannel('A'); hid = cover.point(lambda v: 255 if v >= 250 else 0)
+            a = im.getchannel('A'); hid = cover.point(lambda v: 255 if v >= thr else 0)
             if m[0] == 'fill_under':
                 if m[1]: hid = ImageChops.multiply(hid, boxed(im.size, m[1]))
                 im.paste(Image.new('RGBA', im.size, tuple(m[2]) + (255,)), (0, 0), hid); im.putalpha(a); print('  mended', l['id'], 'filled under', sum(ImageChops.multiply(hid, a).histogram()[128:]), 'pixels')

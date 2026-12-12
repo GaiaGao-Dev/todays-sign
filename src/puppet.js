@@ -113,7 +113,7 @@
       var br = 0.5 + 0.5 * wave(t, 4.8), by = 1 + 0.012 * br, rock = G * 1.5 * wave(t, 7.8) * calm; // she breathes; the cradle rocks, a degree or so
       var lean = q.lean * (1 - 2 * Math.min(1, 2.2 * raise)), bodyD = G * (1.4 * wave(t, 9.4, 1.2) * calm + 2.6 * lean), b = bodyD * DEG; // lean: toward her lantern and the crab (ours right); at herself she leans to the lantern she has raised
       var sway = wave(t, 6.8, 0.7) * calm, w2 = wave(t, 6.8, 1) * calm, w3 = wave(t, 6.8, 1.35) * calm, w4 = wave(t, 6.8, 1.75) * calm;
-      var hd = clamp(G * (2.8 * sway + 6.5 * q.look + (q.droop || 0)), -9.5, 10); // her face is in profile toward the lantern: look 1 bows it to the crab and its bubble, -1 lifts it to the lantern
+      var hd = clamp(G * (2.8 * sway + (q.look > 0 ? 6.5 : 5) * q.look + (q.droop || 0)), -8, 9); // her face is in profile toward the lantern: look 1 bows it to the crab and its bubble, -1 lifts it to the lantern
       o.crescent_moon = { r: rock * DEG }; o.torso_core = { r: b, sy: by }; o.hip = { r: -b, sy: 1 / by }; // she sways from the waist; what sits on the Moon stays seated
       o.mantle_left = { r: 0.9 * (br - 0.5) * DEG }; o.mantle_right = { r: -0.9 * (br - 0.5) * DEG }; // her collar rises with her breath
       var P = [503, 697], Sh = [370, 575], Wr = [297, 809], wx = Wr[0] - P[0], wy = Wr[1] - P[1], lx = P[0] + wx * Math.cos(b) + wy * Math.sin(b), ly = P[1] + (-wx * Math.sin(b) + wy * Math.cos(b)) / by;
@@ -121,14 +121,14 @@
       o.head = { r: hd * DEG };
       function lock(pin, end) { var p = turn(pin, [479, 402], hd); return (Math.atan2(end[1] - p[1], end[0] - p[0]) - Math.atan2(end[1] - pin[1], end[0] - pin[0])) / DEG - hd; } // a lock pinned at her temple whose end lies on her breast: the end stays
       o.hair_front_near = { r: (lock([409, 386], [468, 596]) + 0.5 * w2) * DEG }; o.hair_front_far = { r: (lock([524, 416], [540, 582]) + 0.5 * w3) * DEG };
-      k = -0.5 * hd - 0.35 * (bodyD + rock); o.hair_curl_near = { r: (k + G * 3 * w3) * DEG }; o.hair_back_far = { r: (k + G * 3.6 * w4) * DEG }; // the long hair hangs, and comes after her head
+      k = -0.4 * hd - 0.35 * (bodyD + rock); o.hair_curl_near = { r: (k + G * 3 * w3) * DEG }; o.hair_back_far = { r: (k + G * 3.6 * w4) * DEG }; // the long hair hangs, and comes after her head
       for (i = 1; i <= 8; i++) { k = 1 + 0.07 * Math.max(0, wave(t, 5.2, i * 0.28)); o['crown_pearl_0' + i] = { sx: k, sy: k, r: 5 * wave(t, 3.4, i * 0.2) * DEG }; } // a gleam runs along the pearls in her hair
       k = -(rock + bodyD + hd); o.ear_drop = { r: (k + G * (6 * wave(t, 3.7, 0.5) + 1.6 * wave(t, 1.9)) * calm) * DEG }; o.ear_far = { r: (k + G * (6 * wave(t, 3.7, 0.9) + 1.6 * wave(t, 1.9, 0.3)) * calm) * DEG }; // what hangs, hangs plumb whatever she does, and swings
       o.neck_chain = { r: 0.4 * w2 * DEG }; o.neck_pendant = { r: (-0.8 * (rock + bodyD) + G * 4 * wave(t, 3.9, 0.6) * calm) * DEG };
-      var ru = clamp(G * (-1.2 * wave(t, 5.6, 0.3) * calm - 7 * q.lift - 5 * raise + 2.4 * (q.calm || 0)), -12, 8), rf = clamp(G * (-1.8 * wave(t, 5.6, 0.7) * calm + 2.5 * q.lift - 9 * q.reach - 11 * raise), -15, 15); // the lantern's arm, from the shoulder and the elbow: negative lifts it and brings it in
-      var rc = G * -0.8 * wave(t, 5.6, 0.95) * calm, rh = G * (-2 * wave(t, 5.6, 1.2) * calm + 3 * q.reach - 2 * raise);
+      var ru = clamp(G * (-1.2 * wave(t, 5.6, 0.3) * calm - 7 * q.lift - 5 * raise + 2.4 * (q.calm || 0) - 5 * Math.max(0, -q.reach)), -12, 8), rf = clamp(G * (-1.8 * wave(t, 5.6, 0.7) * calm + 2.5 * q.lift - 9 * Math.max(0, q.reach) - 11 * raise), -15, 15); // the lantern's arm, from the shoulder and the elbow: negative lifts it and brings it in; held away from her (a hard day), it goes up, not out over the crab's bubble
+      var rc = G * -0.8 * wave(t, 5.6, 0.95) * calm, rh = G * (-2 * wave(t, 5.6, 1.2) * calm + 3 * Math.max(0, q.reach) - 2 * raise);
       o.right_upper_arm = { r: ru * DEG }; o.right_forearm = { r: rf * DEG }; o.right_cuff = { r: rc * DEG }; o.right_hand = { r: rh * DEG }; o.right_fingers = { r: 1.6 * wave(t, 5.6, 1.5) * DEG };
-      var kick = moved ? -8 * Math.exp(-since / 1.1) * Math.sin(TAU * since / 2.6) : 0, kick2 = moved && since > 0.2 ? -8 * Math.exp(-(since - 0.2) / 1.1) * Math.sin(TAU * (since - 0.2) / 2.6) : 0; // set swinging when her arm has just moved
+      var kick = moved ? 8 * Math.exp(-since / 1.1) * Math.sin(TAU * since / 2.6) : 0, kick2 = moved && since > 0.2 ? 8 * Math.exp(-(since - 0.2) / 1.1) * Math.sin(TAU * (since - 0.2) / 2.6) : 0; // set swinging when her arm has just moved (toward her first, away from the bubble)
       o.lantern_ring = { r: (-(rock + bodyD + ru + rf + rc + rh) + G * (5 + 3 * play) * wave(t, 3.9, 0.2) * calm + kick) * DEG }; // the lantern hangs from her fingers, plumb, and swings: ring, case, drop, each a little behind the last
       o.lantern_case = { r: (G * (2 + 1.2 * play) * wave(t, 3.9, 0.55) * calm + 0.4 * kick2) * DEG }; o.lantern_drop = { r: G * 6 * wave(t, 3.9, 0.95) * calm * DEG };
       o.lantern_pane = { r: 0.7 * wave(t, 3.9, 0.8) * DEG }; o.lantern_needle = { r: (14 * wave(t, 7.8, 1.3) + 5 * wave(t, 2.9)) * DEG }; // the star in its pane turns, slowly
