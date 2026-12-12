@@ -99,7 +99,7 @@
     // His manner at a house: on a kind day chest out and the hand offered high; on a hard day (the table then asks the hand away: reach below 0) the hand is drawn
     // in to him instead, the sword hand tightens and lifts the sword a little, the eyes narrow, the fire burns higher.
     mars: { hand: 'mars_hand_right', heldAt: [928, 932], heldUp: 158, thingH: 250, // what a house holds floats over his palm, clear of his thumb, straight up however the arm is turned
-      stuff: { gold: ['mars_pauldron_left_main', 330, 500, 70], ivory: ['mars_sword_blade', 286, 908, 38, 0.3], teal: ['mars_forearm_left', 128, 768, 44], red: ['mars_collar_left', 452, 432, 56] }, // his gold leaf, the pale gold of his blade, the wine of his sleeve, the red of his collar
+      stuff: { gold: ['mars_pauldron_left_main', 330, 500, 70], ivory: ['mars_sword_blade', 286, 908, 38, 0.3], teal: ['mars_forearm_left', 128, 768, 44], red: ['mars_flame_04', 907, 164, 24] }, // his gold leaf, the pale gold of his blade, the wine of his sleeve, the red of his fire
       // He was painted for a card of fire, and his cape is of his paper's own oxblood. On another day master's card the paper goes to that card's colour and the cape with it (its two
       // lengths, the pleat from his shoulder, the fold on the other, their borders): he wears the day's colour. All else that is red stays red, or he would not be Mars: the lining of
       // the cape, his tunic and collar, his sleeves and gloves, the ram's horns, the flames, the jewels, his sign; his face stays dark. Gold stays gold. A tired or a low mood dulls
@@ -118,7 +118,7 @@
       fire: [['mars_flame_01', 275, 86, ['mars_flame_01_gold']], ['mars_flame_02', 800, 83, ['mars_flame_02_gold']], ['mars_flame_03', 139, 243, ['mars_flame_03_gold']], ['mars_flame_04', 925, 245, ['mars_flame_04_gold_up', 'mars_flame_04_gold_low']],
         ['mars_flame_05', 102, 492, ['mars_flame_05_gold']], ['mars_flame_06', 966, 496, ['mars_flame_06_gold']]], // each flame, where it is rooted on the ring, and its tongues of gold
       daggers: [['mars_ornament_sword_left', 115, 327], ['mars_ornament_sword_right', 955, 336]],
-      beat: { stamp: [9.6, 6.2], helm: [7.25, 3.1], grasp: [6.5, 4.6] }, // his three sharp things: every so many seconds, first at such a second (none of them is under way at 0, where a still is taken)
+      beat: { stamp: [9.6, 6.2], helm: [7.25, 3.1], grasp: [6.5, 4.6], grip: [11.3, 1.7] }, // his sharp things: every so many seconds, first at such a second (none of them is under way at 0, where a still is taken)
       light: function (ctx, t, q, since, kit) { // lights of his own, laid on: the jewel of the guard catches a light; the small swords on the ring glint in turn; when the great sword is up, its blade flares
         var M = MOVES.mars, B = M.beat.stamp, sk = (((t - B[1]) % B[0]) + B[0]) % B[0], up = clamp(q.raise, 0, 1), top = sk > 0.25 && sk < 0.76 ? 1 - up : 0, i, p, k;
         k = Math.max(0, wave(t, 5.2, 0.6)); p = kit.at('mars_sword_jewel', 306, 868); kit.star(ctx, p[0], p[1], 15 * k + 24 * up + 10 * top, 0.85 * Math.max(k, up, top));
@@ -133,21 +133,21 @@
         function gone(b, t) { return (((t - b[1]) % b[0]) + b[0]) % b[0]; } // seconds since that thing last began
         function nth(b, t) { return Math.floor((t - b[1]) / b[0]); }
         function upDown(k, a, h, b) { return k < a ? easeOut(k / a) : k < a + h ? 1 : k < a + h + b ? 1 - Math.pow((k - a - h) / b, 2) : 0; } // up quickly and settling, held, down faster and faster
-        function ringing(k, per, die) { return k <= 0 ? 0 : Math.exp(-k / die) * Math.sin(TAU * k / per); } // what answers a blow: a swing that dies away
+        function ringing(k, per, die) { return k <= 0 ? 0 : (1 - Math.exp(-k / 0.16)) * Math.exp(-k / die) * Math.sin(TAU * k / per); } // what answers a blow: a swing that is slow to start and dies away
         var G = GAIN, M = MOVES.mars, B = M.beat, o = {}, i, k, calm = 1 - 0.5 * (q.calm || 0);
         var hard = clamp(-q.reach / 0.27, 0, 1), at = clamp(q.lift + q.raise, 0, 1), kind = at * (1 - hard); // how hard the day is at this house; whether he is at a house at all; a kind day there
         var reach = q.reach >= 0 ? q.reach : -5.3 * q.reach, lift = q.lift * (1 + 0.12 * kind); // on a hard day the hand comes in to him, nearer than on any other; on a kind one it is offered higher
         // -- the three sharp things, as functions of the time alone --
-        var sk = gone(B.stamp, t), stamp = upDown(sk, 0.34, 0.42, 0.17) * (1 - clamp(q.raise, 0, 1)), thud = sk - 0.93, jolt = thud >= 0 && thud < 0.09 ? 1 : thud >= 0.09 && thud < 0.17 ? -0.4 : 0; // the sword up a hand's breadth, held, and set down hard
+        var quiet = clamp(q.calm || 0, 0, 1), sk = gone(B.stamp, t), stamp = upDown(sk, 0.34, 0.42, 0.17) * (1 - clamp(q.raise, 0, 1)) * (1 - quiet), thud = sk - 0.93, jolt = thud >= 0 && thud < 0.09 ? 1 : thud >= 0.09 && thud < 0.17 ? -0.4 : 0; // the sword up a hand's breadth, held, and set down hard
         function helmAt(t) { var k = gone(B.helm, t), side = [1, -1, -1, 1, -1, 1, 1, -1][((nth(B.helm, t) % 8) + 8) % 8]; return side * (k < 0.17 ? 1.08 * easeOut(k / 0.17) : k < 0.25 ? 1.08 : k < 1.55 ? 1 : k < 1.85 ? 1 - smooth(1.55, 1.85, k) : 0); } // the helm turned sharply, a little too far, held, and brought back
         var looking = clamp(Math.abs(q.look), 0, 1), snapA = (7.5 - 4 * looking) * calm, helm = helmAt(t) * snapA, trail1 = (helmAt(t - 1 / 12) - helmAt(t)) * snapA, trail2 = (helmAt(t - 2 / 12) - helmAt(t)) * snapA; // while he looks at what a house holds he turns from it less far
-        var gk = gone(B.grasp, t), grasp = Math.max(gk < 0.17 ? easeOut(gk / 0.17) : gk < 0.62 ? 1 : gk < 0.95 ? 1 - smooth(0.62, 0.95, gk) : 0, 0.4 * hard) * (at ? 0.6 : 1); // the open hand shut and opened; half shut all through a hard day; gentler while something floats over it
+        var gk = gone(B.grasp, t), grasp = Math.max((gk < 0.17 ? easeOut(gk / 0.17) : gk < 0.62 ? 1 : gk < 0.95 ? 1 - smooth(0.62, 0.95, gk) : 0) * (q.lift > 0.05 ? 0.6 : 1) * (1 - 0.5 * quiet), 0.4 * hard, 0.85 * clamp(q.raise, 0, 1)); // the open hand shut and opened (gentler while something floats over it); half shut all through a hard day; a fist while the sword is up
         // -- breath and stance --
-        var bu = (((t % 5.6) + 5.6) % 5.6) / 5.6, br = bu < 0.42 ? smooth(0, 0.42, bu) : 1 - smooth(0.42, 1, bu), by = 1 + G * ((0.024 + 0.012 * kind - 0.008 * hard) * br * calm + 0.008 * kind + 0.003 * hard * wave(t, 1.4)), unby = 1 / by; // a deep breath, in quicker than out; chest out on a kind day; short and tight on a hard one
+        var bu = (((t % 5.6) + 5.6) % 5.6) / 5.6, br = bu < 0.42 ? smooth(0, 0.42, bu) : 1 - smooth(0.42, 1, bu), by = 1 + G * ((0.03 + 0.01 * kind - 0.01 * hard) * br * calm + 0.006 * kind + 0.003 * hard * wave(t, 1.4)), unby = 1 / by; // a deep breath, in quicker than out; chest out on a kind day; short and tight on a hard one
         var bodyD = G * (0.3 * wave(t, 11.3) * calm + 3.2 * q.lean), body = bodyD * DEG, co = Math.cos(body), si = Math.sin(body);
         function carried(px, py) { var x = px - 553, y = (py - 610) * by; return [553 + x * co - y * si - px, 610 + x * si + y * co - py]; } // how far his chest, breathing and leaning, moves a place on it
         o.mars_torso = { sy: by, r: body };
-        var hd = G * (helm + 8.5 * q.look + 0.6 * (q.droop || 0)), nod = 0.5 * (q.droop || 0) + 3 * jolt;
+        var hd = clamp(G * (helm + 8.5 * q.look + 0.6 * (q.droop || 0)), -11, 11), nod = 0.5 * (q.droop || 0) + 3 * jolt;
         o.mars_head = { sy: unby, r: hd * DEG - 0.4 * body, dx: 0.45 * hd, dy: nod }; o.mars_neck = { r: 0.3 * hd * DEG }; // the helm turns on the neck, horns and crest with it
         o.horn_left = { r: G * 0.3 * trail1 * DEG }; o.horn_right = { r: G * 0.3 * trail1 * DEG }; o.horn_left_curl = { r: G * clamp(0.34 * trail2, -3, 3) * DEG }; o.horn_right_curl = { r: G * clamp(0.34 * trail2, -3, 3) * DEG }; // the horns a hair behind, their curls behind them
         o.mars_crest = { r: G * 0.2 * trail1 * DEG }; k = 1 + 0.1 * Math.max(0, wave(t, 3.1)) + 0.08 * hard; o.mars_crest_jewel = { sx: k, sy: k };
@@ -156,28 +156,29 @@
         o.mars_pauldron_left_main = { sy: unby, r: tip * DEG, dy: 2 * jolt }; o.mars_collar_left = { r: -0.5 * br * calm * DEG }; o.mars_collar_right = { r: 0.5 * br * calm * DEG }; o.mars_mantle_gold = { r: 0.6 * br * calm * DEG };
         // -- the cape: heavy, and late. Each length hangs plumb whatever the chest does, swings slowly in its own time, opens a little with the breath, and answers the sword set down --
         function hang(lag, slow, kick, open) { return -0.92 * bodyD + G * (slow * wave(t, 9.4, lag * 3) * calm + kick * ringing(thud - lag, 1.7, 0.8) + open * br * calm); }
-        var cl = hang(0.25, 0.4, 1.1, 0.3), cr = hang(0.42, 0.4, -1.0, -0.3), ll = hang(0.33, 0.3, 0.7, -0.15), lr = hang(0.5, 0.3, -0.7, 0.15);
+        var cl = hang(0.25, 0.7, 1.7, 0.6), cr = hang(0.42, 0.7, -1.6, -0.6), ll = hang(0.33, 0.5, 1.1, -0.25), lr = hang(0.5, 0.5, -1.1, 0.25);
         o.mars_cape_left = { sy: unby, r: cl * DEG }; o.mars_cape_right = { sy: unby, r: cr * DEG }; o.mars_cape_lining_left = { sy: unby, r: ll * DEG }; o.mars_cape_lining_right = { sy: unby, r: lr * DEG };
-        o.mars_cape_left_border = { r: G * (0.3 * wave(t, 9.4, 1.4) * calm + 0.5 * ringing(thud - 0.45, 1.7, 0.8)) * DEG }; o.mars_cape_right_border = { r: G * (-0.3 * wave(t, 9.4, 1.9) * calm - 0.5 * ringing(thud - 0.6, 1.7, 0.8)) * DEG };
-        o.mars_right_drape_pleat = { r: G * (0.7 * wave(t, 7.7, 0.8) * calm + 1.4 * ringing(thud - 0.3, 1.3, 0.7) - 0.5 * br * calm) * DEG };
+        o.mars_cape_left_border = { r: G * (0.4 * wave(t, 9.4, 1.4) * calm + 0.8 * ringing(thud - 0.45, 1.7, 0.8)) * DEG }; o.mars_cape_right_border = { r: G * (-0.4 * wave(t, 9.4, 1.9) * calm - 0.8 * ringing(thud - 0.6, 1.7, 0.8)) * DEG };
+        o.mars_right_drape_pleat = { r: G * (0.9 * wave(t, 7.7, 0.8) * calm + 2 * ringing(thud - 0.3, 1.3, 0.7) - 0.6 * br * calm) * DEG };
         o.mars_pauldron_cape_left = { r: (-0.7 * (cl + 0.92 * bodyD) + tip) * DEG, dy: sh }; // the fold stays seated on the shoulder
         // -- the sword arm. The sword goes up by the elbow (the forearm turns, the wrist turns back, the blade stays upright) and, for more, the forearm slides up over the sleeve --
         var up = G * (0.5 * stamp + q.raise + 0.13 * hard) - 0.035 * jolt, sL = carried(218, 594);
         o.mars_upperarm_left = { sy: unby, r: -body, dx: -sL[0], dy: -sL[1] - 14 * up }; // the arm does not go with the chest: he stands planted, the point of the sword on the ground
         o.mars_forearm_left = { r: -40 * up * DEG, dy: -62 * up }; o.mars_cuff_left = { r: 36 * up * DEG }; o.mars_hand_left = { r: G * (0.35 * wave(t, 6.7) * calm + 1.6 * hard + 0.9 * jolt) * DEG };
         o.mars_sword_grip = { r: (4 * up + 0.5 * jolt) * DEG }; k = 1 + 0.09 * Math.max(0, wave(t, 2.6, 0.4)) + 0.14 * clamp(q.raise, 0, 1); o.mars_sword_jewel = { sx: k, sy: k };
-        var sq = G * (0.9 + 2.2 * hard + 1.5 * (stamp > 0 ? 1 : 0)); // the fingers shift their grip, and close on it
-        o.mars_finger_left_index = { r: (1.1 * wave(t, 4.9) + sq) * DEG }; o.mars_finger_left_middle = { r: (1.1 * wave(t, 4.9, 0.5) + 0.4 * sq) * DEG }; o.mars_finger_left_ring = { r: (1.1 * wave(t, 4.9, 1) - 0.4 * sq) * DEG };
-        o.mars_finger_left_little = { r: (1.1 * wave(t, 4.9, 1.5) - sq) * DEG }; o.mars_finger_left_thumb = { r: (1.5 * wave(t, 4.9, 2.2) + 1.6 * sq) * DEG };
+        var sq = G * (2.2 * hard + 1.5 * (stamp > 0 ? 1 : 0)), rk = gone(B.grip, t); // the fingers close on the grip when it is asked of them, and now and then shift on it, one after another
+        function shift(j) { var k = rk - 0.085 * j; return k >= 0 && k < 0.26 ? -6.5 * G * Math.sin(Math.PI * k / 0.26) : 0; }
+        o.mars_finger_left_index = { r: (1.1 * wave(t, 4.9) + sq + shift(0)) * DEG }; o.mars_finger_left_middle = { r: (1.1 * wave(t, 4.9, 0.5) + 0.4 * sq + shift(1)) * DEG }; o.mars_finger_left_ring = { r: (1.1 * wave(t, 4.9, 1) - 0.4 * sq + shift(2)) * DEG };
+        o.mars_finger_left_little = { r: (1.1 * wave(t, 4.9, 1.5) - sq + shift(3)) * DEG }; o.mars_finger_left_thumb = { r: (1.5 * wave(t, 4.9, 2.2) + 1.6 * sq - 0.6 * shift(1)) * DEG };
         // -- the open hand: it rises by the elbow and the shoulder and comes in by the shoulder; the palm keeps level --
         var ru = G * (0.5 * wave(t, 6.1, 0.3) * calm + 4 * lift + 17 * reach), rf = G * (-0.9 * wave(t, 6.1, 0.6) * calm - 24 * lift - 5 * reach), rp = G * (0.8 * wave(t, 6.1, 0.9) * calm + 13 * lift - 9 * reach), sR = carried(765, 732);
-        o.mars_upperarm_right = { sy: unby, r: ru * DEG - body, dx: -0.6 * sR[0], dy: -0.6 * sR[1] - 30 * G * lift }; o.mars_forearm_right = { r: rf * DEG }; o.mars_hand_right = { r: rp * DEG };
+        o.mars_upperarm_right = { sy: unby, r: ru * DEG - body, dx: -0.6 * sR[0], dy: -0.6 * sR[1] - 0.4 * (732 - 610) * (by - 1) - G * (2.5 * br * calm + 30 * lift) }; o.mars_forearm_right = { r: rf * DEG }; o.mars_hand_right = { r: rp * DEG };
         o.mars_finger_right_index = { r: G * (-34 * grasp + 1.6 * wave(t, 4.3, 0.2)) * DEG }; o.mars_finger_right_middle = { r: G * (-28 * grasp + 1.6 * wave(t, 4.3, 0.5)) * DEG }; o.mars_finger_right_ring = { r: G * (-22 * grasp + 1.6 * wave(t, 4.3, 0.8)) * DEG };
         o.mars_finger_right_little = { r: G * (-15 * grasp + 1.6 * wave(t, 4.3, 1.1)) * DEG }; o.mars_finger_right_thumb = { r: G * (14 * grasp + 1.8 * wave(t, 4.3, 1.5)) * DEG };
         // -- the ring of fire. The ring rocks slowly (it lies in the ground: a ring turned looks the same; what is on it is carried round its middle); the flames never stop --
         var rock = G * 1.5 * wave(t, 23), puff = thud >= 0 && thud < 0.6 ? 1 - thud / 0.6 : 0, heat = 1 + 0.35 * hard + 0.25 * clamp(q.raise, 0, 1);
         for (i = 0; i < M.fire.length; i++) { var F = M.fire[i], p = turn([F[1], F[2]], M.ring, rock), out = F[1] < M.ring[0] ? -1 : 1, a = heat * (5.5 * wave(t, 1.9 + (i % 3) * 0.43, i * 0.71) + 2.6 * wave(t, 0.67 + (i % 4) * 0.09, i * 0.37)) + out * 5 * puff;
-          k = 1 + heat * 0.06 * wave(t, 0.83 + (i % 3) * 0.12, i * 0.53) + 0.14 * puff + 0.05 * (heat - 1); o[F[0]] = { r: (rock + G * a) * DEG, dx: p[0] - F[1], dy: p[1] - F[2], sx: k, sy: k };
+          k = Math.min(1.18, 1 + heat * 0.06 * wave(t, 0.83 + (i % 3) * 0.12, i * 0.53) + 0.12 * puff + 0.05 * (heat - 1)); o[F[0]] = { r: (rock + G * a) * DEG, dx: p[0] - F[1], dy: p[1] - F[2], sx: k, sy: k };
           for (var j = 0; j < F[3].length; j++) { k = 1 + 0.09 * wave(t, 0.71 + (i % 3) * 0.1 + j * 0.13, i * 0.29 + 0.2); o[F[3][j]] = { r: G * heat * 6.5 * wave(t, 1.3 + (i % 4) * 0.21 + j * 0.3, i * 0.47 + 0.3 + j) * DEG, sx: k, sy: k }; } } // its gold a little apart from its red
         for (i = 0; i < M.daggers.length; i++) { var d = M.daggers[i]; p = turn([d[1], d[2]], M.ring, rock); o[d[0]] = { r: (rock + G * (3.5 * wave(t, 4.4, i * 1.7) + 4 * ringing(thud - 0.1, 0.5, 0.35))) * DEG, dx: p[0] - d[1], dy: p[1] - d[2] }; } // the two small swords tip, and ring when the great one is set down
         o.chain_left_02 = { r: G * (1.2 * wave(t, 3.7) + 0.4 * wave(t, 1.9, 0.3) + 0.8 * ringing(thud - 0.15, 0.9, 0.6)) * DEG }; o.chain_right_02 = { r: G * (1.2 * wave(t, 3.7, 0.9) + 0.4 * wave(t, 1.9, 1.1) - 0.8 * ringing(thud - 0.2, 0.9, 0.6)) * DEG };
