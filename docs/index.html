@@ -5133,6 +5133,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   function bakeNext(S) { // what the houses hold is made one at a time while nothing is asked of her, never in the middle of a movement: for the sheet she will be shown in
     var T = S.want ? sheetFor(S, S.want[0], S.want[1]) : S.plain, key = S.want ? sheetKey(S.M, S.want[0], S.want[1]) : ''; if (T.key !== key) { setTimeout(function () { bakeNext(S); }, 60); return; } // her sheet is still being coloured
     for (var h = 2; h <= 12; h++) if (THING[h] && !T.things[h]) { thingFor(S, h, T); setTimeout(function () { bakeNext(S); }, 40); return; }
+    if (S.M.says && THING[1] && !T.things[1]) thingFor(S, 1, T); // a speaker shows the first house's thing too
   }
   function setOf(who) {
     var S = SETS[who]; if (S) return S; var D = root.TSPuppetData[who], n = 0, need = 1 + (D.bg ? 1 : 0);
