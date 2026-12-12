@@ -5081,9 +5081,9 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   }
   // ---- one who speaks the house (says: { r, tip, own }): the thing is shown in a bubble over the piece named by hand, its middle at heldAt and its tail down
   // to tip (all in that piece's own frame, so the bubble goes with it). The bubble is of her picture: a pearl with a leaf of her own picture in it (leaf), a gold wire round it,
-  // a finer one inside, a dark seat under it. It comes a little too large (held.pop) and settles, growing out of the tail's end. ----
+  // a finer one inside, a dark seat under it. It comes a little too large (S.pop) and settles, growing out of the tail's end. ----
   function bubble(S, g, m, held, T) {
-    var M = S.M, B = M.says, c = M.heldAt, r = B.r, tip = B.tip, pop = held.pop || 1, k = held.k * M.thingH / TPX, f = M.thingH / 290, a = held.r * DEG, co = Math.cos(a), si = Math.sin(a), px = held.pv[0], py = held.pv[1];
+    var M = S.M, B = M.says, c = M.heldAt, r = B.r, tip = B.tip, pop = S.pop || 1, k = held.k * M.thingH / TPX, f = M.thingH / 290, a = held.r * DEG, co = Math.cos(a), si = Math.sin(a), px = held.pv[0], py = held.pv[1];
     var ang = Math.atan2(tip[1] - c[1], tip[0] - c[0]), d = Math.hypot(tip[0] - c[0], tip[1] - c[1]), body = new Path2D(), a0 = ang - 0.2, a1 = ang + 0.11, mid = [c[0] + Math.cos(ang - 0.02) * (r + (d - r) * 0.45), c[1] + Math.sin(ang - 0.02) * (r + (d - r) * 0.45)];
     body.arc(c[0], c[1], r, a1, a0 + TAU); body.quadraticCurveTo(mid[0] - 3, mid[1] - 2, tip[0], tip[1]); body.quadraticCurveTo(mid[0] + 5, mid[1] + 1, c[0] + Math.cos(a1) * r, c[1] + Math.sin(a1) * r); body.closePath();
     g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.translate(tip[0], tip[1]); g.scale(pop, pop); g.translate(-tip[0], -tip[1]); g.globalAlpha = 1; g.lineJoin = 'round';
@@ -5224,10 +5224,9 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     var T = sheetFor(S, o.ground, o.look, !!o.still);
     function inHand(x) { return x && x !== M.holds && x !== 1 && THING[x] ? x : 0; }
     var cur = inHand(h), prev = inHand(h0), changed = cur !== prev && !o.still, after = since >= PEAK - 1e-6 || !changed, shown = after ? cur : prev, pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1, held = null;
-    if (M.says) { cur = spoken(M, h); prev = spoken(M, h0); changed = cur !== prev && !o.still; after = since >= PEAK - 1e-6 || !changed; shown = after ? cur : prev; pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1; } // one who has a speaker: the same coming and going, for every house
+    if (M.says) { cur = spoken(M, h); prev = spoken(M, h0); changed = cur !== prev && !o.still; after = since >= PEAK - 1e-6 || !changed; shown = after ? cur : prev; pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1; q.say = shown ? 1 : 0; q.turn = changed ? 1 : 0; q.since = since; S.pop = pop; } // one who has a speaker: the same coming and going, for every house; her pose is told that a thing is being said and how long since it changed
+    if (M.lamp) S.lit = lampOf(tq, h, tone, g0, since); // one whose own thing is a lamp: its light at this moment
     if (shown) { var mv = thingMove(ACT[shown].th, tq, after ? tone : ''), th = thingFor(S, shown, T); if (th) held = { cv: th, r: mv[0], dx: mv[1], dy: mv[2], k: mv[3] * pop, pv: mv[4], al: tone === 'm' && after ? 0.86 : 1 }; } else q.pop = pop; // her own mask comes back the same way
-    if (M.says) { q.say = shown ? 1 : 0; q.turn = changed ? 1 : 0; q.since = since; if (held) held.pop = pop; } // her pose is told that a thing is being said, and how long since it changed
-    if (M.lamp) S.lit = lampOf(tq, h, tone, g0, since);
     var key = [tq, h, h0, tone, Math.min(since, 2), shown, held ? 1 : 0, o.ground || '', T.key].join('|'); if (S.key !== key) { build(S, M.pose(tq, q), held, o.ground, T); S.key = key; }
     function U(pt) { return [(pt[0] - D.cx) / D.r * 500, (pt[1] - D.cy) / D.r * 500]; } // a place in her picture, on the stage
     function W(id) { return world(S, S.pose, id); }

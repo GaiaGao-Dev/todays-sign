@@ -29,7 +29,8 @@ MEND = {'venus': {'neckline': [('trim_x', 386, 684)], 'corset': [('mirror_up', 3
         # 'patch' lays over a box what is beside it (dx, dy away). Nothing seen with every piece at rest is changed, but for the three pieces of the gown's
         # inside marked 'soft': of those, the hair-fine dark edge that showed through the soft rim of the pleat above is cut too (it stayed behind as a drawn
         # line across the Moon when the pleat swung away).
-        'moon': {'navy_paper': [('patch', 586, 570, 618, 646, 36, 0)], 'torso_core': [('fill_under', (425, 380, 545, 565), (24, 13, 17)), ('trim_under', 10, (425, 380, 545, 565))],
+        'moon': {'navy_paper': [('patch', 586, 570, 618, 646, 36, 0)], 'moon_orbit': [('fill_under', (380, 1090, 900, 1160), (176, 128, 52))],  # (her ring where it passes behind the skirt was left pale: given its own gold)
+                  'torso_core': [('fill_under', (425, 380, 545, 565), (24, 13, 17)), ('trim_under', 10, (425, 380, 545, 565))],
                  'front_skirt_left': [('trim_under', 1)], 'front_skirt_right': [('trim_under', 1)], 'train_left': [('soft', 96), ('trim_under', 2)], 'train_right': [('fill_under', None, (38, 48, 56)), ('soft', 96), ('erode_under', 36)], 'gown_lining': [('soft', 96), ('erode_under', 36)],
                  'hair_back_far': [('trim_under', 8)], 'hair_curl_near': [('trim_under', 8)]}}
 def boxed(size, b): m = Image.new('L', size, 0); ImageDraw.Draw(m).rectangle((b[0], b[1], b[2] - 1, b[3] - 1), fill=255); return m
