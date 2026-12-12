@@ -91,6 +91,11 @@
         k = 1 + 0.14 * Math.max(0, wave(t, 2.2, 0.3)); o.crown_ruby = { sx: k, sy: k }; o.crown_finial_center = { r: 6 * wave(t, 3.1) * DEG }; o.crown_finial_L = { r: 6 * wave(t, 3.1, 0.4) * DEG }; o.crown_finial_R = { r: 6 * wave(t, 3.1, 0.8) * DEG };
         return o;
       } } };
+  // The Moon: a woman seated in a great crescent, a lantern hanging from her raised hand, her other hand resting on the Moon; a crab on its horn.
+  MOVES.moon = { holds: 4, held: 'lantern_case', hand: 'lantern_case', heldAt: [842, 446], thingH: 236, parent: { torso_core: 'crescent_moon', left_cuff: 'crescent_moon' },
+    stuff: { gold: ['left_cuff', 262, 786, 44], ivory: ['crescent_moon', 78, 560, 110, 0.3], teal: ['hem_center', 628, 1090, 90], red: ['right_forearm', 668, 440, 56] },
+    glass: 'lantern_needle', glint: [842, 456], native: 'water', hue: 216, win: [-2, -1], own: 195,
+    pose: function (t, q) { return {}; } };
 
   // ---- what she does at each house: how far the open hand rises (lift) and comes in toward her (reach), where she looks, how she leans, whether she
   // raises her glass, and how what the house holds moves over her fingers (th: swing or wind in degrees about the point piv, bob in the picture's

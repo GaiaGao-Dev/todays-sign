@@ -7,8 +7,8 @@ Out: docs/guardian2/<who>/atlas.webp   every piece cut to what is painted of it,
      docs/guardian2/<who>/bg.webp      the ground (the bottom piece, which has no parent and fills the canvas), cut to the square of the stage
      src/puppetdata.js                  window.TSPuppetData[who]: where each piece is on the sheet and in the picture
 The pieces are made smaller with their colour weighed by how solid it is, so no dark fringe comes at their edges."""
-import json, pathlib, sys
-from PIL import Image
+import json, os, pathlib, sys
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 ROOT = pathlib.Path(__file__).resolve().parents[2]; WHO = sys.argv[1]; SCALE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.75
 STAGE = {'venus': (543, 612, 566), 'sun': (543, 612, 566), 'moon': (540, 591, 590)}  # the round of the stage in her picture: its middle and how far it reaches (the Moon's: the middle of her orbit ring, and a little past it, so that the ring and its beads stand whole inside the stage's own wire)
 # What lies behind the figure and does not move (a ring, rays, gold leaf in the corners, hanging threads) is laid onto the ground, from the back to the front, and is not a piece.
@@ -19,8 +19,29 @@ SHEET = 1400; GAP = 2
 # What the pack left rough where one piece lies under another, and so is seen only when the piece above it moves far, is mended here (her files are not
 # changed). 'trim_x' cuts a piece off outside two lines; 'mirror_up' continues what is below a line upward over a rough patch, as a mirror would;
 # 'calm' gives pixels much redder-brighter than the piece is the piece's own colour from the other side of its pin.
-MEND = {'venus': {'neckline': [('trim_x', 386, 684)], 'corset': [('mirror_up', 334, 384, 722), ('mirror_up', 688, 742, 730)], 'shoulders': [('calm', 56)]}}
-def mend(l, im):
+MEND = {'venus': {'neckline': [('trim_x', 386, 684)], 'corset': [('mirror_up', 334, 384, 722), ('mirror_up', 688, 742, 730)], 'shoulders': [('calm', 56)]},
+        # The Moon's pack was cut from one flat picture, and what lay under another piece was filled in roughly: smears of hair across her chest and neck, a
+        # flat dark flap on each front pleat above its knee, streaks of orange behind the right pleat, a sliver of her far curl left in the paper. Mended by
+        # what a piece has UNDER the pieces above it as she was painted (so nothing seen at rest is changed): 'fill_under' gives that, inside a box, one
+        # colour (her skin; the dark of the gown's inside); 'trim_under' cuts it away further than so many pixels from what is seen of the piece (but not
+        # inside a box given), so that what is behind shows there and not a flat patch; 'patch' lays over a box what is beside it (dx, dy away).
+        'moon': {'navy_paper': [('patch', 586, 570, 618, 646, 36, 0)], 'torso_core': [('fill_under', (425, 380, 545, 565), (24, 13, 17)), ('trim_under', 10, (425, 380, 545, 565))],
+                 'front_skirt_left': [('trim_under', 1)], 'front_skirt_right': [('trim_under', 1)], 'train_left': [('trim_under', 14)], 'train_right': [('fill_under', None, (38, 48, 56))],
+                 'hair_back_far': [('trim_under', 8)], 'hair_curl_near': [('trim_under', 8)]}}
+def boxed(size, b): m = Image.new('L', size, 0); ImageDraw.Draw(m).rectangle((b[0], b[1], b[2] - 1, b[3] - 1), fill=255); return m
+def mend(l, im, cover=None):
+    for m in MEND.get(WHO, {}).get(l['id'], []):  # the Moon's: by what lies under the pieces above (cover: how solid they are over each pixel)
+        if m[0] in ('fill_under', 'trim_under'):
+            a = im.getchannel('A'); hid = cover.point(lambda v: 255 if v >= 250 else 0)
+            if m[0] == 'fill_under':
+                if m[1]: hid = ImageChops.multiply(hid, boxed(im.size, m[1]))
+                im.paste(Image.new('RGBA', im.size, tuple(m[2]) + (255,)), (0, 0), hid); im.putalpha(a); print('  mended', l['id'], 'filled under', sum(ImageChops.multiply(hid, a).histogram()[128:]), 'pixels')
+            else:
+                seen = ImageChops.multiply(a.point(lambda v: 255 if v > 8 else 0), ImageChops.invert(hid)); keep = ImageChops.lighter(ImageChops.invert(hid), seen.filter(ImageFilter.MaxFilter(2 * m[1] + 1)))
+                if len(m) > 2: keep = ImageChops.lighter(keep, boxed(im.size, m[2]))
+                keep = keep.filter(ImageFilter.GaussianBlur(1.2)); n = sum(a.histogram()[128:]); im.putalpha(ImageChops.multiply(a, keep)); print('  mended', l['id'], 'trimmed', n - sum(im.getchannel('A').histogram()[128:]), 'of', n, 'pixels')
+        elif m[0] == 'patch':
+            x0, y0, x1, y1, dx, dy = m[1:]; mk = Image.new('L', (x1 - x0, y1 - y0), 0); ImageDraw.Draw(mk).rectangle((5, 5, x1 - x0 - 6, y1 - y0 - 6), fill=255); im.paste(im.crop((x0 + dx, y0 + dy, x1 + dx, y1 + dy)), (x0, y0), mk.filter(ImageFilter.GaussianBlur(3)))
     px = im.load(); w, h = im.size
     for m in MEND.get(WHO, {}).get(l['id'], []):
         if m[0] == 'trim_x':
@@ -49,9 +70,10 @@ def pin_of(l): return l.get('anchor_px') or l['pivot_px']  # her two packs name 
 def path_of(l):
     p = src / l['file']
     return p if p.exists() else src / 'layers' / pathlib.Path(l['file']).name
-layers = sorted(piv['layers'], key=lambda l: l['order_top_to_bottom']); last = layers[-1]['order_top_to_bottom']; cut = []; ground = None; back = {}
-for l in layers:
-    im = mend(l, Image.open(path_of(l)).convert('RGBA')); assert im.size == (W, H), (l['file'], im.size); bb = im.getchannel('A').getbbox()
+layers = sorted(piv['layers'], key=lambda l: l['order_top_to_bottom']); last = layers[-1]['order_top_to_bottom']; cut = []; ground = None; back = {}; cover = Image.new('L', (W, H), 0)
+for l in layers:  # from the top of the pile down: cover is how solid the pieces above are
+    im = mend(l, Image.open(path_of(l)).convert('RGBA'), cover); assert im.size == (W, H), (l['file'], im.size); bb = im.getchannel('A').getbbox(); cover = ImageChops.lighter(cover, im.getchannel('A'))
+    if os.environ.get('MEND_OUT') and l['id'] in MEND.get(WHO, {}): im.save(pathlib.Path(os.environ['MEND_OUT']) / (l['id'] + '.png'))  # MEND_OUT=<folder>: the mended pieces are kept there too, to be looked at
     if l.get('parent') is None and l['order_top_to_bottom'] == last and bb == (0, 0, W, H): ground = im; continue
     if l['id'] in BACK.get(WHO, []): back[l['id']] = im; continue
     x0, y0, x1, y1 = max(0, bb[0] - 2), max(0, bb[1] - 2), min(W, bb[2] + 2), min(H, bb[3] + 2); w2, h2 = max(1, round((x1 - x0) * SCALE)), max(1, round((y1 - y0) * SCALE))
