@@ -91,11 +91,56 @@
         k = 1 + 0.14 * Math.max(0, wave(t, 2.2, 0.3)); o.crown_ruby = { sx: k, sy: k }; o.crown_finial_center = { r: 6 * wave(t, 3.1) * DEG }; o.crown_finial_L = { r: 6 * wave(t, 3.1, 0.4) * DEG }; o.crown_finial_R = { r: 6 * wave(t, 3.1, 0.8) * DEG };
         return o;
       } } };
-  // The Moon: a woman seated in a great crescent, a lantern hanging from her raised hand, her other hand resting on the Moon; a crab on its horn.
-  MOVES.moon = { holds: 4, held: 'lantern_case', hand: 'lantern_case', heldAt: [842, 446], thingH: 236, parent: { torso_core: 'crescent_moon', left_cuff: 'crescent_moon' },
-    stuff: { gold: ['left_cuff', 262, 786, 44], ivory: ['crescent_moon', 78, 560, 110, 0.3], teal: ['hem_center', 628, 1090, 90], red: ['right_forearm', 668, 440, 56] },
+  // The Moon: a woman seated in a great crescent as in a cradle, a lantern hanging from her raised hand, her other hand resting on the Moon, a crab on its
+  // horn. Nothing is put in her hand: the crab SAYS the house (says: its thing in a bubble over the crab's head), and her lantern, which is the lamp that sets
+  // the mood, changes its light with how the house stands today (lamp). The crescent rocks and she rocks with it (parent: her body is hung from the crescent,
+  // and so is the cuff of her resting arm, which stays where it lies while the arm above it is kept pointed at it). She was painted on navy, the colour of a
+  // card of water; her gown is nearly the hue of her paper, so nothing in her pieces goes with the ground (win) and her clothes take the dress colours.
+  MOVES.moon = { holds: 4, hand: 'crab_body', heldAt: [932, 657], thingH: 176, // hand, heldAt: who speaks, and the middle of its bubble in that piece's own frame
+    says: { r: 93, tip: [909, 753], leaf: ['crescent_moon', 52, 566, 118], own: ['lantern_pane', 'lantern_case', 'lantern_ring', 'lantern_needle', 'lantern_drop'] },
+    lamp: { on: 'lantern_pane', at: [844, 462] }, parent: { torso_core: 'crescent_moon', left_cuff: 'crescent_moon' },
+    stuff: { gold: ['left_cuff', 262, 786, 44], ivory: ['crescent_moon', 56, 566, 110, 0.3], teal: ['hem_center', 628, 1090, 90], red: ['right_forearm', 668, 440, 56] },
     glass: 'lantern_needle', glint: [842, 456], native: 'water', hue: 216, win: [-2, -1], own: 195,
-    pose: function (t, q) { return {}; } };
+    cloth: ['torso_core', 'mantle_left', 'mantle_right', 'right_upper_arm', 'right_forearm', 'left_upper_arm', 'left_forearm', 'lap_drape', 'front_skirt_left', 'front_skirt_right', 'train_left', 'train_right', 'hem_center', 'gown_lining', 'gown_edge', 'hip', 'thigh_left', 'thigh_right', 'shin_left', 'shin_right'],
+    keep: ['crescent_moon', 'crab_body', 'crab_leg_near', 'crab_leg_far', 'crab_claw_near', 'crab_claw_far', 'crab_pincer_near', 'crab_pincer_far', 'crown_pearl_01', 'crown_pearl_02', 'crown_pearl_03', 'crown_pearl_04', 'crown_pearl_05', 'crown_pearl_06', 'crown_pearl_07', 'crown_pearl_08', 'ear_drop', 'ear_far', 'head'],
+    sky: [[585, 189, 13], [656, 262, 18], [760, 203, 13], [246, 443, 13], [971, 528, 11], [677, 681, 14], [394, 108, 8], [493, 87, 9], [601, 88, 9], [695, 111, 8]], // her six stars inside the stage, and a glint on each phase of the Moon above
+    pose: function (t, q) {
+      function turn(p, c, a) { var co = Math.cos(a * DEG), si = Math.sin(a * DEG), x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * co - y * si, c[1] + x * si + y * co]; }
+      var G = GAIN, calm = 1 - 0.5 * (q.calm || 0), o = {}, i, k, raise = q.raise || 0, play = q.play || 0, say = q.say || 0, since = q.since === undefined ? 9 : q.since, moved = q.turn || 0;
+      var br = 0.5 + 0.5 * wave(t, 4.8), by = 1 + 0.012 * br, rock = G * 1.1 * wave(t, 7.8) * calm; // she breathes; the cradle rocks, a degree or so
+      var lean = q.lean * (1 - 2 * Math.min(1, 2.2 * raise)), bodyD = G * (1.1 * wave(t, 9.4, 1.2) * calm + 2.6 * lean), b = bodyD * DEG; // lean: toward her lantern and the crab (ours right); at herself she leans to the lantern she has raised
+      var sway = wave(t, 6.8, 0.7) * calm, w2 = wave(t, 6.8, 1) * calm, w3 = wave(t, 6.8, 1.35) * calm, w4 = wave(t, 6.8, 1.75) * calm;
+      var hd = clamp(G * (2.2 * sway + 5.5 * q.look + (q.droop || 0)), -9, 10); // her face is in profile toward the lantern: look 1 bows it to the crab and its bubble, -1 lifts it to the lantern
+      o.crescent_moon = { r: rock * DEG }; o.torso_core = { r: b, sy: by }; o.hip = { r: -b, sy: 1 / by }; // she sways from the waist; what sits on the Moon stays seated
+      o.mantle_left = { r: 0.9 * (br - 0.5) * DEG }; o.mantle_right = { r: -0.9 * (br - 0.5) * DEG }; // her collar rises with her breath
+      var P = [503, 697], Sh = [370, 575], Wr = [297, 809], wx = Wr[0] - P[0], wy = Wr[1] - P[1], lx = P[0] + wx * Math.cos(b) + wy * Math.sin(b), ly = P[1] + (-wx * Math.sin(b) + wy * Math.cos(b)) / by;
+      o.left_upper_arm = { r: Math.atan2(ly - Sh[1], lx - Sh[0]) - Math.atan2(Wr[1] - Sh[1], Wr[0] - Sh[0]) }; // the resting arm: its cuff and hand lie on the Moon; the sleeve above is kept pointed at the cuff and slides a little in it
+      o.head = { r: hd * DEG };
+      function lock(pin, end) { var p = turn(pin, [479, 402], hd); return (Math.atan2(end[1] - p[1], end[0] - p[0]) - Math.atan2(end[1] - pin[1], end[0] - pin[0])) / DEG - hd; } // a lock pinned at her temple whose end lies on her breast: the end stays
+      o.hair_front_near = { r: (lock([409, 386], [468, 596]) + 0.5 * w2) * DEG }; o.hair_front_far = { r: (lock([524, 416], [540, 582]) + 0.5 * w3) * DEG };
+      k = -0.5 * hd - 0.35 * (bodyD + rock); o.hair_curl_near = { r: (k + G * 2.6 * w3) * DEG }; o.hair_back_far = { r: (k + G * 3.2 * w4) * DEG }; // the long hair hangs, and comes after her head
+      for (i = 1; i <= 8; i++) { k = 1 + 0.07 * Math.max(0, wave(t, 5.2, i * 0.28)); o['crown_pearl_0' + i] = { sx: k, sy: k, r: 5 * wave(t, 3.4, i * 0.2) * DEG }; } // a gleam runs along the pearls in her hair
+      k = -(rock + bodyD + hd); o.ear_drop = { r: (k + G * (6 * wave(t, 3.7, 0.5) + 1.6 * wave(t, 1.9)) * calm) * DEG }; o.ear_far = { r: (k + G * (6 * wave(t, 3.7, 0.9) + 1.6 * wave(t, 1.9, 0.3)) * calm) * DEG }; // what hangs, hangs plumb whatever she does, and swings
+      o.neck_chain = { r: 0.4 * w2 * DEG }; o.neck_pendant = { r: (-0.8 * (rock + bodyD) + G * 4 * wave(t, 3.9, 0.6) * calm) * DEG };
+      var ru = clamp(G * (-1.2 * wave(t, 5.6, 0.3) * calm - 7 * q.lift - 5 * raise + 2.4 * (q.calm || 0)), -12, 8), rf = clamp(G * (-1.8 * wave(t, 5.6, 0.7) * calm + 2.5 * q.lift - 9 * q.reach - 11 * raise), -15, 15); // the lantern's arm, from the shoulder and the elbow: negative lifts it and brings it in
+      var rc = G * -0.8 * wave(t, 5.6, 0.95) * calm, rh = G * (-2 * wave(t, 5.6, 1.2) * calm + 3 * q.reach - 2 * raise);
+      o.right_upper_arm = { r: ru * DEG }; o.right_forearm = { r: rf * DEG }; o.right_cuff = { r: rc * DEG }; o.right_hand = { r: rh * DEG }; o.right_fingers = { r: 1.6 * wave(t, 5.6, 1.5) * DEG };
+      var kick = moved ? -8 * Math.exp(-since / 1.1) * Math.sin(TAU * since / 2.6) : 0, kick2 = moved && since > 0.2 ? -8 * Math.exp(-(since - 0.2) / 1.1) * Math.sin(TAU * (since - 0.2) / 2.6) : 0; // set swinging when her arm has just moved
+      o.lantern_ring = { r: (-(rock + bodyD + ru + rf + rc + rh) + G * (4.2 + 3 * play) * wave(t, 3.9, 0.2) * calm + kick) * DEG }; // the lantern hangs from her fingers, plumb, and swings: ring, case, drop, each a little behind the last
+      o.lantern_case = { r: (G * (2 + 1.2 * play) * wave(t, 3.9, 0.55) * calm + 0.4 * kick2) * DEG }; o.lantern_drop = { r: G * 6 * wave(t, 3.9, 0.95) * calm * DEG };
+      o.lantern_pane = { r: 0.7 * wave(t, 3.9, 0.8) * DEG }; o.lantern_needle = { r: (14 * wave(t, 7.8, 1.3) + 5 * wave(t, 2.9)) * DEG }; // the star in its pane turns, slowly
+      o.thigh_left = { r: 0.7 * wave(t, 4.6, -0.35) * calm * DEG }; o.thigh_right = { r: -0.7 * wave(t, 4.6, 0.05) * calm * DEG }; // her legs swing under the skirt as on a swing, one a little behind the other
+      o.shin_left = { r: (1.6 + G * 4.2 * wave(t, 4.6) * calm) * DEG }; o.shin_right = { r: -G * 4.2 * wave(t, 4.6, 0.4) * calm * DEG };
+      o.front_skirt_left = { r: G * 0.9 * wave(t, 4.6, 0.45) * calm * DEG }; o.front_skirt_right = { r: -G * 0.9 * wave(t, 4.6, 0.85) * calm * DEG }; // each front pleat goes with its shin, and a little further, later
+      o.shoe_left = { r: -3 * wave(t, 4.6, 0.5) * DEG }; o.shoe_right = { r: 3 * wave(t, 4.6, 0.9) * DEG };
+      o.hem_center = { r: G * 0.8 * wave(t, 4.6, 0.95) * calm * DEG }; o.train_left = { r: G * 1.1 * wave(t, 4.6, 1.15) * calm * DEG }; o.train_right = { r: -G * wave(t, 4.6, 1.5) * calm * DEG }; // the hem and the train answer
+      var snap = (t % 6.4) < 0.9 ? Math.sin((t % 6.4) / 0.9 * Math.PI) : 0, up = Math.max(moved ? (since < PEAK ? since / PEAK : Math.max(0, 1 - (since - PEAK) / 0.7)) : 0, 0.25 * say), open = Math.max(snap, 0.8 * say * (0.5 + 0.5 * wave(t, 1.4))); // the crab: its claws go up as its bubble comes, open and close while it speaks, and snap now and then
+      o.crab_body = { dy: -2.5 * up - 1.2 * say * Math.abs(wave(t, 2.8)), r: 2 * wave(t, 5.1) * DEG };
+      o.crab_leg_near = { r: (6 * wave(t, 2.6) + 28 * up + 18 * play) * DEG }; o.crab_leg_far = { r: (-6 * wave(t, 2.6, 0.4) - 28 * up) * DEG }; // at the house of home it keeps one claw lifted
+      o.crab_claw_near = { r: (10 * up + 6 * open) * DEG }; o.crab_claw_far = { r: (-10 * up - 6 * open) * DEG }; o.crab_pincer_near = { r: 24 * open * DEG }; o.crab_pincer_far = { r: -24 * open * DEG };
+      o.crab_eye_near = { dx: 1.1 * wave(t, 3.3), dy: -0.8 * say - 0.5 * Math.max(0, wave(t, 4.1)) }; o.crab_eye_far = { dx: 1.1 * wave(t, 3.3, 0.2), dy: -0.8 * say - 0.5 * Math.max(0, wave(t, 4.1, 0.3)) };
+      return o;
+    } };
 
   // ---- what she does at each house: how far the open hand rises (lift) and comes in toward her (reach), where she looks, how she leans, whether she
   // raises her glass, and how what the house holds moves over her fingers (th: swing or wind in degrees about the point piv, bob in the picture's
@@ -152,6 +197,8 @@
     11: function (ctx, C) { fl(ctx, 'M-36,-54 L36,-54 C36,-12 20,6 0,8 C-20,6 -36,-12 -36,-54 Z', C.metal); fl(ctx, 'M-28,-46 L28,-46 C27,-36 24,-28 20,-22 L-20,-22 C-24,-28 -27,-36 -28,-46 Z', C.halo); fl(ctx, 'M-5,6 L5,6 L5,40 L-5,40 Z', C.metal); fl(ctx, 'M-28,54 C-26,42 -10,38 0,38 C10,38 26,42 28,54 Z', C.metal); disc(ctx, 0, 22, 9, C.metal); },
     12: function (ctx, C) { fl(ctx, 'M-58,-46 L58,-46 L50,-30 L-50,-30 Z', C.halo); ln(ctx, 'M-58,-30 q9.6,12 19.3,0 t19.3,0 t19.3,0 t19.3,0 t19.3,0 t19.3,0', C.metal, 3); ln(ctx, 'M-50,-30 L-50,44 M50,-30 L50,44', C.metal, 6); fl(ctx, 'M-46,-4 C-46,-16 -16,-16 -16,-4 L-16,10 L-46,10 Z', C.light); fl(ctx, 'M-54,10 L54,10 L54,32 L-54,32 Z', C.light); fl(ctx, 'M-10,8 L54,8 L54,32 L-10,32 Z', C.glass); star(ctx, 0, -64, 10, C.light, 4, 0.4, 0); }
   };
+  THING[1] = function (ctx, C) { fl(ctx, 'M-7,14 L7,14 L5,52 L-5,52 Z', C.metal); disc(ctx, 0, 58, 8, C.metal); fl(ctx, 'M-15,10 L15,10 L9,20 L-9,20 Z', C.halo); disc(ctx, 0, -22, 39, C.metal); disc(ctx, 0, -22, 29, C.glass); star(ctx, -9, -30, 12, C.light, 4, 0.4, 0); ln(ctx, 'M10,-4 C16,-10 19,-18 19,-26', C.light, 3); }; // the first house's thing, a glass: no hand holds it (the guardians have their own), a speaker shows it
+  function spoken(M, x) { return x && (THING[x] || x === M.holds) ? x : 0; } // one who has a speaker (says): every house has its thing, and her own house has her own thing, small
   // What a house holds is cut out of her own stuffs (MOVES.stuff: patches of her picture, laid mirrored so that they repeat without a seam). The flat
   // drawing gives the shapes, each colour of it one stuff; then a light from the upper left along its edges, a gold wire run round it, a dark seat.
   function stuffOf(S, T) {
@@ -163,6 +210,7 @@
     return (T.stuff = out);
   }
   function thingOf(S, h, T) {
+    if (S.M.says && S.M.says.own && h === S.M.holds) return ownThing(S, T); // a speaker's own house: her own thing, small
     var px = TPX, st = stuffOf(S, T), flat = cv(px, px), g = flat.getContext('2d'), e = px / 176, SC = 1.16 * e, tk = px / S.M.thingH, c = cv(px, px), q = c.getContext('2d'), m = cv(px, px), mq = m.getContext('2d'), i;
     function pat(name) { var x = st[name], p = g.createPattern(x.cv, 'repeat'); if (p.setTransform) p.setTransform(new DOMMatrix().scaleSelf(tk / x.k / SC)); return p; } // her stuff at the size it has in her picture
     g.translate(px / 2, px / 2 + 4 * e); g.scale(SC, SC); THING[h](g, { metal: pat('gold'), light: pat('ivory'), halo: pat('red'), glass: pat('teal'), ground: '#1A0F1C' });
@@ -175,6 +223,64 @@
   }
 
 
+  function ownThing(S, T) { // her own thing made small, for the house that is hers: its pieces as they lie at rest, on a dark seat like the others
+    var px = TPX, e = px / 176, flat = cv(px, px), g = flat.getContext('2d'), c = cv(px, px), q = c.getContext('2d'), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i;
+    var ps = S.M.says.own.map(function (id) { return S.by[id]; }).filter(Boolean).sort(function (a, b) { return b.z - a.z; });
+    ps.forEach(function (p) { x0 = Math.min(x0, p.box[0]); y0 = Math.min(y0, p.box[1]); x1 = Math.max(x1, p.box[0] + p.box[2]); y1 = Math.max(y1, p.box[1] + p.box[3]); });
+    var k = Math.min(250 / (y1 - y0), 250 / (x1 - x0)); g.translate(px / 2, px / 2 + 4 * e); g.scale(k, k); g.translate(-(x0 + x1) / 2, -(y0 + y1) / 2); g.imageSmoothingQuality = 'high';
+    ps.forEach(function (p) { g.drawImage(T.cv, p.at[0], p.at[1], p.at[2], p.at[3], p.box[0], p.box[1], p.box[2], p.box[3]); });
+    for (i = 0; i < 20; i++) q.drawImage(flat, 3 * e * Math.cos(i * TAU / 20), 3 * e * Math.sin(i * TAU / 20)); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#1C0E06'; q.fillRect(0, 0, px, px); q.globalCompositeOperation = 'source-over'; q.drawImage(flat, 0, 0);
+    return c;
+  }
+  // ---- one who speaks the house (says: { r, tip, own }): the thing is shown in a bubble over the piece named by hand, its middle at heldAt and its tail down
+  // to tip (all in that piece's own frame, so the bubble goes with it). The bubble is of her picture: a pearl with a leaf of her own picture in it (leaf), a gold wire round it,
+  // a finer one inside, a dark seat under it. It comes a little too large (held.pop) and settles, growing out of the tail's end. ----
+  function bubble(S, g, m, held, T) {
+    var M = S.M, B = M.says, c = M.heldAt, r = B.r, tip = B.tip, pop = held.pop || 1, k = held.k * M.thingH / TPX, f = M.thingH / 290, a = held.r * DEG, co = Math.cos(a), si = Math.sin(a), px = held.pv[0], py = held.pv[1];
+    var ang = Math.atan2(tip[1] - c[1], tip[0] - c[0]), d = Math.hypot(tip[0] - c[0], tip[1] - c[1]), body = new Path2D(), a0 = ang - 0.26, a1 = ang + 0.13, mid = [c[0] + Math.cos(ang - 0.02) * (r + (d - r) * 0.45), c[1] + Math.sin(ang - 0.02) * (r + (d - r) * 0.45)];
+    body.arc(c[0], c[1], r, a1, a0 + TAU); body.quadraticCurveTo(mid[0] - 3, mid[1] - 2, tip[0], tip[1]); body.quadraticCurveTo(mid[0] + 5, mid[1] + 1, c[0] + Math.cos(a1) * r, c[1] + Math.sin(a1) * r); body.closePath();
+    g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.translate(tip[0], tip[1]); g.scale(pop, pop); g.translate(-tip[0], -tip[1]); g.globalAlpha = 1; g.lineJoin = 'round';
+    g.save(); g.translate(1.5, 3); g.fillStyle = 'rgba(8,5,12,0.42)'; g.fill(body); g.restore(); g.lineWidth = 6; g.strokeStyle = 'rgba(24,12,6,0.9)'; g.stroke(body); // its shadow on her picture, and its seat
+    g.fillStyle = '#F2EAD8'; g.fill(body); g.save(); g.clip(body);
+    if (B.leaf && S.by[B.leaf[0]]) { var lp = S.by[B.leaf[0]], lk = lp.at[2] / lp.box[2]; g.globalAlpha = 0.42; g.drawImage(T.cv, lp.at[0] + (B.leaf[1] - lp.box[0]) * lk, lp.at[1] + (B.leaf[2] - lp.box[1]) * lk, B.leaf[3] * lk, B.leaf[3] * lk, c[0] - r - 6, c[1] - r - 6, 2 * r + 12, 2 * r + 12); g.globalAlpha = 1; } // a leaf of her own picture in it, faintly
+    var rg = g.createRadialGradient(c[0] - r * 0.4, c[1] - r * 0.45, r * 0.1, c[0], c[1], r * 1.15); rg.addColorStop(0, 'rgba(255,253,246,0.7)'); rg.addColorStop(0.55, 'rgba(255,250,236,0.12)'); rg.addColorStop(1, 'rgba(120,92,58,0.34)'); g.fillStyle = rg; g.fillRect(c[0] - r - 20, c[1] - r - 20, 2 * r + 40, 2 * r + 60); g.restore(); // rounded like a pearl: light from the upper left
+    K.wire(g, body, 2.6, 1, true); K.wire(g, K.circle(c[0], c[1], r - 7.5), 1, 0.6, true);
+    g.transform(k * co, k * si, -k * si, k * co, c[0] + held.dx * f + k * (px - (co * px - si * py)), c[1] + held.dy * f + k * (py - (si * px + co * py))); g.globalAlpha = held.al; g.drawImage(held.cv, -TPX / 2, -TPX / 2); g.globalAlpha = 1; // what the house holds, moving in it as it moves over the others' fingers
+  }
+  // ---- one whose own thing is a lamp (lamp: { on: the piece that shines, at: where in it }): its light changes with how the house stands today, and falls on her
+  // picture. LAMP: by the day's standing of the house (off: no house read), its colour, strength, reach in her picture, and how much of the paper's own light is held back.
+  // Kind: warm, full, steady. Hard: low, pale, a little unsteady. Nobody home: quiet and even. The Moon in the house: at its fullest, with a slow swell.
+  // When the house changes the light draws in, peaks for a frame or two, and settles into the new one. ----
+  var LAMP = { off: [[255, 208, 140], 0.5, 340, 0.1], g: [[255, 184, 88], 1, 430, 0.3], t: [[166, 190, 244], 0.44, 320, 0.22], m: [[230, 222, 204], 0.52, 350, 0.16], h: [[255, 236, 186], 1.25, 470, 0.36] };
+  function lampAt(key, t) { var a = LAMP[key] || LAMP.m, k = a[1];
+    if (key === 'off') k *= 1 + 0.07 * wave(t, 4.6); else if (key === 'g') k *= 1 + 0.015 * wave(t, 6.2); else if (key === 'h') k *= 1 + 0.14 * wave(t, 5.6); else if (key === 't') k *= 1 - 0.28 * Math.max(0, Math.sin(t * 9.1) * Math.sin(t * 2.3 + 1)) - 0.1 * Math.max(0, Math.sin(t * 17.3));
+    return [a[0], k, a[2] * (0.8 + 0.2 * k / a[1]), a[3]]; }
+  function lampOf(t, h, tone, g0, since) { // [colour, strength, reach, dark] at this moment
+    var now = lampAt(h ? tone || 'm' : 'off', t), h0 = g0 ? g0.house || 0 : 0; if (!g0 && !h) return now; if (since >= 1.4 || (g0 && h0 === h && (!h || (g0.tone || 'm') === (tone || 'm')))) return now;
+    var was = lampAt(h0 ? g0.tone || 'm' : 'off', t), k; if (since < PEAK - 1e-6) { k = since / PEAK; return [was[0], was[1] * (1 - 0.55 * k), was[2] * (1 - 0.35 * k), was[3]]; } // it draws in
+    var e = easeOut((since - PEAK) / 0.6), pk = Math.max(0, 1 - (since - PEAK) / 0.13); // the peak, and the new light a little too strong, settling
+    return [mix(mix(was[0], now[0], Math.min(1, 2 * e)), [255, 250, 236], 0.7 * pk), (was[1] + (now[1] - was[1]) * e) * (1 + 0.9 * pk + 0.22 * (1 - e)), (was[2] + (now[2] - was[2]) * e) * (1 + 0.25 * pk), was[3] + (now[3] - was[3]) * e];
+  }
+  function lampPane(S, g, w, p, T) { // the piece that shines has just been laid down: its own light goes on it now, so that what lies over it (the bars of the lantern, the star in it) stays drawn against it
+    var L = S.M.lamp, lit = S.lit, c = apply(w, L.at[0], L.at[1]), hs = 0.62 * Math.max(p.box[2], p.box[3]) * Math.hypot(w[0], w[1]), k = Math.min(1, Math.pow(lit[1], 0.8)), col = lit[0], B = S.lite || (S.lite = cv(CS, CS)), b = B.getContext('2d');
+    var x0 = Math.max(0, Math.floor(c[0] - hs)), y0 = Math.max(0, Math.floor(c[1] - hs)), ww = Math.min(CS, Math.ceil(c[0] + hs)) - x0, hh = Math.min(CS, Math.ceil(c[1] + hs)) - y0; if (ww <= 0 || hh <= 0 || k < 0.01) return;
+    b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.clearRect(x0, y0, ww, hh); b.setTransform(w[0], w[1], w[2], w[3], w[4], w[5]); b.drawImage(T.cv, p.at[0], p.at[1], p.at[2], p.at[3], p.box[0], p.box[1], p.box[2], p.box[3]); b.setTransform(1, 0, 0, 1, 0, 0);
+    b.save(); b.beginPath(); b.rect(x0, y0, ww, hh); b.clip(); b.globalCompositeOperation = 'source-in'; var gr = b.createRadialGradient(c[0], c[1], 0, c[0], c[1], hs); gr.addColorStop(0, css(mix(col, [255, 255, 255], 0.35), 0.78 * k)); gr.addColorStop(0.55, css(col, 0.56 * k)); gr.addColorStop(1, css(col, 0.3 * k)); b.fillStyle = gr; b.fillRect(x0, y0, ww, hh); b.restore(); // (kept inside its box: unclipped, source-in would go over the whole sheet)
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(B, x0, y0, ww, hh, x0, y0, ww, hh); g.globalCompositeOperation = 'source-over';
+  }
+  function lampLight(S, g, V, pose, ground, T) { // on the sheet so far are her pieces alone: the light is laid on them (lighter), fuller along the edges turned to the lamp (worked at half the sheet's size: light is soft); then the paper goes UNDER them, let through a little less the stronger the lamp is, so that it reads
+    var M = S.M, L = M.lamp, lit = S.lit, c = apply(mul(V, world(S, pose, L.on)), L.at[0], L.at[1]), R = lit[2] * V[0], col = lit[0], k = lit[1], e = 1 + (L.rim === undefined ? 0.042 : L.rim), gr;
+    var x0 = Math.max(0, Math.floor((c[0] - R) / 2) * 2), y0 = Math.max(0, Math.floor((c[1] - R) / 2) * 2), ww = Math.min(CS, Math.ceil((c[0] + R) / 2) * 2) - x0, hh = Math.min(CS, Math.ceil((c[1] + R) / 2) * 2) - y0, B = S.lite || (S.lite = cv(CS, CS)), b = B.getContext('2d');
+    if (ww > 0 && hh > 0 && k > 0.01) {
+      b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.clearRect(x0 / 2, y0 / 2, ww / 2, hh / 2); b.drawImage(S.cache, x0, y0, ww, hh, x0 / 2, y0 / 2, ww / 2, hh / 2);
+      b.globalCompositeOperation = 'destination-out'; b.globalAlpha = 1 - (L.fill === undefined ? 0.18 : L.fill); b.drawImage(S.cache, x0, y0, ww, hh, (c[0] + (x0 - c[0]) * e) / 2, (c[1] + (y0 - c[1]) * e) / 2, ww * e / 2, hh * e / 2); // what is left whole is each piece's edge toward the lamp
+      b.globalAlpha = 1; b.save(); b.beginPath(); b.rect(x0 / 2, y0 / 2, ww / 2, hh / 2); b.clip(); b.globalCompositeOperation = 'source-in'; gr = b.createRadialGradient(c[0] / 2, c[1] / 2, 0, c[0] / 2, c[1] / 2, R / 2); gr.addColorStop(0, css(col, Math.min(1, k))); gr.addColorStop(0.2, css(col, Math.min(1, 0.8 * k))); gr.addColorStop(0.5, css(col, Math.min(1, 0.5 * k))); gr.addColorStop(0.8, css(col, 0.2 * k)); gr.addColorStop(1, css(col, 0)); b.fillStyle = gr; b.fillRect(x0 / 2, y0 / 2, ww / 2, hh / 2); b.restore();
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; g.imageSmoothingQuality = 'low'; g.drawImage(B, x0 / 2, y0 / 2, ww / 2, hh / 2, x0, y0, ww, hh); g.imageSmoothingQuality = 'high';
+    }
+    g.globalCompositeOperation = 'destination-over'; g.globalAlpha = 1 - lit[3];
+    if (S.bg) { g.setTransform(V[0], V[1], V[2], V[3], V[4], V[5]); g.drawImage(groundOf(S, ground), S.D.bg.box[0], S.D.bg.box[1], S.D.bg.box[2], S.D.bg.box[3]); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
   function ready() { return !!(root.TSPaint && root.TSPaint.isReady && root.TSPaint.isReady()); }
   function thingFor(S, h, T) { T = T || S.plain; if (!T.things[h] && THING[h] && S.ready) T.things[h] = thingOf(S, h, T); return T.things[h] || null; }
   function bakeNext(S) { // what the houses hold is made one at a time while nothing is asked of her, never in the middle of a movement: for the sheet she will be shown in
@@ -246,7 +352,7 @@
   function build(S, pose, held, ground, T) { // all the pieces laid down, from the back to the front; held: what stands over her open hand in place of her own thing
     var D = S.D, M = S.M, g = S.cache.getContext('2d'), sc = CS / (2 * D.r), V = [sc, 0, 0, sc, -(D.cx - D.r) * sc, -(D.cy - D.r) * sc], i, p, m; S.W = {}; S.pose = pose;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, CS, CS); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    if (S.bg) { g.setTransform(V[0], V[1], V[2], V[3], V[4], V[5]); g.drawImage(groundOf(S, ground), D.bg.box[0], D.bg.box[1], D.bg.box[2], D.bg.box[3]); }
+    if (S.bg && !M.lamp) { g.setTransform(V[0], V[1], V[2], V[3], V[4], V[5]); g.drawImage(groundOf(S, ground), D.bg.box[0], D.bg.box[1], D.bg.box[2], D.bg.box[3]); } // one with a lamp: her paper is laid under her pieces afterwards (lampLight)
     for (i = 0; i < S.order.length; i++) {
       p = S.order[i];
       if (held && p.id === M.held) { // it rides her hand and stays upright
@@ -257,7 +363,10 @@
       }
       if (held && S.under[p.id]) continue;
       m = mul(V, world(S, pose, p.id)); g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.drawImage(T.cv, p.at[0], p.at[1], p.at[2], p.at[3], p.box[0], p.box[1], p.box[2], p.box[3]);
+      if (M.lamp && p.id === M.lamp.on) lampPane(S, g, m, p, T);
     }
+    if (held && M.says) bubble(S, g, mul(V, world(S, pose, M.hand)), held, T); // what the house holds, said by the one who speaks
+    if (M.lamp) lampLight(S, g, V, pose, ground, T); // her lamp's light on all of that, and her paper under it
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
   function prepare(who, ground, look) { if (!MOVES[who] || !root.TSPuppetData || !root.TSPuppetData[who]) return false; var S = setOf(who); S.want = [ground, look]; if (S.ready) { if (ground) groundOf(S, ground); sheetFor(S, ground, look); setTimeout(function () { bakeNext(S); }, 80); } return true; } // her pieces are sent for ahead of the moment she is wanted
@@ -268,7 +377,10 @@
     var T = sheetFor(S, o.ground, o.look, !!o.still);
     function inHand(x) { return x && x !== M.holds && x !== 1 && THING[x] ? x : 0; }
     var cur = inHand(h), prev = inHand(h0), changed = cur !== prev && !o.still, after = since >= PEAK - 1e-6 || !changed, shown = after ? cur : prev, pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1, held = null;
+    if (M.says) { cur = spoken(M, h); prev = spoken(M, h0); changed = cur !== prev && !o.still; after = since >= PEAK - 1e-6 || !changed; shown = after ? cur : prev; pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1; } // one who has a speaker: the same coming and going, for every house
     if (shown) { var mv = thingMove(ACT[shown].th, tq, after ? tone : ''), th = thingFor(S, shown, T); if (th) held = { cv: th, r: mv[0], dx: mv[1], dy: mv[2], k: mv[3] * pop, pv: mv[4], al: tone === 'm' && after ? 0.86 : 1 }; } else q.pop = pop; // her own mask comes back the same way
+    if (M.says) { q.say = shown ? 1 : 0; q.turn = changed ? 1 : 0; q.since = since; if (held) held.pop = pop; } // her pose is told that a thing is being said, and how long since it changed
+    if (M.lamp) S.lit = lampOf(tq, h, tone, g0, since);
     var key = [tq, h, h0, tone, Math.min(since, 2), shown, held ? 1 : 0, o.ground || '', T.key].join('|'); if (S.key !== key) { build(S, M.pose(tq, q), held, o.ground, T); S.key = key; }
     function U(pt) { return [(pt[0] - D.cx) / D.r * 500, (pt[1] - D.cy) / D.r * 500]; } // a place in her picture, on the stage
     function W(id) { return world(S, S.pose, id); }
