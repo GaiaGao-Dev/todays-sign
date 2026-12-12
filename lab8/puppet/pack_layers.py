@@ -17,7 +17,9 @@ STAGE = {'venus': (543, 612, 566), 'sun': (543, 612, 566), 'mars': (543, 558, 62
 BACK = {'sun': ['solar_rim', 'solar_rays', 'star_threads', 'foil_right', 'foil_lower_left', 'foil_upper_left'],
         'mars': ['mars_halo', 'chain_left_01', 'chain_left_03', 'chain_right_01', 'chain_right_03']}  # his ring (the flames ride it; a ring turned looks the same), and the four chains the round does not reach
 PAST = {'mars'}  # one whose round reaches past the edge of her canvas: the paper is carried on there as a mirror at the edge would show it
-PILE = {'mars': {'mars_pauldron_cape_left': 31.5}}  # a piece put elsewhere in the pile than her pack has it: the fold of the cape on his shoulder lies under the sword and the arm that holds it (she had painted the top of the pommel into the fold)
+PILE = {'mars': {'mars_pauldron_cape_left': 31.5,  # a piece put elsewhere in the pile than her pack has it: the fold of the cape on his shoulder lies under the sword and the arm that holds it (she had painted the top of the pommel into the fold)
+                 'mars_finger_right_thumb': 0.20, 'mars_finger_right_little': 0.21, 'mars_finger_right_ring': 0.22, 'mars_finger_right_middle': 0.23, 'mars_finger_right_index': 0.24, 'mars_hand_right': 0.25,
+                 'mars_cuff_right': 0.26, 'mars_armband_right': 0.28, 'mars_forearm_right': 0.30, 'mars_upperarm_right': 0.35}}  # and his open arm, in her order, lies over the pleat that hangs from his shoulder to that wrist: raised, it passes before the pleat
 SHEET = 1400; GAP = 2
 # What the pack left rough where one piece lies under another, and so is seen only when the piece above it moves far, is mended here (her files are not
 # changed). 'trim_x' cuts a piece off outside two lines; 'mirror_up' continues what is below a line upward over a rough patch, as a mirror would;
@@ -44,6 +46,7 @@ MEND['mars'] = {
     'mars_sword_pommel': [('graft', 'mars_pauldron_cape_left', (262, 618, 350, 662), 'gold'), ('rim', ['mars_cape_lining_left', 'mars_cape_left'], 5)], 'mars_sword_finial': [('graft', 'mars_pauldron_cape_left', (294, 596, 320, 624), 'gold')],  # ...and given to the sword
     'mars_neck': [('heal', ['mars_head', 'mars_cheek_left', 'mars_cheek_right'], 1, {'rimgold': 8})],  # a stroke of gold at his chin is the helm's own edge, and goes with it
     'oxblood_paper': [('strip_x', 65, 79, 0, 270), ('strip_x', 1009, 1023, 0, 270)]}  # the ghosts of the two chains that sway
+GOLD = {'mars': ['mars_pauldron_cape_left']}  # a piece of cloth with gold leaf on it, whose gold is given a piece of its own (<id>_gold) lying on it and going with it: the cloth then takes a colour and a mood, and the gold stays gold
 HEAL = {}
 if os.environ.get('PLAIN'): MEND = {}; PILE = {}  # PLAIN=1: her pieces as she sent them, unmended and in her own pile, to set beside the mended ones at rest
 def mend(l, im):
@@ -69,7 +72,7 @@ def mend(l, im):
                         x2 = 2 * ax - x; q = px[x2, y] if 0 <= x2 < w else (0, 0, 0, 0); px[x, y] = (q[0], q[1], q[2], a) if q[3] > 250 and q[0] <= m[1] else (mean[0], mean[1], mean[2], a); n += 1
             print('  mended', l['id'], n, 'pixels')
         else:  # the larger mends, which paint again what one piece hides of another: heal.py beside this file (they need numpy and scipy)
-            import heal; im = heal.mend(m, l, im, HEAL); px = im.load()
+            sys.dont_write_bytecode = True; import heal; im = heal.mend(m, l, im, HEAL); px = im.load()
     return im
 src = ROOT / 'art/guardians2' / WHO; piv = json.load(open(src / 'pivots.json')); W, H = piv['canvas_px']; cx, cy, r = STAGE[WHO]; HEAL.update({'layers': piv['layers'], 'pile': PILE.get(WHO, {}), 'path': lambda l: path_of(l)})
 out = ROOT / 'docs/guardian2' / WHO; out.mkdir(parents=True, exist_ok=True)
@@ -82,9 +85,12 @@ for l in layers:
     im = mend(l, Image.open(path_of(l)).convert('RGBA')); assert im.size == (W, H), (l['file'], im.size); bb = im.getchannel('A').getbbox()
     if l.get('parent') is None and l['order_top_to_bottom'] == last and bb == (0, 0, W, H): ground = im; continue
     if l['id'] in BACK.get(WHO, []): back[l['id']] = im; continue
-    x0, y0, x1, y1 = max(0, bb[0] - 2), max(0, bb[1] - 2), min(W, bb[2] + 2), min(H, bb[3] + 2); w2, h2 = max(1, round((x1 - x0) * SCALE)), max(1, round((y1 - y0) * SCALE))
-    small = im.crop((x0, y0, x1, y1)).convert('RGBa').resize((w2, h2), Image.LANCZOS).convert('RGBA')
-    cut.append({'id': l['id'], 'z': PILE.get(WHO, {}).get(l['id'], l['order_top_to_bottom']), 'parent': l.get('parent'), 'pin': [round(v, 1) for v in pin_of(l)], 'box': [x0, y0, x1 - x0, y1 - y0], 'im': small})
+    z = PILE.get(WHO, {}).get(l['id'], l['order_top_to_bottom']); parts = [(l['id'], z, l.get('parent'), im)]
+    if l['id'] in GOLD.get(WHO, []): sys.dont_write_bytecode = True; import heal; g = heal.gold_of(im); parts.append((l['id'] + '_gold', z - 0.01, l['id'], g))
+    for pid, pz, par, pim in parts:
+        bb = pim.getchannel('A').getbbox(); x0, y0, x1, y1 = max(0, bb[0] - 2), max(0, bb[1] - 2), min(W, bb[2] + 2), min(H, bb[3] + 2); w2, h2 = max(1, round((x1 - x0) * SCALE)), max(1, round((y1 - y0) * SCALE))
+        small = pim.crop((x0, y0, x1, y1)).convert('RGBa').resize((w2, h2), Image.LANCZOS).convert('RGBA')
+        cut.append({'id': pid, 'z': pz, 'parent': par, 'pin': [round(v, 1) for v in pin_of(l)], 'box': [x0, y0, x1 - x0, y1 - y0], 'im': small})
 x = y = rowh = 0  # the tallest first, in rows
 for c in sorted(cut, key=lambda c: -c['im'].height):
     w2, h2 = c['im'].size

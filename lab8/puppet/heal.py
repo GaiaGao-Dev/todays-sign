@@ -78,6 +78,10 @@ def _look(name, lid, before, after, box):  # the piece as she sent it, and as it
         c = a[y0:y1, x0:x1].astype(np.float32); al = c[..., 3:4] / 255; bg = np.zeros_like(c[..., :3]); bg[:] = (60, 110, 150); tiles.append(np.clip(c[..., :3] * al + bg * (1 - al), 0, 255).astype(np.uint8))
     Image.fromarray(np.concatenate([tiles[0], np.zeros((y1 - y0, 4, 3), np.uint8), tiles[1]], 1)).save(os.path.join(d, '%s.png' % lid))
 
+def gold_of(im):  # the gold leaf of a piece of cloth, as a piece of its own to lie on it (the cloth can then take a colour and a mood, and its gold stay gold)
+    a = np.asarray(im).astype(np.float32); w = np.clip((a[..., 1] / np.maximum(a[..., 0], 1) - 0.22) / 0.16, 0, 1); w = np.minimum(ndi.gaussian_filter(ndi.grey_closing(w, size=(3, 3)), 0.6) * 1.5, 1) * (a[..., 3] > 0)
+    out = a.copy(); out[..., 3] = a[..., 3] * w; return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+
 def mend(m, l, im, env):
     if 'by' not in env: env['by'] = {x['id']: x for x in env['layers']}
     lid = l['id']; a = np.asarray(im).copy(); before = a.copy(); H, W = a.shape[:2]; kind = m[0]
