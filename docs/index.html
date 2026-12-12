@@ -4935,8 +4935,126 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
         k = 1 + 0.14 * Math.max(0, wave(t, 2.2, 0.3)); o.crown_ruby = { sx: k, sy: k }; o.crown_finial_center = { r: 6 * wave(t, 3.1) * DEG }; o.crown_finial_L = { r: 6 * wave(t, 3.1, 0.4) * DEG }; o.crown_finial_R = { r: 6 * wave(t, 3.1, 0.8) * DEG };
         return o;
       } } };
-  // Mercury: he is two (he rules Gemini): two messengers back to back. A first, bare entry: they stand as painted.
-  MOVES.mercury = { holds: 3, hand: 'left_scroll', heldAt: [140, 487], pose: function (t, q) { return {}; } };
+  // Mercury: he is two (he rules Gemini): two messengers back to back, each with a body of his own (two roots: left_torso, right_torso). The one on our left
+  // talks: quick, light, never long in one place: he waves the letter in his far hand, makes his point with the open near one, turns his head often. The one on
+  // our right writes it down and puts it right: small exact strokes of the winged pen, a pause, a dot; he glances back over his shoulder at the other. They keep
+  // one measure of time between them (C), so that one is at rest while the other is busy, and now and then both heads turn to each other and away.
+  // Nothing floats over a hand here. When the bead comes to a house the writer DRAWS what the house holds, in gold line, in the air before his face (draws: see
+  // LINE below), and the talker answers once it is done: he nods twice where today is kind to that house, shakes his head where it is hard, tilts it and rocks
+  // his hand where nobody is home, leans to it and lifts the letter as if to read it out where the Moon is in it. At the third house, his own, the writer
+  // draws a letter and the talker holds up the real one beside it. Her fine gold orbit that loops before the writer's face is the pen's own line when no house
+  // is read: it is let go while a house's line stands there, and comes back after.
+  // Her pack was made for light movement; what the pieces bear was tried joint by joint (lab8/puppet/pose.py), and the packer mends what showed (MEND, SCRAPS).
+  // The left head turns about a point low in its collar (PIV), not about her pin at the jaw: the piece carries a part of the collar's inside at its foot.
+  MOVES.mercury = (function () {
+    var C = 5.6, PINS = null, PIV = [328, 434], M;
+    function pin(id) { if (!PINS) { PINS = {}; root.TSPuppetData.mercury.pieces.forEach(function (p) { PINS[p.id] = p.pin; }); } return PINS[id]; }
+    function turn(p, c, a) { var co = Math.cos(a * DEG), si = Math.sin(a * DEG), x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * co - y * si, c[1] + x * si + y * co]; }
+    function about(id, piv, a) { var p = pin(id), n = turn(p, piv, a); return { r: a * DEG, dx: n[0] - p[0], dy: n[1] - p[1] }; } // a piece turned about another point than its pin
+    function keys(s, K, e) { // a value that is held, and goes quickly to the next: K = [[second of the measure, value], ...]; before the first, the last of the measure before still holds
+      var n = K.length, i = n - 1, j; for (j = 0; j < n; j++) if (s >= K[j][0]) i = j; var prev = K[(i + n - 1) % n][1], dt = s >= K[i][0] ? s - K[i][0] : s + C - K[i][0]; return prev + (K[i][1] - prev) * easeOut(dt / (e || 0.22)); }
+    function hold(s, a, b, up, dn) { return s < a ? 0 : s < b ? easeOut((s - a) / up) : 1 - smooth(0, dn, s - b); } // up at a, held till b, down again
+    function swing(s, a, d, n) { if (s < a || s > a + d) return 0; var k = (s - a) / d; return Math.sin(k * n * TAU) * Math.sin(k * Math.PI); } // n swings in d seconds, swelling and dying away
+    function dip(x) { return x < 0 || x > 0.42 ? 0 : x < 0.13 ? easeOut(x / 0.13) : 1 - smooth(0.13, 0.42, x); } // down quickly, up more slowly: one nod
+    function path(s, K) { var i; if (s <= K[0][0] || s >= K[K.length - 1][0]) return [0, 0]; for (i = 1; i < K.length; i++) if (s < K[i][0]) break; var f = smooth(K[i - 1][0], K[i][0], s); return [K[i - 1][1] + (K[i][1] - K[i - 1][1]) * f, K[i - 1][2] + (K[i][2] - K[i - 1][2]) * f]; }
+    function nibAt(a, b, c, d, e) { var p = turn(M.draws.tip, pin('right_pen'), e); p = turn(p, pin('right_hand'), d); p = turn(p, pin('right_cuff'), c); p = turn(p, pin('right_forearm'), b); return turn(p, pin('right_upper_arm'), a); }
+    function reach(tx, ty, e) { // the pen arm so turned that the pen's point stands (tx, ty) from its place at rest: the elbow carries it across and the wrist up and down; shoulder and cuff go a part of the way with them
+      var b = 0, d = 0, i, N = M.draws.tip, f, fb, fd, ex, ey, det;
+      for (i = 0; i < 5; i++) { f = nibAt(0.22 * b, b, 0.3 * d, d, e); ex = N[0] + tx - f[0]; ey = N[1] + ty - f[1]; if (Math.abs(ex) + Math.abs(ey) < 0.25) break;
+        fb = nibAt(0.22 * (b + 1), b + 1, 0.3 * d, d, e); fd = nibAt(0.22 * b, b, 0.3 * (d + 1), d + 1, e); det = (fb[0] - f[0]) * (fd[1] - f[1]) - (fd[0] - f[0]) * (fb[1] - f[1]); if (Math.abs(det) < 1e-6) break;
+        b = clamp(b + ((fd[1] - f[1]) * ex - (fd[0] - f[0]) * ey) / det, -8, 15); d = clamp(d + ((fb[0] - f[0]) * ey - (fb[1] - f[1]) * ex) / det, -22, 22); } // as far as his sleeve and his collar bear
+      return [0.22 * b, b, 0.3 * d, d]; }
+    var KL = [[0, -2.5], [1.15, 2.2], [1.9, -1.2], [3.05, 3.6], [4.5, 0.6]], KR = [[0, 2.2], [1.45, -4.2], [2.35, 0.8], [2.9, 3], [4.4, 1]]; // where each head rests through the measure (the talker: + is back and up; the writer: - is chin up and back)
+    var KF = [[0.45, 7], [1.3, 12], [2.1, 4], [3.3, 0], [5, 2]], KH = [[0.45, -9], [1.3, 12], [2.1, -3], [3.3, 0]], KG = [[0.45, 6], [1.3, -5], [2.1, 3], [3.3, 0]]; // the talker's open hand: forearm, wrist, fingers
+    var KN = [[2.75, 0, 0], [3.15, 14, 9], [3.3, 4, -4], [3.4, 4, -4], [3.8, 20, 6], [3.95, 10, -6], [4.5, 10, -6], [4.62, 12, 5], [4.8, 10, -8], [5.1, 10, -8], [5.5, 0, 0]]; // the writer's pen point through the measure: a stroke, a stroke, a pause, a dot
+    function talker(t, q) { // the head of the one on our left, in degrees, and how busy he is with the house: [head, attention, answer's weight, since the line was done]
+      var s = ((t % C) + C) % C, n = Math.floor(t / C), h = q.house || 0, tone = q.tone || 'm', since = q.since === undefined ? 9 : q.since, ta = since - (q.done || 0), st = !!q.still;
+      var busy = h ? (st ? 1 : hold(since, (q.done || 0) - 0.45, (q.done || 0) + 2.7, 0.3, 0.9)) : 0, rest = h ? (st ? 1 : smooth(0.9, 1.4, ta) * (1 - 0.65 * smooth(2.7, 3.7, ta))) : 0;
+      var hd = st ? 0 : keys(s, KL) * (1 - 0.85 * busy) + (n % 3 === 2 ? 6 * hold(s, 2.45, 3.2, 0.2, 0.4) * (1 - busy) : 0); // his own business; every third measure he turns to the other
+      hd += 3.2 * q.look * (h ? smooth((q.done || 0) - 0.5, (q.done || 0) - 0.1, since) : 1) - 0.5 * (q.droop || 0);
+      if (h && !st && ta > 0) hd += tone === 'g' ? -9 * (dip(ta - 0.15) + 0.85 * dip(ta - 0.62)) : tone === 't' ? 5.5 * swing(ta, 0.12, 0.95, 2.5) : tone === 'h' ? -3 * hold(ta, 0.2, 1.6, 0.3, 0.6) : 4.5 * hold(ta, 0.15, 0.95, 0.3, 0.5);
+      hd += rest * (tone === 'g' || tone === 'h' ? -3.2 : tone === 't' ? 3.4 : 1.8); // and his head rests in his answer: a little down for yes, a little turned for no
+      return [clamp(hd, -11, 9), busy, rest, ta];
+    }
+    function writer(t, q) { // the one on our right: [head in degrees, where the pen's point is from its place at rest (x, y), the pen in his fingers, how busy he is with the house]
+      var s = ((t % C) + C) % C, n = Math.floor(t / C), h = q.house || 0, since = q.since === undefined ? 9 : q.since, td = q.done || 0, st = !!q.still, pen = q.pen, ta = since - td;
+      var busy = h ? (st ? 1 : hold(since, 0, td + 0.9, 0.12, 0.7)) : 0, nb = st ? [0, 0] : path(s, KN), e = 0, hd;
+      hd = st ? 0 : keys(s, KR) * (1 - busy) + (n % 3 === 2 ? -6 * hold(s, 2.45, 3.2, 0.2, 0.4) * (1 - busy) : 0);
+      hd += -2.4 * q.look + 0.5 * (q.droop || 0);
+      if (h && !st) hd += -4.5 * hold(since, 0.05, td + 0.5, 0.25, 0.5) - 6.5 * hold(ta, 0.25, 1.05, 0.22, 0.45); // he looks up at what he draws; then back over his shoulder, to see how it is taken
+      if (st && h) hd -= 2;
+      nb = [nb[0] * (1 - busy), nb[1] * (1 - busy)];
+      if (pen && h && !st) { var k = 0.34, on = hold(since, 0, td, 0.12, 0.01), f = pen.flick, up = hold(since, td, td + 0.75, 0.12, 0.7);
+        nb[0] += on * (4 + k * pen.x) + up * (3 + 9 * Math.sin(Math.PI * f)); nb[1] += on * (-11 + k * pen.y + (pen.down ? 0 : -5) + 6 * Math.sin(Math.PI * clamp(pen.lead, 0, 1))) + up * (-17 + 5 * (1 - f)); e = pen.down ? -4 : 0; }
+      else if (!st && s > 2.75 && s < 5.1) e = -3 * (1 - busy);
+      return [clamp(hd, -12, 10), nb, e, busy];
+    }
+    M = { holds: 3, hand: 'left_scroll', heldAt: [140, 487], glass: 'left_seal', glint: [140, 487], span: 5.2,
+      native: 'water', hue: 212, win: [-2, -1], gwin: [36, 66], own: 205, // navy paper, the colour of a card of water; nothing in the pieces goes with the paper (win: a window no hue is inside): their coats have a colour of their own (cloth)
+      cloth: ['left_torso', 'left_coat_front', 'left_coat_back', 'left_coat_front_trim', 'left_cape_tail', 'left_flying_sash', 'left_outer_ribbon', 'left_outer_streamer', 'left_mantle', 'left_far_collar', 'left_front_placket', 'left_collar_jewel', 'left_belt',
+        'left_near_upper_arm', 'left_near_forearm', 'left_near_sleeve_flare', 'left_near_cuff', 'left_far_upper_arm', 'left_far_forearm', 'left_far_cuff',
+        'right_torso', 'right_hem_far', 'right_hem_outer_trim', 'right_hem_center', 'right_hem_center_trim', 'right_hem_near', 'right_mantle', 'right_mantle_feathers', 'right_collar', 'right_collar_jewel', 'right_belt', 'right_ribbon_drape', 'right_ribbon_sweep', 'right_ribbon_tip',
+        'right_upper_arm', 'right_forearm', 'right_cuff', 'right_relaxed_arm', 'right_relaxed_sleeve', 'right_relaxed_tail'],
+      sky: [[151, 294, 16], [981, 822, 12]], // the two stars painted in his paper
+      draws: { pen: 'right_pen', tip: [848, 493], at: [905, 245], h: 168, wire: 3, cast: true }, // the line of a house: made by the point (tip) of the pen, standing with its middle at `at` in his picture, 120 of its measure being h high
+      pose: function (t, q) { // at a change of house they pass from what they were doing into the new, in a third of a second, and do not jump
+        var now = M.core(t, q), f = q.from, id, a, b, e; if (!f || q.still || q.since === undefined || q.since >= 0.34) return now;
+        var was = M.core(t, { house: f.house, tone: f.tone, since: f.since + q.since, done: f.done, gone: f.house, look: q.look, lean: q.lean, lift: q.lift, reach: q.reach, raise: q.raise, droop: q.droop, calm: q.calm, play: q.play });
+        e = easeOut(q.since / 0.34); for (id in now) { if (id === 'orbit_upper') continue; b = now[id]; a = was[id] || {}; b.r = (a.r || 0) + ((b.r || 0) - (a.r || 0)) * e; b.dx = (a.dx || 0) + ((b.dx || 0) - (a.dx || 0)) * e; b.dy = (a.dy || 0) + ((b.dy || 0) - (a.dy || 0)) * e; }
+        return now;
+      },
+      core: function (t, q) {
+        var o = {}, calm = 1 - 0.5 * (q.calm || 0), s = ((t % C) + C) % C, st = !!q.still, h = q.house || 0, tone = q.tone || 'm', since = q.since === undefined ? 9 : q.since, play = q.play || 0, k, i;
+        var L = talker(t, q), L0 = st ? L : talker(t - 0.11, { house: q.house, tone: q.tone, since: since - 0.11, done: q.done, look: q.look, droop: q.droop }), W = writer(t, q), W0 = st ? W : writer(t - 0.1, { house: q.house, since: since - 0.1, done: q.done, look: q.look, droop: q.droop, pen: q.pen });
+        var busy = L[1], rest = L[2], ta = L[3], idle = st ? 0 : 1 - 0.85 * busy, ans = h && !st && ta > 0, own = h === 3 ? 1 : 0, wind = st ? 0 : calm * (0.65 + 0.35 * wave(t, 11));
+        function gust(x, per, amp) { return amp * wind * wave(t, per, x / 480) * DEG; } // a light wind crosses the picture from our left: what hangs further right answers later
+        // ---- the talker ----
+        var brL = st ? 0 : 0.5 + 0.5 * wave(t, 3.6), byL = 1 + 0.007 * brL, leanL = 0.5 * wave(t, 7.4) * calm * (st ? 0 : 1) + 1.5 * q.lean + (ans ? (tone === 'h' ? 2.3 * hold(ta, 0.1, 1.7, 0.35, 0.7) : tone === 't' ? -1.1 * hold(ta, 0.1, 1.1, 0.3, 0.6) : tone === 'g' ? 0.7 * hold(ta, 0.1, 1.2, 0.3, 0.6) : 0) : 0) + rest * (tone === 'h' ? 1.2 : 0), bodyL = leanL * DEG;
+        o.left_torso = { sy: byL, r: bodyL };
+        ['left_coat_front', 'left_coat_back', 'left_cape_tail', 'left_coat_front_trim', 'left_flying_sash', 'left_outer_ribbon'].forEach(function (id, j) { o[id] = { sy: 1 / byL, r: -bodyL + gust(pin(id)[0], 6.2 + 0.5 * j, [0.7, 0.5, 0.9, 1.1, 2.4, 2.8][j]) }; }); // what hangs below the waist stays where it is, and stirs
+        o.left_outer_streamer = { r: gust(260, 5.2, 3.6) }; o.left_belt = { sy: 1 / byL, r: -bodyL };
+        o.left_mantle = { dy: -1.5 * brL, r: 0.35 * wave(t, 3.6, 0.5) * (st ? 0 : 1) * DEG }; o.left_far_collar = { dy: -1.1 * brL }; // collar and mantle ride the breath
+        o.left_head = about('left_head', PIV, L[0]); k = L0[0] - L[0]; // the hair and the wing in it come a moment after the head
+        o.left_hair_top = { r: (0.3 * k + 0.6 * wave(t, 3.1, 0.2) * idle) * DEG }; o.left_hair_back = { r: (0.45 * k + 0.9 * wave(t, 3.1, 0.6) * idle) * DEG };
+        o.left_wing = { r: (0.8 * k + (st ? 0 : 7 * swing(s, 0.3, 0.5, 3) + 6 * swing(s, 2.5, 0.45, 3) + 5 * swing(ta, 0.1, 0.5, 3) + 1.2 * wave(t, 1.7))) * DEG };
+        // the far arm, with the letter: waved while he talks; raised to be read out where the Moon is in the house, and held up beside the drawn one at his own house
+        var up = (ans ? (tone === 'h' || own ? hold(ta, 0.05, 1.9, 0.3, 0.8) : 0) : 0) + rest * (tone === 'h' || own ? 0.55 : 0) + q.raise, talk = st ? 0 : hold(s, 0.15, 1.9, 0.25, 0.6) * idle;
+        var fu = 2.5 * talk + 3.5 * up, ff = 6 * talk + 8.5 * up - 2.5 * (ans ? hold(ta, 0, 1.4, 0.3, 0.6) * (up > 0.05 ? 0 : 1) : 0), fh = (st ? 0 : (8 * swing(s, 0.25, 0.85, 3) + 6 * swing(s, 1.55, 0.6, 2)) * idle * (1 + 0.6 * play) + (ans && (tone === 'h' || own) ? 3.5 * swing(ta, 0.6, 1.1, 3) : 0)) - 5 * up + 4 * play;
+        o.left_far_upper_arm = { r: clamp(fu, -3, 5) * DEG }; o.left_far_forearm = { r: clamp(ff, -4, 12) * DEG }; o.left_far_cuff = { r: clamp(0.3 * fh, -3, 4) * DEG }; o.left_far_hand = { r: clamp(0.7 * fh, -9, 13) * DEG }; // as far as the letter can go before what was painted under it shows
+        o.left_scroll = { r: (st ? 0 : 3 * swing(s, 0.33, 0.85, 3) * idle + 2 * swing(ta, 0.66, 1.1, 3) * (ans && (tone === 'h' || own) ? 1 : 0)) * DEG }; o.left_far_fingers = { r: (st ? 0 : 2 * wave(t, 2.9)) * DEG };
+        k = 1 + (st ? 0 : 0.13 * Math.max(0, wave(t, 1.3)) * Math.min(1, play + q.raise + (own ? 1 : 0))); o.left_seal = { sx: k, sy: k }; // its seal flares at his own house
+        // the near arm, the open hand: it makes his point as he talks, and answers for him: offered for yes, a small wave off for no, rocked for so-so
+        var nf = st ? 0 : keys(s, KF) * idle, nh = st ? 0 : (keys(s, KH) + 5 * swing(s, 1.35, 0.4, 2)) * idle, ng = st ? 0 : keys(s, KG) * idle, nu = st ? 0 : 2.5 * hold(s, 0.4, 2.2, 0.3, 0.8) * idle;
+        nf += 5 * q.lift + 2 * q.reach; nh += -6 * q.reach; nu += 2.5 * q.lift;
+        if (ans) { if (tone === 'g') { k = hold(ta, 0.1, 1.5, 0.28, 0.7); nf += 12 * k; nh += -13 * k; ng += 9 * k; nu += 3 * k; }
+          else if (tone === 't') { k = hold(ta, 0.08, 1.15, 0.22, 0.5); nf += 9 * k; nh += 20 * k + 9 * swing(ta, 0.3, 0.75, 3); ng += -4 * k; nu += 2 * k; }
+          else if (tone === 'h') { k = hold(ta, 0.2, 1.7, 0.35, 0.7); nf += 8 * k; nh += -5 * k; nu += 2 * k; }
+          else { k = hold(ta, 0.12, 1.3, 0.3, 0.5); nf += 7 * k; nh += 11 * swing(ta, 0.2, 1.05, 2); ng += 4 * k; } }
+        nf += rest * (tone === 'g' ? 8 : tone === 't' ? 4 : tone === 'h' ? 5 : 2); nh += rest * (tone === 'g' ? -9 : tone === 't' ? 12 : 0); ng += rest * (tone === 'g' ? 6 : 0);
+        o.left_near_upper_arm = { r: clamp(nu, -2, 9) * DEG }; o.left_near_forearm = { r: clamp(nf, -6, 22) * DEG }; o.left_near_cuff = { r: 0.3 * nh * DEG }; o.left_near_hand = { r: clamp(0.7 * nh, -24, 26) * DEG }; o.left_near_fingers = { r: clamp(ng, -12, 14) * DEG };
+        // ---- the writer ----
+        var brR = st ? 0 : 0.5 + 0.5 * wave(t, 4.6, 1.3), byR = 1 + 0.006 * brR, bodyR = (0.45 * wave(t, 8.6, 2) * calm * (st ? 0 : 1) + 1.2 * q.lean + (h && !st ? 0.7 * hold(since, 0.05, (q.done || 0) + 0.4, 0.3, 0.6) : 0)) * DEG;
+        o.right_torso = { sy: byR, r: bodyR };
+        ['right_hem_near', 'right_hem_center', 'right_hem_far'].forEach(function (id, j) { o[id] = { sy: 1 / byR, r: -bodyR + gust(pin(id)[0], 6.6 + 0.4 * j, [0.6, 0.5, 0.7][j]) }; });
+        o.right_hem_center_trim = { r: gust(840, 5.8, 0.4) }; o.right_hem_outer_trim = { r: gust(900, 5.8, 0.5) }; o.right_belt = { sy: 1 / byR, r: -bodyR };
+        o.right_ribbon_drape = { r: gust(860, 5.4, 1.8) }; o.right_ribbon_sweep = { r: gust(960, 5.4, 2.2) }; o.right_ribbon_tip = { r: gust(1060, 5.4, 2.6) }; // his ribbon: three lengths, each a little behind the last
+        o.right_mantle = { dy: -1.3 * brR, r: 0.3 * wave(t, 4.6, 1.8) * (st ? 0 : 1) * DEG }; o.right_mantle_feathers = { r: (st ? 0 : 0.8 * wave(t, 4.6, 2.2) * calm) * DEG }; o.right_collar = { dy: -1 * brR };
+        o.right_head = { r: W[0] * DEG }; k = W0[0] - W[0];
+        o.right_hair_cap = { r: (0.3 * k + (st ? 0 : 0.6 * wave(t, 3.7, 0.4) * (1 - W[3]))) * DEG }; o.right_hair_tail = { r: (0.5 * k + (st ? 0 : 1 * wave(t, 3.7, 0.8))) * DEG }; o.right_hair_strand = { r: 0.25 * k * DEG };
+        o.right_wing = { r: (0.8 * k + (st ? 0 : 6 * swing(s, 1.5, 0.45, 3) + 6 * swing(s, 4.3, 0.5, 3) + 1.1 * wave(t, 2.1))) * DEG };
+        var A = reach(W[1][0], W[1][1], W[2]), A0 = st ? A : reach(W0[1][0], W0[1][1], W0[2]); // the pen arm carries the point; the plume comes a hair behind the pen
+        o.right_upper_arm = { r: A[0] * DEG }; o.right_forearm = { r: A[1] * DEG }; o.right_cuff = { r: A[2] * DEG }; o.right_hand = { r: A[3] * DEG }; o.right_pen = { r: W[2] * DEG };
+        o.right_pen_plume = { r: clamp(1.1 * ((A0[0] + A0[1] + A0[2] + A0[3] + W0[2]) - (A[0] + A[1] + A[2] + A[3] + W[2])) + (st ? 0 : 1.5 * wave(t, 2.3)), -12, 12) * DEG };
+        o.right_fingers = { r: (st ? 0 : 1.5 * wave(t, 3.3, 0.4)) * DEG }; o.right_thumb = { r: (st ? 0 : -1.5 * wave(t, 3.3, 0.7)) * DEG };
+        k = st ? 0 : 1; o.right_relaxed_arm = { r: 1.5 * k * wave(t, 6.8) * calm * DEG }; o.right_relaxed_sleeve = { r: 2.4 * k * wave(t, 6.8, 0.5) * calm * DEG }; o.right_relaxed_tail = { r: (5 * k * wave(t, 6.8, 1.1) * calm) * DEG + gust(590, 5.6, 2) }; // his other arm at ease, the sleeve and its tail swinging after it
+        // ---- the orbits: the one before them all turns a little; the upper one is the pen's own line, and is let go while a house's line stands in its place ----
+        o.orbit_foreground_rise = { r: (st ? 0 : 0.45 * wave(t, 13)) * DEG };
+        var g0 = q.gone || 0, a = h ? (st || g0 ? 0 : 1 - smooth(0.02, 0.5, since)) : (st || !g0 ? 1 : smooth(0.3, 0.5, since));
+        o.orbit_upper = { al: a, dy: h && !g0 && !st ? -30 * easeOut(since / 0.6) : 0, r: (st ? 0 : 0.5 * wave(t, 11, 3)) * DEG };
+        return o;
+      } };
+    return M;
+  })();
 
   // ---- what she does at each house: how far the open hand rises (lift) and comes in toward her (reach), where she looks, how she leans, whether she
   // raises her glass, and how what the house holds moves over her fingers (th: swing or wind in degrees about the point piv, bob in the picture's
@@ -5016,6 +5134,90 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   }
 
 
+  // ---- what a house holds, as a LINE: its outline and the two or three lines that tell what it is, in the order a pen would make them (upright, (0, 0) in the
+  // middle, about 120 high, as in THING). M: go to; L: line; C, Q: curves; Z: back to where the stroke began; O: round a middle (x, y, radius, from, to, in
+  // degrees). One who has `draws` in MOVES (Mercury's writer) makes this line with the point of a piece, over time, where another would hold the thing: about a
+  // second for the whole of it, twelve steps to the second, then a small flourish. While the house is read it stands in the air, a light laid under it, a glint
+  // running along it now and then; when the bead moves on it lifts and thins away while the next is begun. ----
+  var LINE = {
+    1: ['O 0 -18 33 100 460', 'M -5 15 L -7 52 Q 0 62 7 52 L 5 15', 'M -17 -29 Q -6 -42 10 -38'], // the glass
+    2: ['M -26 -16 C -56 10 -50 52 -4 54 C 42 52 48 10 18 -16', 'M -26 -16 C -44 -44 -16 -50 -4 -30 C 8 -50 36 -44 18 -16', 'M -28 -16 L 20 -16', 'O 44 42 12 -90 270'], // the purse, and a coin by it
+    3: ['M -54 -34 L 54 -34 L 54 34 L -54 34 Z', 'M -54 -34 L 0 8 L 54 -34', 'O 0 9 9 -90 270'], // the letter and its seal
+    4: ['O 0 -52 8 90 450', 'M -26 -42 L 26 -42 L 20 -30 L 28 38 L -28 38 L -20 -30 Z', 'M -34 38 L 34 38 L 27 52 L -27 52 Z', 'M 0 -12 C 13 4 11 20 0 26 C -11 20 -13 4 0 -12'], // the lantern and its flame
+    5: ['M -58 -16 C -42 -38 -14 -30 0 -12 C 14 -30 42 -38 58 -16 C 56 18 30 32 10 12 C 4 6 -4 6 -10 12 C -30 32 -56 18 -58 -16', 'M -42 -6 Q -29 -17 -16 -6 Q -29 3 -42 -6', 'M 16 -6 Q 29 -17 42 -6 Q 29 3 16 -6', 'M 56 -10 C 68 12 66 34 58 54'], // the mask on its stick
+    6: ['M -42 -48 L 18 -48 L 12 -34 L 12 34 L 18 48 L -42 48 L -36 34 L -36 -34 Z', 'M -36 -14 L 12 -26', 'M -36 10 L 12 -2', 'M 12 20 C 34 26 26 -10 45 4', 'M 43 -2 L 58 58'], // the spool, its thread and the needle it runs to
+    7: ['O -19 8 30 20 380', 'O 21 -6 30 200 560', 'M 21 -52 L 29 -42 L 21 -32 L 13 -42 Z'], // the two rings, a stone on one
+    8: ['M -21 -26 C -21 -66 21 -66 21 -26', 'M 0 56 C -56 18 -52 -30 -25 -30 C -10 -30 0 -18 0 -8 C 0 -18 10 -30 25 -30 C 52 -30 56 18 0 56', 'O 0 6 7 90 450', 'M -3 12 L -6 28 L 6 28 L 3 12'], // the lock and its keyhole
+    9: ['M -56 22 L 56 22 C 46 46 22 54 0 54 C -22 54 -46 46 -56 22', 'M 0 22 L 0 -60', 'M 6 -54 C 40 -32 44 -6 40 13 L 6 13 Z', 'M -6 -42 C -34 -24 -38 -4 -34 13 L -6 13 Z'], // the ship
+    10: ['M -48 44 L -48 28 L -55 -28 L -28 -4 L 0 -46 L 28 -4 L 55 -28 L 48 28 L 48 44 Z', 'M -48 28 L 48 28', 'O -55 -34 5 90 450', 'O 0 -52 5 90 450', 'O 55 -34 5 90 450'], // the crown and its three pearls
+    11: ['M -34 -52 L 34 -52 C 34 -12 20 6 0 8 C -20 6 -34 -12 -34 -52', 'M -31 -34 Q 0 -27 31 -34', 'M 0 8 L 0 38', 'M -26 52 C -24 42 -10 38 0 38 C 10 38 24 42 26 52 Z'], // the cup, the wine in it
+    12: ['M -52 -22 L -52 46', 'M -52 12 L 52 12 L 52 46', 'M -52 30 L 52 30', 'M -44 12 C -44 -4 -14 -4 -14 12', 'M 34 -52 C 12 -46 12 -16 34 -10 C 22 -22 22 -40 34 -52'] // the bed, and the moon over it
+  }, LTURN = { 3: -8 }, LINES = {}, LEAD = 2 / 12, FLICK = 3 / 12;
+  function lineOf(h) { // a house's line, measured: each stroke as a run of points with how far along it each lies, and the seconds between which the pen is on it
+    if (LINES[h] !== undefined) return LINES[h]; if (!LINE[h]) return (LINES[h] = null);
+    var rot = (LTURN[h] || 0) * DEG, co = Math.cos(rot), si = Math.sin(rot), S = [], t = 0, i;
+    LINE[h].forEach(function (d) {
+      var tk = d.split(' '), k = 0, p = [], x = 0, y = 0, x0 = 0, y0 = 0, j, n, m, c, a, bx, by;
+      function to(px, py) { p.push(px * co - py * si, px * si + py * co); x = px; y = py; }
+      while (k < tk.length) { c = tk[k++]; a = tk.slice(k, k + 6).map(Number); bx = x; by = y;
+        if (c === 'M') { to(a[0], a[1]); x0 = x; y0 = y; k += 2; } else if (c === 'L') { to(a[0], a[1]); k += 2; } else if (c === 'Z') to(x0, y0);
+        else if (c === 'Q') { for (j = 1; j <= 10; j++) { n = j / 10; m = 1 - n; to(m * m * bx + 2 * n * m * a[0] + n * n * a[2], m * m * by + 2 * n * m * a[1] + n * n * a[3]); } k += 4; }
+        else if (c === 'C') { for (j = 1; j <= 14; j++) { n = j / 14; m = 1 - n; to(m * m * m * bx + 3 * m * m * n * a[0] + 3 * m * n * n * a[2] + n * n * n * a[4], m * m * m * by + 3 * m * m * n * a[1] + 3 * m * n * n * a[3] + n * n * n * a[5]); } k += 6; }
+        else if (c === 'O') { n = Math.max(8, Math.ceil(Math.abs(a[4] - a[3]) / 15)); for (j = 0; j <= n; j++) { m = (a[3] + (a[4] - a[3]) * j / n) * DEG; to(a[0] + a[2] * Math.cos(m), a[1] + a[2] * Math.sin(m)); } k += 5; } }
+      var cum = [0]; for (j = 2; j < p.length; j += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[j] - p[j - 2], p[j + 1] - p[j - 1]));
+      S.push({ p: p, cum: cum, len: cum[cum.length - 1] });
+    });
+    for (i = 0; i < S.length; i++) { if (i) t += Math.max(0.04, Math.hypot(S[i].p[0] - S[i - 1].p[S[i - 1].p.length - 2], S[i].p[1] - S[i - 1].p[S[i - 1].p.length - 1]) / 1300); S[i].t0 = t; t += S[i].len / 520; S[i].t1 = t; } // the pen crosses to the next stroke faster than it draws
+    var T = clamp(t, 0.9, 1.3); for (i = 0; i < S.length; i++) { S[i].t0 *= T / t; S[i].t1 *= T / t; }
+    return (LINES[h] = { s: S, T: T });
+  }
+  function along(st, l) { var c = st.cum, n = c.length, i = 1; while (i < n - 1 && c[i] < l) i++; var f = c[i] > c[i - 1] ? clamp((l - c[i - 1]) / (c[i] - c[i - 1]), 0, 1) : 0; return [st.p[2 * i - 2] + (st.p[2 * i] - st.p[2 * i - 2]) * f, st.p[2 * i - 1] + (st.p[2 * i + 1] - st.p[2 * i - 1]) * f, i]; } // a point so far along a stroke, and the first of its points not yet passed
+  function penAt(L, u) { // where the pen is u seconds into the strokes, and whether it is on the line (1) or crossing to the next stroke (0)
+    var S = L.s, i, a, f, q; if (u <= 0) return [S[0].p[0], S[0].p[1], 0];
+    for (i = 0; i < S.length; i++) { if (u < S[i].t0) { a = S[i - 1].p; f = (u - S[i - 1].t1) / (S[i].t0 - S[i - 1].t1); return [a[a.length - 2] + (S[i].p[0] - a[a.length - 2]) * f, a[a.length - 1] + (S[i].p[1] - a[a.length - 1]) * f, 0]; }
+      if (u <= S[i].t1) { q = along(S[i], S[i].len * (u - S[i].t0) / (S[i].t1 - S[i].t0)); return [q[0], q[1], 1]; } }
+    a = S[S.length - 1].p; return [a[a.length - 2], a[a.length - 1], 0];
+  }
+  function lineDrawn(L, u, X) { // the line as far as the pen has come by u, as a path; X: where a point of it stands
+    var P = new Path2D(), S = L.s, i, j, a, q, st;
+    for (i = 0; i < S.length && u > S[i].t0; i++) { st = S[i]; q = along(st, u >= st.t1 ? st.len : st.len * (u - st.t0) / (st.t1 - st.t0)); a = X(st.p[0], st.p[1]); P.moveTo(a[0], a[1]);
+      for (j = 1; j < q[2]; j++) { a = X(st.p[2 * j], st.p[2 * j + 1]); P.lineTo(a[0], a[1]); } a = X(q[0], q[1]); P.lineTo(a[0], a[1]); }
+    return P;
+  }
+  function drawingOf(S, h, gone, since, t, still) { // how far the line of the house being read has come (u: seconds into its strokes), when it is whole (done), and the lines let go before it
+    var dr = S.M.draws, L = h ? lineOf(h) : null, lead = dr.cast ? LEAD : 1 / 12, V = S.visit, id = Math.round((t - since) * 200), u, done;
+    if (still) { S.visit = null; S.shed = []; return { L: L, u: 9, done: 0, lead: lead, shed: [] }; }
+    if (V && (t < V.t - 1e-6 || t - V.t > 1.5)) { V = S.visit = null; S.shed = []; } // the clock was moved: nothing is remembered
+    if (!V || V.id !== id) { // the bead has come to another house: the line that stood there is let go, as far as it had come
+      S.shed = (S.shed || []).filter(function (e) { return t - e.t < 0.9; });
+      if (V && V.L) S.shed.push({ L: V.L, u: V.skip !== null && t - since - V.start >= V.skip ? 9 : t - since - V.start - lead, t: t - since });
+      else if (!V && gone && gone.house && since < 0.9 && lineOf(gone.house)) S.shed.push({ L: lineOf(gone.house), u: 9, t: t - since }); // not seen being made: it is taken to have been whole
+      S.from = V ? { since: t - since - V.start, done: V.done || 0 } : { since: 9, done: 0 }; // and what they were doing there, for the pose to pass on from
+      V = S.visit = { id: id, L: L, h: h, start: t - since, skip: null, t: t };
+    }
+    V.t = t; V.wall = Date.now(); V.done = 0; if (!L) return { L: null, u: 0, done: 0, lead: lead, shed: S.shed, from: S.from };
+    done = V.skip !== null ? Math.min(V.skip, lead + L.T) : lead + L.T; u = V.skip !== null && since >= V.skip ? L.T + (since - V.skip) : Math.max(0, since - lead); // a tap while it is being made finishes it at once
+    V.done = done; return { L: L, u: u, done: done, lead: lead, shed: S.shed, from: S.from };
+  }
+  function showLine(ctx, S, st, t, tq, since, nib) { // the line in the air: light laid under it, then the wire as fine as the card's own; what was let go lifts and thins away
+    var D = S.D, dr = S.M.draws, k = 500 / D.r, sc = dr.h / 120 * k, ax = (dr.at[0] - D.cx) * k, ay = (dr.at[1] - D.cy) * k, w = dr.wire || 3, L = st.L, i, e, g, P;
+    function lay(L1, u, al, lift, grow, glow) { if (al <= 0.01) return;
+      P = lineDrawn(L1, u, function (x, y) { return [ax + x * sc * grow, ay + y * sc * grow - lift]; }); ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,200,112,' + Math.min(1, 0.13 * al * glow) + ')'; ctx.lineWidth = w * 4.4; ctx.stroke(P); ctx.strokeStyle = 'rgba(255,224,160,' + Math.min(1, 0.2 * al * glow) + ')'; ctx.lineWidth = w * 2; ctx.stroke(P);
+      ctx.globalCompositeOperation = 'source-over'; K.wire(ctx, P, w * (0.4 + 0.6 * al), al); ctx.restore(); }
+    for (i = 0; i < st.shed.length; i++) { e = st.shed[i]; g = (t - e.t) / 0.8; if (g >= 0 && g < 1) lay(e.L, e.u, Math.pow(1 - g, 1.5), 38 * easeOut(g), 1, 1); }
+    if (!L) return; var u = st.u, T = L.T, made = u >= T, f = made ? (u - T) / 0.55 : 0, peak = made ? Math.max(0, 1 - Math.abs(u - T - 1 / 12) / 0.13) : 0, grow = made ? (1 + 0.07 * (1 - easeOut(f))) * (1 + 0.012 * wave(tq, 4.1)) : 1;
+    if (dr.cast && nib && since > 0 && u < T + FLICK * 1.6) { // the thread from the pen's point to where the line begins: it leaves the point first, and is let go with the flourish
+      var a = L.s[0].p, bx = ax + a[0] * sc, by = ay + a[1] * sc, cx = nib[0] + (bx - nib[0]) * 0.12 - 20, cy = nib[1] + (by - nib[1]) * 0.6, n = Math.ceil(14 * clamp(since / st.lead, 0, 1)), al = made ? 1 - (u - T) / (FLICK * 1.6) : 1, j, m;
+      P = new Path2D(); P.moveTo(nib[0], nib[1]); for (j = 1; j <= n; j++) { m = j / 14; P.lineTo((1 - m) * (1 - m) * nib[0] + 2 * m * (1 - m) * cx + m * m * bx, (1 - m) * (1 - m) * nib[1] + 2 * m * (1 - m) * cy + m * m * by); }
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,214,140,' + 0.16 * al + ')'; ctx.lineWidth = w * 2.6; ctx.stroke(P); ctx.globalCompositeOperation = 'source-over'; K.wire(ctx, P, w * 0.62 * (0.4 + 0.6 * al), 0.85 * al, true); ctx.restore(); }
+    lay(L, u, 1, made ? 2 * wave(tq, 5.3) : 0, grow, 1 + 2.6 * peak);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (!made && u > 0) { var pt = penAt(L, u); if (pt[2]) star8(ctx, ax + pt[0] * sc, ay + pt[1] * sc, 15, 0.95); if (nib) star8(ctx, nib[0], nib[1], pt[2] ? 13 : 7, 0.8); } // a light at the point of the pen and where the line is growing
+    else if (made) { if (peak > 0.01) { e = L.s[L.s.length - 1].p; star8(ctx, ax + e[e.length - 2] * sc, ay + e[e.length - 1] * sc, 60 * peak, peak, '#FFF6DE'); }
+      g = ((tq + 0.9) % 3.4) / 0.75; if (g < 1 && u > T + 0.8) { var tot = 0; for (i = 0; i < L.s.length; i++) tot += L.s[i].len; var l = g * tot; for (i = 0; i < L.s.length - 1 && l > L.s[i].len; i++) l -= L.s[i].len; e = along(L.s[i], l); star8(ctx, ax + e[0] * sc * grow, ay + e[1] * sc * grow, 20 * Math.sin(Math.PI * g) + 4, 0.9); } } // now and then a glint runs along it
+    ctx.restore();
+  }
   function ready() { return !!(root.TSPaint && root.TSPaint.isReady && root.TSPaint.isReady()); }
   function thingFor(S, h, T) { T = T || S.plain; if (!T.things[h] && THING[h] && S.ready) T.things[h] = thingOf(S, h, T); return T.things[h] || null; }
   function bakeNext(S) { // what the houses hold is made one at a time while nothing is asked of her, never in the middle of a movement: for the sheet she will be shown in
@@ -5097,7 +5299,9 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
         g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.globalAlpha = held.al; g.drawImage(held.cv, -TPX / 2, -TPX / 2); g.globalAlpha = 1; continue;
       }
       if (held && S.under[p.id]) continue;
+      var fa = pose[p.id] ? pose[p.id].al : undefined; if (fa !== undefined) { if (fa < 0.004) continue; g.globalAlpha = fa; } // a pose may show a piece fainter (al), or not at all
       m = mul(V, world(S, pose, p.id)); g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.drawImage(T.cv, p.at[0], p.at[1], p.at[2], p.at[3], p.box[0], p.box[1], p.box[2], p.box[3]);
+      if (fa !== undefined) g.globalAlpha = 1;
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
@@ -5105,12 +5309,15 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   function draw(ctx, who, cx, cy, R, t, o) { // o: { ground, look, rgb, house, tone, ang, since, gone: { house, tone, since }, still, al }
     o = o || {}; if (!MOVES[who] || !root.TSPuppetData || !root.TSPuppetData[who]) return false; var S = setOf(who), D = S.D, M = S.M; if (!S.ready) return false; if (o.rgb && !S.rgb) S.rgb = o.rgb;
     var k = R / 500, tq = o.still ? 0 : Math.floor(t * 12 + 1e-6) / 12, h = o.house || 0, tone = o.tone || '', since = o.still || o.since === undefined ? 9 : Math.max(0, Math.floor(o.since * 12 + 1e-6) / 12), i;
+    if (M.span && !o.still && o.since !== undefined) since = Math.max(0, tq - Math.ceil((t - o.since) * 12 - 1e-6) / 12); // one whose answer runs long (span) counts the twelfths since the bead came on the same beat as her pieces move
     var g0 = o.gone && !o.still ? o.gone : null, h0 = g0 ? g0.house || 0 : 0, e = easeOut(since / 0.6), q = mixq(qOf(h0, g0 ? g0.tone || '' : '', M.holds), qOf(h, tone, M.holds), e);
     var T = sheetFor(S, o.ground, o.look, !!o.still);
+    var Dw = M.draws ? drawingOf(S, h, g0, since, t, !!o.still) : null; q.house = h; q.tone = tone; q.gone = h0; q.since = since; q.still = !!o.still; // what a pose may want to know beside q: the house, how it stands, how long since the bead came
+    if (Dw) { q.done = Dw.done; if (g0 && Dw.from) q.from = { house: h0, tone: g0.tone || '', since: Dw.from.since, done: Dw.from.done }; if (Dw.L) { var dk = M.draws.h / 120, p1 = penAt(Dw.L, Dw.u), p0 = penAt(Dw.L, Dw.u - 1 / 12); q.pen = { x: p1[0] * dk, y: p1[1] * dk, x0: p0[0] * dk, y0: p0[1] * dk, down: Dw.u > 0 && Dw.u < Dw.L.T ? p1[2] : 0, lead: since / Dw.lead, flick: clamp((Dw.u - Dw.L.T) / FLICK, 0, 1) }; } } // where the line is growing, in her picture's measure from the line's middle, now and a twelfth of a second ago
     function inHand(x) { return M.held && x && x !== M.holds && x !== 1 && THING[x] ? x : 0; } // one who has no piece of her own to hold (held) holds nothing of a house's either
     var cur = inHand(h), prev = inHand(h0), changed = cur !== prev && !o.still, after = since >= PEAK - 1e-6 || !changed, shown = after ? cur : prev, pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1, held = null;
     if (shown) { var mv = thingMove(ACT[shown].th, tq, after ? tone : ''), th = thingFor(S, shown, T); if (th) held = { cv: th, r: mv[0], dx: mv[1], dy: mv[2], k: mv[3] * pop, pv: mv[4], al: tone === 'm' && after ? 0.86 : 1 }; } else q.pop = pop; // her own mask comes back the same way
-    var key = [tq, h, h0, tone, Math.min(since, 2), shown, held ? 1 : 0, o.ground || '', T.key].join('|'); if (S.key !== key) { build(S, M.pose(tq, q), held, o.ground, T); S.key = key; }
+    var key = [tq, h, h0, tone, Math.min(since, M.span || 2), shown, held ? 1 : 0, o.ground || '', T.key, Dw && S.visit ? S.visit.skip : ''].join('|'); if (S.key !== key) { build(S, M.pose(tq, q), held, o.ground, T); S.key = key; }
     function U(pt) { return [(pt[0] - D.cx) / D.r * 500, (pt[1] - D.cy) / D.r * 500]; } // a place in her picture, on the stage
     function W(id) { return world(S, S.pose, id); }
     ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.globalAlpha *= o.al === undefined ? 1 : o.al; ctx.beginPath(); ctx.arc(0, 0, 500, 0, TAU); ctx.clip();
@@ -5125,6 +5332,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     if (shown && after && ACT[shown].th && ACT[shown].th.glow) { var gw = ctx.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], 120); gw.addColorStop(0, 'rgba(255,214,140,' + (0.2 + 0.1 * wave(tq, 1.7)) + ')'); gw.addColorStop(1, 'rgba(255,214,140,0)'); ctx.fillStyle = gw; ctx.fillRect(hp[0] - 120, hp[1] - 120, 240, 240); } // the lantern's light
     ctx.globalCompositeOperation = 'source-over';
     var vg = ctx.createRadialGradient(0, 0, 400, 0, 0, 500); vg.addColorStop(0, 'rgba(4,2,8,0)'); vg.addColorStop(1, 'rgba(4,2,8,0.5)'); ctx.fillStyle = vg; ctx.fillRect(-500, -500, 1000, 1000); // seated in the wheel
+    if (Dw) showLine(ctx, S, Dw, t, tq, since, M.draws.pen ? U(apply(W(M.draws.pen), M.draws.tip[0], M.draws.tip[1])) : null); // the line of the house, over all
     if (h && o.ang !== undefined) { // the place of the house being read: a star on the rim, three beads inward of it
       var on2 = easeOut(since / 0.6), ex = Math.cos(o.ang), ey = Math.sin(o.ang);
       for (i = 1; i <= 3; i++) if (i / 3 <= on2 + 0.01) { ctx.fillStyle = 'rgba(255,236,186,' + (0.55 + 0.35 * Math.max(0, wave(tq, 1.4, i * 0.15))) + ')'; ctx.beginPath(); ctx.arc(ex * (474 - i * 19), ey * (474 - i * 19), 3.4 - i * 0.6, 0, TAU); ctx.fill(); }
@@ -5133,6 +5341,8 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     K.wire(ctx, K.circle(0, 0, 497), 2.2, 0.9, true);
     ctx.restore(); return true;
   }
+  if (root.addEventListener) { var tap = null; root.addEventListener('pointerdown', function (e) { tap = [e.clientX, e.clientY, Date.now()]; }, true); // a tap while a line is being made finishes it at once: nothing here makes the reader wait
+    root.addEventListener('pointerup', function (e) { if (!tap || Date.now() - tap[2] > 350 || Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) > 12) return; for (var w in SETS) { var V = SETS[w].visit; if (V && V.L && V.skip === null && Date.now() - V.wall < 400) { V.skip = V.t - V.start; SETS[w].key = null; } } }, true); }
   root.TSPuppet = { has: function (who) { return !!(MOVES[who] && root.TSPuppetData && root.TSPuppetData[who]); }, draw: draw, prepare: prepare, MOVES: MOVES, ACT: ACT, DRESS: DRESS, forget: function () { for (var w in SETS) { SETS[w].sheets = {}; SETS[w].last = null; SETS[w].key = null; } }, gain: function (g) { if (g !== undefined) { GAIN = g; for (var w in SETS) SETS[w].key = null; } return GAIN; } };
 })(window);
 

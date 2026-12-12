@@ -79,9 +79,12 @@ def mend(l, im):
                 hid = ndi.binary_dilation(hid, iterations=3) & box
                 if 'whole' in opt: k = Image.new('L', im.size, 0); ImageDraw.Draw(k).polygon(opt['whole'], fill=255); whole = (np.asarray(k) > 0) & hid
                 if 'navy' in opt:  # a dark blue coat: only what is not coat-coloured under there is painted again, from the nearest coat-coloured paint of the piece, seen or not
-                    mx = A[..., :3].max(2); mn = A[..., :3].min(2); navy = (light(A) < opt['navy']) & ((A[..., 2] >= A[..., 0]) | (mx - mn < 0.06)); seen = (A[..., 3] > 0.9) & navy; tgt = hid & (((A[..., 3] > 0.03) & ~navy) | whole)
+                    li = light(A); navy = (li < opt['navy']) & (li > 0.07) & (A[..., 2] > A[..., 0] + 0.025); seen = (A[..., 3] > 0.9) & ndi.binary_erosion(navy, iterations=2); tgt = hid & (((A[..., 3] > 0.03) & ~ndi.binary_opening(navy, iterations=2)) | whole)
                 else: seen = (A[..., 3] > 0.9) & ~ndi.binary_dilation(over, iterations=2); tgt = hid & ((A[..., 3] > 0.03) | whole)
                 if seen.any() and tgt.any(): iy, ix = ndi.distance_transform_edt(~seen, return_distances=False, return_indices=True); A[..., :3][tgt] = A[..., :3][iy[tgt], ix[tgt]]; A[..., 3][whole] = 1
+                if 'navy' in opt and tgt.any():  # the patch is softened, so that it does not show as facets
+                    op = (A[..., 3] > 0.5).astype(np.float32); den = np.maximum(ndi.gaussian_filter(op, 3.5), 1e-3)
+                    for c in range(3): A[..., c][tgt] = (ndi.gaussian_filter(A[..., c] * op, 3.5) / den)[tgt]
                 print('  grew', l['id'], int(tgt.sum()), 'px under', ', '.join(m[1]))
             elif m[0] == 'whole':
                 below = np.zeros((H, W, 3), np.float32)
