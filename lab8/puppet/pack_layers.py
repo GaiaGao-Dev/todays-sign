@@ -17,6 +17,8 @@ BACK = {'sun': ['solar_rim', 'solar_rays', 'star_threads', 'foil_right', 'foil_l
 # Mercury is two, and her canvas for them (1055 by 1491) is narrower than the round that holds them both with the letter and the pen: where the stage reaches past the
 # canvas (left, right and above) the paper is continued as a mirror would continue it, so the chains at the top run on upward. Only for those named here.
 WIDE = {'mercury'}
+# Their long coats hang far below the round of the stage: the pieces are cut off a little below its foot (how far below, in her pixels), which makes the sheet a third smaller.
+FOOT = {'mercury': 44}
 # Her pack for Mercury keeps, for each of the two, a layer of scraps ("seam fill"): the rims of hair, faces, fingers and the letter, a wrist, the nape, left over when the pieces
 # were parted. Hung from the body, they stay behind as ghosts when a head or a hand turns far. So each scrap that is seen goes to the piece it lies against and moves with it; what
 # of that layer is hidden at rest is let go. At rest the picture is the same. (layer: the prefix of the names of that figure's pieces.) Needs numpy and scipy; her files are not changed.
@@ -140,6 +142,7 @@ def layer_im(i):  # a layer as it stands after the scraps were handed on (for th
 for l in layers:
     im = mend(l, PRE[l['id']] if l['id'] in PRE else Image.open(path_of(l)).convert('RGBA')); assert im.size == (W, H), (l['file'], im.size); bb = im.getchannel('A').getbbox()
     if WHO in SCRAPS: LAY[l['id']] = im  # the pieces below it in the pile are mended against this one as it now is
+    if WHO in FOOT and l['order_top_to_bottom'] != last and l['id'] not in BACK.get(WHO, []): im.paste((0, 0, 0, 0), (0, cy + r + FOOT[WHO], W, H)); bb = im.getchannel('A').getbbox()  # what hangs below the foot of the stage is never shown
     if bb is None: continue  # nothing is left on it
     if l.get('parent') is None and l['order_top_to_bottom'] == last and bb == (0, 0, W, H): ground = im; continue
     if l['id'] in BACK.get(WHO, []): back[l['id']] = im; continue

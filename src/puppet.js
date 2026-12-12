@@ -120,9 +120,9 @@
         fb = nibAt(0.22 * (b + 1), b + 1, 0.3 * d, d, e); fd = nibAt(0.22 * b, b, 0.3 * (d + 1), d + 1, e); det = (fb[0] - f[0]) * (fd[1] - f[1]) - (fd[0] - f[0]) * (fb[1] - f[1]); if (Math.abs(det) < 1e-6) break;
         b = clamp(b + ((fd[1] - f[1]) * ex - (fd[0] - f[0]) * ey) / det, -8, 15); d = clamp(d + ((fb[0] - f[0]) * ey - (fb[1] - f[1]) * ex) / det, -22, 22); } // as far as his sleeve and his collar bear
       return [0.22 * b, b, 0.3 * d, d]; }
-    var KL = [[0, -2.5], [1.15, 2.2], [1.9, -1.2], [3.05, 3.6], [4.5, 0.6]], KR = [[0, 2.2], [1.45, -4.2], [2.35, 0.8], [2.9, 3], [4.4, 1]]; // where each head rests through the measure (the talker: + is back and up; the writer: - is chin up and back)
-    var KF = [[0.45, 7], [1.3, 12], [2.1, 4], [3.3, 0], [5, 2]], KH = [[0.45, -9], [1.3, 12], [2.1, -3], [3.3, 0]], KG = [[0.45, 6], [1.3, -5], [2.1, 3], [3.3, 0]]; // the talker's open hand: forearm, wrist, fingers
-    var KN = [[2.75, 0, 0], [3.15, 14, 9], [3.3, 4, -4], [3.4, 4, -4], [3.8, 20, 6], [3.95, 10, -6], [4.5, 10, -6], [4.62, 12, 5], [4.8, 10, -8], [5.1, 10, -8], [5.5, 0, 0]]; // the writer's pen point through the measure: a stroke, a stroke, a pause, a dot
+    var KL = [[0, -4], [1.15, 4], [1.9, -2], [3.05, 6.5], [4.5, 1]], KR = [[0, 3], [1.45, -6.5], [2.35, 1], [2.9, 5], [4.4, 1.5]]; // where each head rests through the measure (the talker: + is back and up; the writer: - is chin up and back)
+    var KF = [[0.45, 9], [1.3, 16], [2.1, 5], [3.3, 0], [5, 3]], KH = [[0.45, -12], [1.3, 16], [2.1, -4], [3.3, 0]], KG = [[0.45, 7], [1.3, -6], [2.1, 4], [3.3, 0]]; // the talker's open hand: forearm, wrist, fingers
+    var KN = [[2.75, 0, 0], [3.15, 22, 14], [3.3, 6, -6], [3.4, 6, -6], [3.8, 32, 10], [3.95, 16, -10], [4.5, 16, -10], [4.62, 19, 8], [4.8, 16, -13], [5.1, 16, -13], [5.5, 0, 0]]; // the writer's pen point through the measure: a stroke, a stroke, a pause, a dot
     function talker(t, q) { // the head of the one on our left, in degrees, and how busy he is with the house: [head, attention, answer's weight, since the line was done]
       var s = ((t % C) + C) % C, n = Math.floor(t / C), h = q.house || 0, tone = q.tone || 'm', since = q.since === undefined ? 9 : q.since, ta = since - (q.done || 0), st = !!q.still;
       var busy = h ? (st ? 1 : hold(since, (q.done || 0) - 0.45, (q.done || 0) + 2.7, 0.3, 0.9)) : 0, rest = h ? (st ? 1 : smooth(0.9, 1.4, ta) * (1 - 0.65 * smooth(2.7, 3.7, ta))) : 0;
@@ -140,7 +140,7 @@
       if (h && !st) hd += -4.5 * hold(since, 0.05, td + 0.5, 0.25, 0.5) - 6.5 * hold(ta, 0.25, 1.05, 0.22, 0.45); // he looks up at what he draws; then back over his shoulder, to see how it is taken
       if (st && h) hd -= 2;
       nb = [nb[0] * (1 - busy), nb[1] * (1 - busy)];
-      if (pen && h && !st) { var k = 0.34, on = hold(since, 0, td, 0.12, 0.01), f = pen.flick, up = hold(since, td, td + 0.75, 0.12, 0.7);
+      if (pen && h && !st) { var k = 0.4, on = hold(since, 0, td, 0.12, 0.01), f = pen.flick, up = hold(since, td, td + 0.75, 0.12, 0.7);
         nb[0] += on * (4 + k * pen.x) + up * (3 + 9 * Math.sin(Math.PI * f)); nb[1] += on * (-11 + k * pen.y + (pen.down ? 0 : -5) + 6 * Math.sin(Math.PI * clamp(pen.lead, 0, 1))) + up * (-17 + 5 * (1 - f)); e = pen.down ? -4 : 0; }
       else if (!st && s > 2.75 && s < 5.1) e = -3 * (1 - busy);
       return [clamp(hd, -12, 10), nb, e, busy];
@@ -152,7 +152,7 @@
         'right_torso', 'right_hem_far', 'right_hem_outer_trim', 'right_hem_center', 'right_hem_center_trim', 'right_hem_near', 'right_mantle', 'right_mantle_feathers', 'right_collar', 'right_collar_jewel', 'right_belt', 'right_ribbon_drape', 'right_ribbon_sweep', 'right_ribbon_tip',
         'right_upper_arm', 'right_forearm', 'right_cuff', 'right_relaxed_arm', 'right_relaxed_sleeve', 'right_relaxed_tail'],
       sky: [[151, 294, 16], [981, 822, 12]], // the two stars painted in his paper
-      draws: { pen: 'right_pen', tip: [848, 493], at: [905, 245], h: 168, wire: 3, cast: true }, // the line of a house: made by the point (tip) of the pen, standing with its middle at `at` in his picture, 120 of its measure being h high
+      draws: { pen: 'right_pen', tip: [848, 493], at: [905, 245], h: 168, wire: 3.3, cast: true }, // the line of a house: made by the point (tip) of the pen, standing with its middle at `at` in his picture, 120 of its measure being h high
       pose: function (t, q) { // at a change of house they pass from what they were doing into the new, in a third of a second, and do not jump
         var now = M.core(t, q), f = q.from, id, a, b, e; if (!f || q.still || q.since === undefined || q.since >= 0.34) return now;
         var was = M.core(t, { house: f.house, tone: f.tone, since: f.since + q.since, done: f.done, gone: f.house, look: q.look, lean: q.lean, lift: q.lift, reach: q.reach, raise: q.raise, droop: q.droop, calm: q.calm, play: q.play });
@@ -165,22 +165,22 @@
         var busy = L[1], rest = L[2], ta = L[3], idle = st ? 0 : 1 - 0.85 * busy, ans = h && !st && ta > 0, own = h === 3 ? 1 : 0, wind = st ? 0 : calm * (0.65 + 0.35 * wave(t, 11));
         function gust(x, per, amp) { return amp * wind * wave(t, per, x / 480) * DEG; } // a light wind crosses the picture from our left: what hangs further right answers later
         // ---- the talker ----
-        var brL = st ? 0 : 0.5 + 0.5 * wave(t, 3.6), byL = 1 + 0.007 * brL, leanL = 0.5 * wave(t, 7.4) * calm * (st ? 0 : 1) + 1.5 * q.lean + (ans ? (tone === 'h' ? 2.3 * hold(ta, 0.1, 1.7, 0.35, 0.7) : tone === 't' ? -1.1 * hold(ta, 0.1, 1.1, 0.3, 0.6) : tone === 'g' ? 0.7 * hold(ta, 0.1, 1.2, 0.3, 0.6) : 0) : 0) + rest * (tone === 'h' ? 1.2 : 0), bodyL = leanL * DEG;
+        var brL = st ? 0 : 0.5 + 0.5 * wave(t, 3.4), byL = 1 + 0.011 * brL, leanL = 1.2 * wave(t, 7.4) * calm * (st ? 0 : 1) + 2.2 * q.lean + (ans ? (tone === 'h' ? 2.3 * hold(ta, 0.1, 1.7, 0.35, 0.7) : tone === 't' ? -1.1 * hold(ta, 0.1, 1.1, 0.3, 0.6) : tone === 'g' ? 0.7 * hold(ta, 0.1, 1.2, 0.3, 0.6) : 0) : 0) + rest * (tone === 'h' ? 1.2 : 0), bodyL = leanL * DEG;
         o.left_torso = { sy: byL, r: bodyL };
-        ['left_coat_front', 'left_coat_back', 'left_cape_tail', 'left_coat_front_trim', 'left_flying_sash', 'left_outer_ribbon'].forEach(function (id, j) { o[id] = { sy: 1 / byL, r: -bodyL + gust(pin(id)[0], 6.2 + 0.5 * j, [0.7, 0.5, 0.9, 1.1, 2.4, 2.8][j]) }; }); // what hangs below the waist stays where it is, and stirs
-        o.left_outer_streamer = { r: gust(260, 5.2, 3.6) }; o.left_belt = { sy: 1 / byL, r: -bodyL };
-        o.left_mantle = { dy: -1.5 * brL, r: 0.35 * wave(t, 3.6, 0.5) * (st ? 0 : 1) * DEG }; o.left_far_collar = { dy: -1.1 * brL }; // collar and mantle ride the breath
+        ['left_coat_front', 'left_coat_back', 'left_cape_tail', 'left_coat_front_trim', 'left_flying_sash', 'left_outer_ribbon'].forEach(function (id, j) { o[id] = { sy: 1 / byL, r: -bodyL + gust(pin(id)[0], 6.2 + 0.5 * j, [1.6, 1.3, 1.8, 2, 3.4, 4.2][j]) }; }); // what hangs below the waist stays where it is, and stirs
+        o.left_outer_streamer = { r: gust(260, 5.2, 4.5) }; o.left_belt = { sy: 1 / byL, r: -bodyL };
+        o.left_mantle = { dy: -2.6 * brL, r: 0.35 * wave(t, 3.4, 0.5) * (st ? 0 : 1) * DEG }; o.left_far_collar = { dy: -1.8 * brL }; // collar and mantle ride the breath
         o.left_head = about('left_head', PIV, L[0]); k = L0[0] - L[0]; // the hair and the wing in it come a moment after the head
         o.left_hair_top = { r: (0.3 * k + 0.6 * wave(t, 3.1, 0.2) * idle) * DEG }; o.left_hair_back = { r: (0.45 * k + 0.9 * wave(t, 3.1, 0.6) * idle) * DEG };
         o.left_wing = { r: (0.8 * k + (st ? 0 : 7 * swing(s, 0.3, 0.5, 3) + 6 * swing(s, 2.5, 0.45, 3) + 5 * swing(ta, 0.1, 0.5, 3) + 1.2 * wave(t, 1.7))) * DEG };
         // the far arm, with the letter: waved while he talks; raised to be read out where the Moon is in the house, and held up beside the drawn one at his own house
         var up = (ans ? (tone === 'h' || own ? hold(ta, 0.05, 1.9, 0.3, 0.8) : 0) : 0) + rest * (tone === 'h' || own ? 0.55 : 0) + q.raise, talk = st ? 0 : hold(s, 0.15, 1.9, 0.25, 0.6) * idle;
-        var fu = 2.5 * talk + 3.5 * up, ff = 6 * talk + 8.5 * up - 2.5 * (ans ? hold(ta, 0, 1.4, 0.3, 0.6) * (up > 0.05 ? 0 : 1) : 0), fh = (st ? 0 : (8 * swing(s, 0.25, 0.85, 3) + 6 * swing(s, 1.55, 0.6, 2)) * idle * (1 + 0.6 * play) + (ans && (tone === 'h' || own) ? 3.5 * swing(ta, 0.6, 1.1, 3) : 0)) - 5 * up + 4 * play;
+        var fu = 3 * talk + 3.5 * up, ff = 9 * talk + 8.5 * up - 2.5 * (ans ? hold(ta, 0, 1.4, 0.3, 0.6) * (up > 0.05 ? 0 : 1) : 0), fh = (st ? 0 : (12 * swing(s, 0.25, 0.85, 3) + 9 * swing(s, 1.55, 0.6, 2)) * idle * (1 + 0.5 * play) + (ans && (tone === 'h' || own) ? 3.5 * swing(ta, 0.6, 1.1, 3) : 0)) - 5 * up + 4 * play;
         o.left_far_upper_arm = { r: clamp(fu, -3, 5) * DEG }; o.left_far_forearm = { r: clamp(ff, -4, 12) * DEG }; o.left_far_cuff = { r: clamp(0.3 * fh, -3, 4) * DEG }; o.left_far_hand = { r: clamp(0.7 * fh, -9, 13) * DEG }; // as far as the letter can go before what was painted under it shows
         o.left_scroll = { r: (st ? 0 : 3 * swing(s, 0.33, 0.85, 3) * idle + 2 * swing(ta, 0.66, 1.1, 3) * (ans && (tone === 'h' || own) ? 1 : 0)) * DEG }; o.left_far_fingers = { r: (st ? 0 : 2 * wave(t, 2.9)) * DEG };
         k = 1 + (st ? 0 : 0.13 * Math.max(0, wave(t, 1.3)) * Math.min(1, play + q.raise + (own ? 1 : 0))); o.left_seal = { sx: k, sy: k }; // its seal flares at his own house
         // the near arm, the open hand: it makes his point as he talks, and answers for him: offered for yes, a small wave off for no, rocked for so-so
-        var nf = st ? 0 : keys(s, KF) * idle, nh = st ? 0 : (keys(s, KH) + 5 * swing(s, 1.35, 0.4, 2)) * idle, ng = st ? 0 : keys(s, KG) * idle, nu = st ? 0 : 2.5 * hold(s, 0.4, 2.2, 0.3, 0.8) * idle;
+        var nf = st ? 0 : keys(s, KF) * idle, nh = st ? 0 : (keys(s, KH) + 7 * swing(s, 1.35, 0.4, 2)) * idle, ng = st ? 0 : keys(s, KG) * idle, nu = st ? 0 : 2.5 * hold(s, 0.4, 2.2, 0.3, 0.8) * idle;
         nf += 5 * q.lift + 2 * q.reach; nh += -6 * q.reach; nu += 2.5 * q.lift;
         if (ans) { if (tone === 'g') { k = hold(ta, 0.1, 1.5, 0.28, 0.7); nf += 12 * k; nh += -13 * k; ng += 9 * k; nu += 3 * k; }
           else if (tone === 't') { k = hold(ta, 0.08, 1.15, 0.22, 0.5); nf += 9 * k; nh += 20 * k + 9 * swing(ta, 0.3, 0.75, 3); ng += -4 * k; nu += 2 * k; }
@@ -189,12 +189,12 @@
         nf += rest * (tone === 'g' ? 8 : tone === 't' ? 4 : tone === 'h' ? 5 : 2); nh += rest * (tone === 'g' ? -9 : tone === 't' ? 12 : 0); ng += rest * (tone === 'g' ? 6 : 0);
         o.left_near_upper_arm = { r: clamp(nu, -2, 9) * DEG }; o.left_near_forearm = { r: clamp(nf, -6, 22) * DEG }; o.left_near_cuff = { r: 0.3 * nh * DEG }; o.left_near_hand = { r: clamp(0.7 * nh, -24, 26) * DEG }; o.left_near_fingers = { r: clamp(ng, -12, 14) * DEG };
         // ---- the writer ----
-        var brR = st ? 0 : 0.5 + 0.5 * wave(t, 4.6, 1.3), byR = 1 + 0.006 * brR, bodyR = (0.45 * wave(t, 8.6, 2) * calm * (st ? 0 : 1) + 1.2 * q.lean + (h && !st ? 0.7 * hold(since, 0.05, (q.done || 0) + 0.4, 0.3, 0.6) : 0)) * DEG;
+        var brR = st ? 0 : 0.5 + 0.5 * wave(t, 4.6, 1.3), byR = 1 + 0.009 * brR, bodyR = (1 * wave(t, 8.6, 2) * calm * (st ? 0 : 1) + 1.8 * q.lean + (h && !st ? 0.7 * hold(since, 0.05, (q.done || 0) + 0.4, 0.3, 0.6) : 0)) * DEG;
         o.right_torso = { sy: byR, r: bodyR };
-        ['right_hem_near', 'right_hem_center', 'right_hem_far'].forEach(function (id, j) { o[id] = { sy: 1 / byR, r: -bodyR + gust(pin(id)[0], 6.6 + 0.4 * j, [0.6, 0.5, 0.7][j]) }; });
-        o.right_hem_center_trim = { r: gust(840, 5.8, 0.4) }; o.right_hem_outer_trim = { r: gust(900, 5.8, 0.5) }; o.right_belt = { sy: 1 / byR, r: -bodyR };
-        o.right_ribbon_drape = { r: gust(860, 5.4, 1.8) }; o.right_ribbon_sweep = { r: gust(960, 5.4, 2.2) }; o.right_ribbon_tip = { r: gust(1060, 5.4, 2.6) }; // his ribbon: three lengths, each a little behind the last
-        o.right_mantle = { dy: -1.3 * brR, r: 0.3 * wave(t, 4.6, 1.8) * (st ? 0 : 1) * DEG }; o.right_mantle_feathers = { r: (st ? 0 : 0.8 * wave(t, 4.6, 2.2) * calm) * DEG }; o.right_collar = { dy: -1 * brR };
+        ['right_hem_near', 'right_hem_center', 'right_hem_far'].forEach(function (id, j) { o[id] = { sy: 1 / byR, r: -bodyR + gust(pin(id)[0], 6.6 + 0.4 * j, [1.5, 1.3, 1.7][j]) }; });
+        o.right_hem_center_trim = { r: gust(840, 5.8, 0.9) }; o.right_hem_outer_trim = { r: gust(900, 5.8, 1.1) }; o.right_belt = { sy: 1 / byR, r: -bodyR };
+        o.right_ribbon_drape = { r: gust(860, 5.4, 3) }; o.right_ribbon_sweep = { r: gust(960, 5.4, 3.4) }; o.right_ribbon_tip = { r: gust(1060, 5.4, 3.6) }; // his ribbon: three lengths, each a little behind the last
+        o.right_mantle = { dy: -2.2 * brR, r: 0.3 * wave(t, 4.6, 1.8) * (st ? 0 : 1) * DEG }; o.right_mantle_feathers = { r: (st ? 0 : 1.1 * wave(t, 4.6, 2.2) * calm) * DEG }; o.right_collar = { dy: -1.6 * brR };
         o.right_head = { r: W[0] * DEG }; k = W0[0] - W[0];
         o.right_hair_cap = { r: (0.3 * k + (st ? 0 : 0.6 * wave(t, 3.7, 0.4) * (1 - W[3]))) * DEG }; o.right_hair_tail = { r: (0.5 * k + (st ? 0 : 1 * wave(t, 3.7, 0.8))) * DEG }; o.right_hair_strand = { r: 0.25 * k * DEG };
         o.right_wing = { r: (0.8 * k + (st ? 0 : 6 * swing(s, 1.5, 0.45, 3) + 6 * swing(s, 4.3, 0.5, 3) + 1.1 * wave(t, 2.1))) * DEG };
@@ -202,7 +202,7 @@
         o.right_upper_arm = { r: A[0] * DEG }; o.right_forearm = { r: A[1] * DEG }; o.right_cuff = { r: A[2] * DEG }; o.right_hand = { r: A[3] * DEG }; o.right_pen = { r: W[2] * DEG };
         o.right_pen_plume = { r: clamp(1.1 * ((A0[0] + A0[1] + A0[2] + A0[3] + W0[2]) - (A[0] + A[1] + A[2] + A[3] + W[2])) + (st ? 0 : 1.5 * wave(t, 2.3)), -12, 12) * DEG };
         o.right_fingers = { r: (st ? 0 : 1.5 * wave(t, 3.3, 0.4)) * DEG }; o.right_thumb = { r: (st ? 0 : -1.5 * wave(t, 3.3, 0.7)) * DEG };
-        k = st ? 0 : 1; o.right_relaxed_arm = { r: 1.5 * k * wave(t, 6.8) * calm * DEG }; o.right_relaxed_sleeve = { r: 2.4 * k * wave(t, 6.8, 0.5) * calm * DEG }; o.right_relaxed_tail = { r: (5 * k * wave(t, 6.8, 1.1) * calm) * DEG + gust(590, 5.6, 2) }; // his other arm at ease, the sleeve and its tail swinging after it
+        k = st ? 0 : 1; o.right_relaxed_arm = { r: 2 * k * wave(t, 6.8) * calm * DEG }; o.right_relaxed_sleeve = { r: 3.2 * k * wave(t, 6.8, 0.5) * calm * DEG }; o.right_relaxed_tail = { r: (6 * k * wave(t, 6.8, 1.1) * calm) * DEG + gust(590, 5.6, 2.5) }; // his other arm at ease, the sleeve and its tail swinging after it
         // ---- the orbits: the one before them all turns a little; the upper one is the pen's own line, and is let go while a house's line stands in its place ----
         o.orbit_foreground_rise = { r: (st ? 0 : 0.45 * wave(t, 13)) * DEG };
         var g0 = q.gone || 0, a = h ? (st || g0 ? 0 : 1 - smooth(0.02, 0.5, since)) : (st || !g0 ? 1 : smooth(0.3, 0.5, since));
