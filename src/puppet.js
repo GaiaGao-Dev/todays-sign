@@ -90,7 +90,12 @@
         o.floating_crown = { dx: H[0] - M.heldAt[0], dy: H[1] - M.heldAt[1] - 5 * wave(t, 3.3) - 14 * play, r: (2.5 * wave(t, 4.4, 0.4) + 5 * play * wave(t, 2.4)) * DEG, sx: pop, sy: pop };
         k = 1 + 0.14 * Math.max(0, wave(t, 2.2, 0.3)); o.crown_ruby = { sx: k, sy: k }; o.crown_finial_center = { r: 6 * wave(t, 3.1) * DEG }; o.crown_finial_L = { r: 6 * wave(t, 3.1, 0.4) * DEG }; o.crown_finial_R = { r: 6 * wave(t, 3.1, 0.8) * DEG };
         return o;
-      } } };
+      } },
+    // Mars: the knight with the ram's horns (he rules Aries). SKELETON, to look at him at rest.
+    mars: { hand: 'mars_hand_right', heldAt: [925, 930], heldUp: 130, thingH: 220,
+      stuff: { gold: ['mars_pauldron_left_main', 330, 500, 70], ivory: ['mars_sword_blade', 306, 1000, 40, 0.3], teal: ['mars_head', 548, 330, 60], red: ['mars_cape_right', 900, 1100, 90] },
+      native: 'fire', hue: 357, win: [10, 18], gwin: [12, 26], dress: {}, keep: [], own: 0, cloth: [], parent: { mars_pauldron_left_main: 'mars_torso' },
+      pose: function (t, q) { return {}; } } };
 
   // ---- what she does at each house: how far the open hand rises (lift) and comes in toward her (reach), where she looks, how she leans, whether she
   // raises her glass, and how what the house holds moves over her fingers (th: swing or wind in degrees about the point piv, bob in the picture's
@@ -242,8 +247,8 @@
     var D = S.D, M = S.M, g = S.cache.getContext('2d'), sc = CS / (2 * D.r), V = [sc, 0, 0, sc, -(D.cx - D.r) * sc, -(D.cy - D.r) * sc], i, p, m; S.W = {}; S.pose = pose;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, CS, CS); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     if (S.bg) { g.setTransform(V[0], V[1], V[2], V[3], V[4], V[5]); g.drawImage(groundOf(S, ground), D.bg.box[0], D.bg.box[1], D.bg.box[2], D.bg.box[3]); }
-    for (i = 0; i < S.order.length; i++) {
-      p = S.order[i];
+    for (i = 0; i < S.order.length + (held && !S.by[M.held] ? 1 : 0); i++) {
+      p = S.order[i] || { id: M.held }; // one with nothing of his own over the open hand (no `held`): what a house holds is laid down last, over all of him
       if (held && p.id === M.held) { // it rides her hand and stays upright
         var w = world(S, pose, M.hand), r = held.r * DEG - Math.atan2(w[1], w[0]), c = Math.cos(r), s = Math.sin(r), k = held.k * M.thingH / TPX, px = held.pv[0], py = held.pv[1];
         if (M.heldUp) w = mul([1, 0, 0, 1, 0, -M.heldUp], w);
