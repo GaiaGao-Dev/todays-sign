@@ -33,12 +33,14 @@ SHEET = 1400; GAP = 2
 # the nearest of its own paint that is seen at rest (navy: for a dark blue coat, only what is not coat-coloured there, from the nearest that is), so that when a hand is lifted its ghost is not left on the coat; 'whole' in it: a shape inside which the
 # piece is made whole there (a sleeve that passes behind a hand). 'whole' (alone): the small holes in a piece are filled with what shows through them at rest. 'take': light paint of the
 # pieces named that is seen at rest between this piece's own fingers (and those of the pieces named next) is laid into this piece: the sides of fingers that were left on the coat.
-# The last four need numpy and scipy, and look at the other pieces as they stand when their own mending is done (from the top of the pile down).
+# 'carry': what lies hidden at rest under the pieces named is painted as what is SEEN round them goes on: the coat's colour where the coat is nearest, nothing where the paper is (a shape may say
+# where the paper is for certain), softened and given the grain of the paper round it; 'peel': the coat's dark blue left round a hand when it was cut out is taken off its rim.
+# The last six need numpy and scipy, and look at the other pieces as they stand when their own mending is done (from the top of the pile down).
 MEND = {'venus': {'neckline': [('trim_x', 386, 684)], 'corset': [('mirror_up', 334, 384, 722), ('mirror_up', 688, 742, 730)], 'shoulders': [('calm', 56)]},
         'mercury': {'left_mantle': [('under', 'left_head', (336, 366, 424, 464))],
                     'left_near_fingers': [('whole', 3), ('peel', 6, 0.3)], 'left_near_hand': [('take', ['left_far_upper_arm', 'left_front_placket', 'left_torso'], ['left_near_fingers'], 9, 0.33), ('whole', 4), ('peel', 6, 0.3)],
-                    'left_torso': [('carry', ['left_near_hand', 'left_near_fingers', 'left_near_cuff'], (150, 575, 440, 760), 0.3), ('grow', ['left_near_forearm'], (150, 575, 440, 840), {'navy': 0.3})],
-                    'left_front_placket': [('carry', ['left_near_hand', 'left_near_fingers', 'left_near_cuff'], (150, 575, 400, 760), 0.3)],
+                    'left_torso': [('carry', ['left_near_hand', 'left_near_fingers', 'left_near_cuff'], (150, 575, 440, 760), 0.3, [(140, 560), (214, 560), (214, 600), (219, 690), (219, 760), (140, 760)]), ('grow', ['left_near_forearm'], (150, 575, 440, 840), {'navy': 0.3})],
+                    'left_front_placket': [('carry', ['left_near_hand', 'left_near_fingers', 'left_near_cuff'], (150, 575, 400, 760), 0.3, [(140, 560), (214, 560), (214, 600), (219, 690), (219, 760), (140, 760)])],
                     'left_near_forearm': [('grow', ['left_near_cuff', 'left_near_hand'], (280, 640, 420, 760), {'navy': 0.32})],
                     'left_far_forearm': [('grow', ['left_far_cuff', 'left_far_hand'], (60, 600, 160, 700), {'navy': 0.32})],
                     'left_far_collar': [('grow', ['left_scroll', 'left_far_fingers', 'left_far_hand', 'left_far_upper_arm'], (180, 380, 330, 545))],
@@ -125,7 +127,9 @@ def mend(l, im):
                     B = A if i == l['id'] else np.asarray(layer_im(i)).astype(np.float32) / 255; C = C * (1 - B[..., 3:]) + B[..., :3] * B[..., 3:]; Ca = Ca + (1 - Ca) * B[..., 3]
                 li = light(C); coat = trust & (Ca > 0.5) & (li < m[3]) & ((C[..., 2] > C[..., 0] + 0.02) | ((li < 0.09) & (C[..., 0] < C[..., 2] + 0.01))); paper = trust & (Ca < 0.5)
                 dc, (jy, jx) = ndi.distance_transform_edt(~coat, return_indices=True); dp = ndi.distance_transform_edt(~paper)
-                tgt = hid & (A[..., 3] > 0.03); gone = tgt & ((dp < dc) if coat.any() else True); keep = tgt & ~gone  # (how dark: 0, and nothing of it is kept there)
+                tgt = hid & (A[..., 3] > 0.03); gone = tgt & ((dp < dc) if coat.any() else True)  # (how dark: 0, and nothing of it is kept there)
+                if len(m) > 4: from PIL import ImageDraw; k = Image.new('L', im.size, 0); ImageDraw.Draw(k).polygon(m[4], fill=255); gone |= tgt & (np.asarray(k) > 0)  # a shape may say where the paper is for certain (beyond the coat's edge)
+                keep = tgt & ~gone
                 if keep.any(): thin = keep & ~ndi.binary_opening((A[..., 3] > 0.5) & ~gone, iterations=4); gone |= thin; keep &= ~thin  # nor the ragged ends it was cut with under there
                 A[..., :3][keep] = C[jy[keep], jx[keep]]; A[..., 3][gone] = 0
                 op = keep.astype(np.float32); den = np.maximum(ndi.gaussian_filter(op, 4), 1e-3)
