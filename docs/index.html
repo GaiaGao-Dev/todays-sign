@@ -5222,6 +5222,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   function thingFor(S, h, T) { T = T || S.plain; if (!T.things[h] && THING[h] && S.ready) T.things[h] = thingOf(S, h, T); return T.things[h] || null; }
   function bakeNext(S) { // what the houses hold is made one at a time while nothing is asked of her, never in the middle of a movement: for the sheet she will be shown in
     var T = S.want ? sheetFor(S, S.want[0], S.want[1]) : S.plain, key = S.want ? sheetKey(S.M, S.want[0], S.want[1]) : ''; if (T.key !== key) { setTimeout(function () { bakeNext(S); }, 60); return; } // her sheet is still being coloured
+    if (S.warm !== T.key) { S.warm = T.key; var wg = S.cache.getContext('2d'); wg.setTransform(1, 0, 0, 1, 0, 0); wg.globalAlpha = 1; wg.drawImage(T.cv, 0, 0, 2, 2, 0, 0, 2, 2); if (S.bg) wg.drawImage(groundOf(S, S.want ? S.want[0] : null), 0, 0, 2, 2, 0, 0, 2, 2); wg.clearRect(0, 0, 2, 2); } // the sheet and the ground are unpacked now, in a corner the round stage never shows: one who has nothing to make ahead would otherwise unpack them in the first frame of coming out
     for (var h = 2; S.M.held && h <= 12; h++) if (THING[h] && !T.things[h]) { thingFor(S, h, T); setTimeout(function () { bakeNext(S); }, 40); return; }
   }
   function setOf(who) {
@@ -5309,10 +5310,10 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
   function draw(ctx, who, cx, cy, R, t, o) { // o: { ground, look, rgb, house, tone, ang, since, gone: { house, tone, since }, still, al }
     o = o || {}; if (!MOVES[who] || !root.TSPuppetData || !root.TSPuppetData[who]) return false; var S = setOf(who), D = S.D, M = S.M; if (!S.ready) return false; if (o.rgb && !S.rgb) S.rgb = o.rgb;
     var k = R / 500, tq = o.still ? 0 : Math.floor(t * 12 + 1e-6) / 12, h = o.house || 0, tone = o.tone || '', since = o.still || o.since === undefined ? 9 : Math.max(0, Math.floor(o.since * 12 + 1e-6) / 12), i;
-    if (M.span && !o.still && o.since !== undefined) since = Math.max(0, tq - Math.ceil((t - o.since) * 12 - 1e-6) / 12); // one whose answer runs long (span) counts the twelfths since the bead came on the same beat as her pieces move
+    if ((M.span || M.draws) && !o.still && o.since !== undefined) since = Math.max(0, tq - Math.ceil((t - o.since) * 12 - 1e-6) / 12); // one whose answer runs long (span), or who draws, counts the twelfths since the bead came on the same beat as the pieces move: the moment it came is then one number for the whole visit
     var g0 = o.gone && !o.still ? o.gone : null, h0 = g0 ? g0.house || 0 : 0, e = easeOut(since / 0.6), q = mixq(qOf(h0, g0 ? g0.tone || '' : '', M.holds), qOf(h, tone, M.holds), e);
     var T = sheetFor(S, o.ground, o.look, !!o.still);
-    var Dw = M.draws ? drawingOf(S, h, g0, since, t, !!o.still) : null; q.house = h; q.tone = tone; q.gone = h0; q.since = since; q.still = !!o.still; // what a pose may want to know beside q: the house, how it stands, how long since the bead came
+    var Dw = M.draws ? drawingOf(S, h, g0, since, tq, !!o.still) : null; q.house = h; q.tone = tone; q.gone = h0; q.since = since; q.still = !!o.still; // what a pose may want to know beside q: the house, how it stands, how long since the bead came
     if (Dw) { q.done = Dw.done; if (g0 && Dw.from) q.from = { house: h0, tone: g0.tone || '', since: Dw.from.since, done: Dw.from.done }; if (Dw.L) { var dk = M.draws.h / 120, p1 = penAt(Dw.L, Dw.u), p0 = penAt(Dw.L, Dw.u - 1 / 12); q.pen = { x: p1[0] * dk, y: p1[1] * dk, x0: p0[0] * dk, y0: p0[1] * dk, down: Dw.u > 0 && Dw.u < Dw.L.T ? p1[2] : 0, lead: since / Dw.lead, flick: clamp((Dw.u - Dw.L.T) / FLICK, 0, 1) }; } } // where the line is growing, in her picture's measure from the line's middle, now and a twelfth of a second ago
     function inHand(x) { return M.held && x && x !== M.holds && x !== 1 && THING[x] ? x : 0; } // one who has no piece of her own to hold (held) holds nothing of a house's either
     var cur = inHand(h), prev = inHand(h0), changed = cur !== prev && !o.still, after = since >= PEAK - 1e-6 || !changed, shown = after ? cur : prev, pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1, held = null;
@@ -5332,7 +5333,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     if (shown && after && ACT[shown].th && ACT[shown].th.glow) { var gw = ctx.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], 120); gw.addColorStop(0, 'rgba(255,214,140,' + (0.2 + 0.1 * wave(tq, 1.7)) + ')'); gw.addColorStop(1, 'rgba(255,214,140,0)'); ctx.fillStyle = gw; ctx.fillRect(hp[0] - 120, hp[1] - 120, 240, 240); } // the lantern's light
     ctx.globalCompositeOperation = 'source-over';
     var vg = ctx.createRadialGradient(0, 0, 400, 0, 0, 500); vg.addColorStop(0, 'rgba(4,2,8,0)'); vg.addColorStop(1, 'rgba(4,2,8,0.5)'); ctx.fillStyle = vg; ctx.fillRect(-500, -500, 1000, 1000); // seated in the wheel
-    if (Dw) showLine(ctx, S, Dw, t, tq, since, M.draws.pen ? U(apply(W(M.draws.pen), M.draws.tip[0], M.draws.tip[1])) : null); // the line of the house, over all
+    if (Dw) showLine(ctx, S, Dw, tq, tq, since, M.draws.pen ? U(apply(W(M.draws.pen), M.draws.tip[0], M.draws.tip[1])) : null); // the line of the house, over all
     if (h && o.ang !== undefined) { // the place of the house being read: a star on the rim, three beads inward of it
       var on2 = easeOut(since / 0.6), ex = Math.cos(o.ang), ey = Math.sin(o.ang);
       for (i = 1; i <= 3; i++) if (i / 3 <= on2 + 0.01) { ctx.fillStyle = 'rgba(255,236,186,' + (0.55 + 0.35 * Math.max(0, wave(tq, 1.4, i * 0.15))) + ')'; ctx.beginPath(); ctx.arc(ex * (474 - i * 19), ey * (474 - i * 19), 3.4 - i * 0.6, 0, TAU); ctx.fill(); }
@@ -5342,7 +5343,7 @@ window.TSPuppetData = {"venus":{"w":1086,"h":1448,"cx":543,"cy":612,"r":566,"atl
     ctx.restore(); return true;
   }
   if (root.addEventListener) { var tap = null; root.addEventListener('pointerdown', function (e) { tap = [e.clientX, e.clientY, Date.now()]; }, true); // a tap while a line is being made finishes it at once: nothing here makes the reader wait
-    root.addEventListener('pointerup', function (e) { if (!tap || Date.now() - tap[2] > 350 || Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) > 12) return; for (var w in SETS) { var V = SETS[w].visit; if (V && V.L && V.skip === null && Date.now() - V.wall < 400) { V.skip = V.t - V.start; SETS[w].key = null; } } }, true); }
+    root.addEventListener('pointerup', function (e) { if (!tap || Date.now() - tap[2] > 350 || Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) > 12) return; for (var w in SETS) { var V = SETS[w].visit; if (V && V.L && V.skip === null && V.t - V.start < V.done && Date.now() - V.wall < 400) { V.skip = V.t - V.start; SETS[w].key = null; } } }, true); } // only while it is being made, and only if it is on the screen now
   root.TSPuppet = { has: function (who) { return !!(MOVES[who] && root.TSPuppetData && root.TSPuppetData[who]); }, draw: draw, prepare: prepare, MOVES: MOVES, ACT: ACT, DRESS: DRESS, forget: function () { for (var w in SETS) { SETS[w].sheets = {}; SETS[w].last = null; SETS[w].key = null; } }, gain: function (g) { if (g !== undefined) { GAIN = g; for (var w in SETS) SETS[w].key = null; } return GAIN; } };
 })(window);
 
