@@ -91,6 +91,8 @@
         k = 1 + 0.14 * Math.max(0, wave(t, 2.2, 0.3)); o.crown_ruby = { sx: k, sy: k }; o.crown_finial_center = { r: 6 * wave(t, 3.1) * DEG }; o.crown_finial_L = { r: 6 * wave(t, 3.1, 0.4) * DEG }; o.crown_finial_R = { r: 6 * wave(t, 3.1, 0.8) * DEG };
         return o;
       } } };
+  // Mercury: he is two (he rules Gemini): two messengers back to back. A first, bare entry: they stand as painted.
+  MOVES.mercury = { holds: 3, hand: 'left_scroll', heldAt: [140, 487], pose: function (t, q) { return {}; } };
 
   // ---- what she does at each house: how far the open hand rises (lift) and comes in toward her (reach), where she looks, how she leans, whether she
   // raises her glass, and how what the house holds moves over her fingers (th: swing or wind in degrees about the point piv, bob in the picture's
@@ -174,7 +176,7 @@
   function thingFor(S, h, T) { T = T || S.plain; if (!T.things[h] && THING[h] && S.ready) T.things[h] = thingOf(S, h, T); return T.things[h] || null; }
   function bakeNext(S) { // what the houses hold is made one at a time while nothing is asked of her, never in the middle of a movement: for the sheet she will be shown in
     var T = S.want ? sheetFor(S, S.want[0], S.want[1]) : S.plain, key = S.want ? sheetKey(S.M, S.want[0], S.want[1]) : ''; if (T.key !== key) { setTimeout(function () { bakeNext(S); }, 60); return; } // her sheet is still being coloured
-    for (var h = 2; h <= 12; h++) if (THING[h] && !T.things[h]) { thingFor(S, h, T); setTimeout(function () { bakeNext(S); }, 40); return; }
+    for (var h = 2; S.M.held && h <= 12; h++) if (THING[h] && !T.things[h]) { thingFor(S, h, T); setTimeout(function () { bakeNext(S); }, 40); return; }
   }
   function setOf(who) {
     var S = SETS[who]; if (S) return S; var D = root.TSPuppetData[who], n = 0, need = 1 + (D.bg ? 1 : 0);
@@ -261,7 +263,7 @@
     var k = R / 500, tq = o.still ? 0 : Math.floor(t * 12 + 1e-6) / 12, h = o.house || 0, tone = o.tone || '', since = o.still || o.since === undefined ? 9 : Math.max(0, Math.floor(o.since * 12 + 1e-6) / 12), i;
     var g0 = o.gone && !o.still ? o.gone : null, h0 = g0 ? g0.house || 0 : 0, e = easeOut(since / 0.6), q = mixq(qOf(h0, g0 ? g0.tone || '' : '', M.holds), qOf(h, tone, M.holds), e);
     var T = sheetFor(S, o.ground, o.look, !!o.still);
-    function inHand(x) { return x && x !== M.holds && x !== 1 && THING[x] ? x : 0; }
+    function inHand(x) { return M.held && x && x !== M.holds && x !== 1 && THING[x] ? x : 0; } // one who has no piece of her own to hold (held) holds nothing of a house's either
     var cur = inHand(h), prev = inHand(h0), changed = cur !== prev && !o.still, after = since >= PEAK - 1e-6 || !changed, shown = after ? cur : prev, pop = after && changed ? 1.16 - 0.16 * easeOut((since - PEAK) / 0.55) : 1, held = null;
     if (shown) { var mv = thingMove(ACT[shown].th, tq, after ? tone : ''), th = thingFor(S, shown, T); if (th) held = { cv: th, r: mv[0], dx: mv[1], dy: mv[2], k: mv[3] * pop, pv: mv[4], al: tone === 'm' && after ? 0.86 : 1 }; } else q.pop = pop; // her own mask comes back the same way
     var key = [tq, h, h0, tone, Math.min(since, 2), shown, held ? 1 : 0, o.ground || '', T.key].join('|'); if (S.key !== key) { build(S, M.pose(tq, q), held, o.ground, T); S.key = key; }

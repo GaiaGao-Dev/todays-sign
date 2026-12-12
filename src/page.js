@@ -23,7 +23,7 @@
   // The page can speak Chinese, English or both at once. Menus use one language: the chosen one, or the browser's when both are on.
   // TEMPORARY, for the sample only: the one on duty is one of those who have a paper theatre (puppet.js), turn and turn about by the day, so that the owner
   // sees them; `?guard=sun` in the address, or window.__TS_GUARD, names one. Set TRY_GUARDS to [] to have the day decide again.
-  var TRY_GUARDS = ['sun', 'venus'];
+  var TRY_GUARDS = ['sun', 'venus', 'mercury'];
   function tryGuard(c) { var q = window.__TS_GUARD || null; try { q = q || new URLSearchParams(location.search).get('guard'); } catch (err) {} if (q && TRY_GUARDS.indexOf(q) >= 0) return q; return TRY_GUARDS.length ? TRY_GUARDS[E.mod(Math.floor(c.jd + 0.5), TRY_GUARDS.length)] : null; }
   function Z() { return S.lang !== 'en'; }
   function N() { return S.lang !== 'zh'; }

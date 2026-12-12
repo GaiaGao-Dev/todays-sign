@@ -10,14 +10,38 @@ The pieces are made smaller with their colour weighed by how solid it is, so no 
 import json, pathlib, sys
 from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[2]; WHO = sys.argv[1]; SCALE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.75
-STAGE = {'venus': (543, 612, 566), 'sun': (543, 612, 566)}  # the round of the stage in her picture: its middle and how far it reaches
+STAGE = {'venus': (543, 612, 566), 'sun': (543, 612, 566), 'mercury': (528, 460, 592)}  # the round of the stage in her picture: its middle and how far it reaches
 # What lies behind the figure and does not move (a ring, rays, gold leaf in the corners, hanging threads) is laid onto the ground, from the back to the front, and is not a piece.
-BACK = {'sun': ['solar_rim', 'solar_rays', 'star_threads', 'foil_right', 'foil_lower_left', 'foil_upper_left']}
+BACK = {'sun': ['solar_rim', 'solar_rays', 'star_threads', 'foil_right', 'foil_lower_left', 'foil_upper_left'],
+        'mercury': ['pillar_left', 'pillar_right', 'foil_top_left', 'foil_bottom_right', 'chain_left_1', 'chain_left_2', 'chain_left_3', 'chain_right_1', 'chain_right_2', 'chain_right_3', 'star_left', 'star_right']}
+# Mercury is two, and her canvas for them (1055 by 1491) is narrower than the round that holds them both with the letter and the pen: where the stage reaches past the
+# canvas (left, right and above) the paper is continued as a mirror would continue it, so the chains at the top run on upward. Only for those named here.
+WIDE = {'mercury'}
+# Her pack for Mercury keeps, for each of the two, a layer of scraps ("seam fill"): the rims of hair, faces, fingers and the letter, a wrist, the nape, left over when the pieces
+# were parted. Hung from the body, they stay behind as ghosts when a head or a hand turns far. So each scrap that is seen goes to the piece it lies against and moves with it; what
+# of that layer is hidden at rest is let go. At rest the picture is the same. (layer: the prefix of the names of that figure's pieces.) Needs numpy and scipy; her files are not changed.
+# A scrap inside a box named here goes to the piece named with it, whatever lies nearest (the nape stays with the collar when the head turns).
+SCRAPS = {'mercury': {'left_seam_fill': ('left_', {'left_mantle': [(330, 372, 430, 452)]}), 'right_seam_fill': ('right_', {})}}
 SHEET = 1400; GAP = 2
 # What the pack left rough where one piece lies under another, and so is seen only when the piece above it moves far, is mended here (her files are not
 # changed). 'trim_x' cuts a piece off outside two lines; 'mirror_up' continues what is below a line upward over a rough patch, as a mirror would;
 # 'calm' gives pixels much redder-brighter than the piece is the piece's own colour from the other side of its pin.
-MEND = {'venus': {'neckline': [('trim_x', 386, 684)], 'corset': [('mirror_up', 334, 384, 722), ('mirror_up', 688, 742, 730)], 'shoulders': [('calm', 56)]}}
+# 'under' lays the paint of another piece, inside a box, under this piece's own: what the other hid at rest stays covered when it turns away (a neck in its collar).
+# 'cut' takes away what is inside a shape (junk painted in under another piece). 'grow': inside a box, what of this piece lies hidden at rest under the pieces named takes the colour of
+# the nearest of its own paint that is seen at rest (navy: for a dark blue coat, only what is not coat-coloured there, from the nearest that is), so that when a hand is lifted its ghost is not left on the coat; 'whole' in it: a shape inside which the
+# piece is made whole there (a sleeve that passes behind a hand). 'whole' (alone): the small holes in a piece are filled with what shows through them at rest. 'take': light paint of the
+# pieces named that is seen at rest between this piece's own fingers (and those of the pieces named next) is laid into this piece: the sides of fingers that were left on the coat.
+# The last four need numpy and scipy, and look at the other pieces as they stand when their own mending is done (from the top of the pile down).
+MEND = {'venus': {'neckline': [('trim_x', 386, 684)], 'corset': [('mirror_up', 334, 384, 722), ('mirror_up', 688, 742, 730)], 'shoulders': [('calm', 56)]},
+        'mercury': {'left_mantle': [('under', 'left_head', (336, 366, 424, 464))],
+                    'left_near_fingers': [('whole', 3)], 'left_near_hand': [('take', ['left_far_upper_arm', 'left_front_placket', 'left_torso'], ['left_near_fingers'], 9, 0.33), ('whole', 4)],
+                    'left_torso': [('grow', ['left_near_hand', 'left_near_fingers', 'left_near_cuff', 'left_near_forearm'], (150, 575, 440, 840), {'navy': 0.3})],
+                    'left_front_placket': [('grow', ['left_near_hand', 'left_near_fingers', 'left_near_cuff'], (150, 575, 400, 760), {'navy': 0.3})],
+                    'left_near_forearm': [('grow', ['left_near_cuff', 'left_near_hand'], (280, 640, 420, 760), {'navy': 0.32})],
+                    'left_far_forearm': [('grow', ['left_far_cuff', 'left_far_hand'], (60, 600, 160, 700), {'navy': 0.32})],
+                    'left_far_collar': [('grow', ['left_scroll', 'left_far_fingers', 'left_far_hand', 'left_far_upper_arm'], (180, 380, 330, 545))],
+                    'left_far_upper_arm': [('cut', [(140, 462), (198, 462), (214, 570), (140, 570)]), ('grow', ['left_near_hand', 'left_near_fingers'], (140, 560, 260, 720), {'navy': 0.3, 'whole': [(170, 575), (246, 575), (200, 700), (128, 700)]}),
+                                           ('grow', ['left_far_forearm', 'left_far_cuff'], (100, 620, 200, 700), {'navy': 0.32})]}}
 def mend(l, im):
     px = im.load(); w, h = im.size
     for m in MEND.get(WHO, {}).get(l['id'], []):
@@ -40,6 +64,43 @@ def mend(l, im):
                     if a and r > m[1]:
                         x2 = 2 * ax - x; q = px[x2, y] if 0 <= x2 < w else (0, 0, 0, 0); px[x, y] = (q[0], q[1], q[2], a) if q[3] > 250 and q[0] <= m[1] else (mean[0], mean[1], mean[2], a); n += 1
             print('  mended', l['id'], n, 'pixels')
+        elif m[0] == 'cut':
+            from PIL import ImageDraw; k = Image.new('L', im.size, 0); ImageDraw.Draw(k).polygon(m[1], fill=255); im.paste((0, 0, 0, 0), (0, 0), k); px = im.load()
+        elif m[0] in ('grow', 'whole', 'take'):
+            import numpy as np; from scipy import ndimage as ndi; from PIL import ImageDraw
+            A = np.array(im).astype(np.float32) / 255; ids = [k['id'] for k in layers]; me = ids.index(l['id'])
+            def solid(i, r=3): return ndi.binary_fill_holes(ndi.binary_closing(np.asarray(layer_im(i).getchannel('A')) > 127, iterations=r))  # a piece hides what is under its small holes too
+            def light(B): return (B[..., :3].max(2) + B[..., :3].min(2)) / 2
+            if m[0] == 'grow':
+                opt = m[3] if len(m) > 3 else {}; x0, y0, x1, y1 = m[2]; box = np.zeros((H, W), bool); box[y0:y1, x0:x1] = True; hid = np.zeros((H, W), bool); over = np.zeros((H, W), bool); whole = np.zeros((H, W), bool)
+                for i in ids[:me]:
+                    al = solid(i); over |= al
+                    if i in m[1]: hid |= al
+                hid = ndi.binary_dilation(hid, iterations=3) & box
+                if 'whole' in opt: k = Image.new('L', im.size, 0); ImageDraw.Draw(k).polygon(opt['whole'], fill=255); whole = (np.asarray(k) > 0) & hid
+                if 'navy' in opt:  # a dark blue coat: only what is not coat-coloured under there is painted again, from the nearest coat-coloured paint of the piece, seen or not
+                    mx = A[..., :3].max(2); mn = A[..., :3].min(2); navy = (light(A) < opt['navy']) & ((A[..., 2] >= A[..., 0]) | (mx - mn < 0.06)); seen = (A[..., 3] > 0.9) & navy; tgt = hid & (((A[..., 3] > 0.03) & ~navy) | whole)
+                else: seen = (A[..., 3] > 0.9) & ~ndi.binary_dilation(over, iterations=2); tgt = hid & ((A[..., 3] > 0.03) | whole)
+                if seen.any() and tgt.any(): iy, ix = ndi.distance_transform_edt(~seen, return_distances=False, return_indices=True); A[..., :3][tgt] = A[..., :3][iy[tgt], ix[tgt]]; A[..., 3][whole] = 1
+                print('  grew', l['id'], int(tgt.sum()), 'px under', ', '.join(m[1]))
+            elif m[0] == 'whole':
+                below = np.zeros((H, W, 3), np.float32)
+                for i in reversed(ids[me + 1:]): B = np.asarray(layer_im(i)).astype(np.float32) / 255; below = below * (1 - B[..., 3:]) + B[..., :3] * B[..., 3:]
+                t = ndi.binary_fill_holes(ndi.binary_closing(A[..., 3] > 0.5, iterations=m[1])) & (A[..., 3] < 0.999); a1 = A[..., 3][t][:, None]
+                A[..., :3][t] = A[..., :3][t] * a1 + below[t] * (1 - a1); A[..., 3][t] = 1; print('  made whole', l['id'], int(t.sum()), 'px')
+            else:
+                near = A[..., 3] > 0.5; n = 0
+                for i in m[2]: near |= np.asarray(layer_im(i).getchannel('A')) > 127
+                near = ndi.binary_dilation(ndi.binary_closing(near, iterations=m[3]), iterations=2); cover = np.zeros((H, W), np.float32); k0 = 0
+                for i in m[1]:
+                    for j in ids[k0:ids.index(i)]: cover += (1 - cover) * (np.asarray(layer_im(j).getchannel('A')).astype(np.float32) / 255)
+                    k0 = ids.index(i); B = np.asarray(layer_im(i)).astype(np.float32) / 255; t = near & (B[..., 3] > 0.5) & (cover < 0.5) & (light(B) > m[4]) & (A[..., 3] < 0.999)
+                    a1 = A[..., 3][t][:, None]; A[..., :3][t] = A[..., :3][t] * a1 + B[..., :3][t] * (1 - a1); A[..., 3][t] = 1; n += int(t.sum())
+                print('  took', n, 'px into', l['id'], 'from', ', '.join(m[1]))
+            im = Image.fromarray((A * 255 + 0.5).astype(np.uint8)); px = im.load()
+        elif m[0] == 'under':
+            o = next(k for k in layers if k['id'] == m[1]); x0, y0, x1, y1 = m[2]; both = Image.new('RGBA', im.size, (0, 0, 0, 0))
+            both.paste((PRE[m[1]] if m[1] in PRE else Image.open(path_of(o)).convert('RGBA')).crop((x0, y0, x1, y1)), (x0, y0)); both.alpha_composite(im); im = both; px = im.load()
     return im
 src = ROOT / 'art/guardians2' / WHO; piv = json.load(open(src / 'pivots.json')); W, H = piv['canvas_px']; cx, cy, r = STAGE[WHO]
 out = ROOT / 'docs/guardian2' / WHO; out.mkdir(parents=True, exist_ok=True)
@@ -48,8 +109,35 @@ def path_of(l):
     p = src / l['file']
     return p if p.exists() else src / 'layers' / pathlib.Path(l['file']).name
 layers = sorted(piv['layers'], key=lambda l: l['order_top_to_bottom']); last = layers[-1]['order_top_to_bottom']; cut = []; ground = None; back = {}
+def scraps():  # see SCRAPS: each scrap that is seen at rest is laid into the nearest piece of its own figure, under that piece's paint; the rest of the scrap layer is let go
+    import numpy as np; from scipy import ndimage as ndi
+    A = {l['id']: np.asarray(Image.open(path_of(l)).convert('RGBA')).astype(np.float32) / 255 for l in layers}; ids = [l['id'] for l in layers]; touched = set()
+    for seam, (side, fixed) in SCRAPS[WHO].items():
+        s = A[seam]; cover = np.zeros((H, W), np.float32)
+        for i in ids[:ids.index(seam)]: cover += (1 - cover) * A[i][..., 3]
+        seen = (s[..., 3] > 0.03) & (cover < 0.5); near = np.full((H, W), 1e9, np.float32); owner = np.full((H, W), -1, np.int32)
+        cand = [i for i in ids if i.startswith(side) and i != seam and i not in BACK.get(WHO, [])]
+        for k, i in enumerate(cand):
+            d = ndi.distance_transform_edt(A[i][..., 3] <= 0.5); m = seen & (d < near); near[m] = d[m]; owner[m] = k
+        for i, boxes in fixed.items():
+            for (x0, y0, x1, y1) in boxes: owner[y0:y1, x0:x1] = cand.index(i)
+        for k, i in enumerate(cand):
+            m = seen & (owner == k)
+            if not m.any(): continue
+            t = A[i]; ta = t[..., 3][m]; sa = s[..., 3][m] * (1 - ta); oa = ta + sa
+            for c in range(3): t[..., c][m] = (t[..., c][m] * ta + s[..., c][m] * sa) / np.maximum(oa, 1e-6)
+            t[..., 3][m] = oa; touched.add(i); print('  scraps of', seam, 'to', i, int(m.sum()), 'px, the farthest', round(float(near[m].max()), 1), 'away')
+        print('  of', seam, int((s[..., 3] > 0.03).sum()), 'px:', int(seen.sum()), 'seen and handed on, the rest hidden and let go'); s[..., 3] = 0; touched.add(seam)
+    return {i: Image.fromarray((A[i] * 255 + 0.5).astype(np.uint8)) for i in touched}
+PRE = scraps() if WHO in SCRAPS else {}
+LAY = {}
+def layer_im(i):  # a layer as it stands after the scraps were handed on (for the mends that look at other pieces)
+    if i not in LAY: LAY[i] = PRE[i] if i in PRE else Image.open(path_of(next(k for k in layers if k['id'] == i))).convert('RGBA')
+    return LAY[i]
 for l in layers:
-    im = mend(l, Image.open(path_of(l)).convert('RGBA')); assert im.size == (W, H), (l['file'], im.size); bb = im.getchannel('A').getbbox()
+    im = mend(l, PRE[l['id']] if l['id'] in PRE else Image.open(path_of(l)).convert('RGBA')); assert im.size == (W, H), (l['file'], im.size); bb = im.getchannel('A').getbbox()
+    if WHO in SCRAPS: LAY[l['id']] = im  # the pieces below it in the pile are mended against this one as it now is
+    if bb is None: continue  # nothing is left on it
     if l.get('parent') is None and l['order_top_to_bottom'] == last and bb == (0, 0, W, H): ground = im; continue
     if l['id'] in BACK.get(WHO, []): back[l['id']] = im; continue
     x0, y0, x1, y1 = max(0, bb[0] - 2), max(0, bb[1] - 2), min(W, bb[2] + 2), min(H, bb[3] + 2); w2, h2 = max(1, round((x1 - x0) * SCALE)), max(1, round((y1 - y0) * SCALE))
@@ -66,8 +154,11 @@ sheet.save(out / 'atlas.webp', quality=90, alpha_quality=100, exact=True, method
 data = {'w': W, 'h': H, 'cx': cx, 'cy': cy, 'r': r, 'atlas': 'guardian2/%s/atlas.webp' % WHO, 'pieces': [{k: c[k] for k in ('id', 'z', 'parent', 'pin', 'box', 'at')} for c in cut]}
 if ground is not None:
     for name in BACK.get(WHO, []): ground.alpha_composite(back[name])
-    gx0, gy0, gx1, gy1 = max(0, cx - r), max(0, cy - r), min(W, cx + r), min(H, cy + r)
-    g = ground.crop((gx0, gy0, gx1, gy1)).convert('RGB'); g = g.resize((round(g.width * SCALE), round(g.height * SCALE)), Image.LANCZOS); g.save(out / 'bg.webp', quality=86, method=6)
+    gx0, gy0, gx1, gy1 = max(0, cx - r), max(0, cy - r), min(W, cx + r), min(H, cy + r); ox = oy = 0
+    if WHO in WIDE:
+        import numpy; gx0, gy0, gx1 = cx - r, cy - r, cx + r; ox, oy = max(0, -gx0), max(0, -gy0)
+        ground = Image.fromarray(numpy.pad(numpy.asarray(ground), ((oy, 0), (ox, max(0, gx1 - W)), (0, 0)), mode='symmetric'))
+    g = ground.crop((gx0 + ox, gy0 + oy, gx1 + ox, gy1 + oy)).convert('RGB'); g = g.resize((round(g.width * SCALE), round(g.height * SCALE)), Image.LANCZOS); g.save(out / 'bg.webp', quality=86, method=6)
     data['bg'] = {'src': 'guardian2/%s/bg.webp' % WHO, 'box': [gx0, gy0, gx1 - gx0, gy1 - gy0]}
 js = ROOT / 'src/puppetdata.js'; HEAD = "/* Today's Sign: where the pieces of each layered guardian are. Written by lab8/puppet/pack_layers.py from art/guardians2: not to be changed by hand. */\nwindow.TSPuppetData = "
 allp = {}
