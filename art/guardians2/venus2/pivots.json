@@ -1,0 +1,1132 @@
+{
+  "canvas_px": [
+    1086,
+    1448
+  ],
+  "origin": "top-left",
+  "axes": "+x right, +y down",
+  "layers": [
+    {
+      "order_top_to_bottom": 1,
+      "id": "venus_forearm_gold_lip",
+      "label_zh": "交界 · 固定金地覆边",
+      "parent": "gold_field",
+      "pivot_px": [
+        171.0,
+        770.0
+      ],
+      "file": "layers/01_venus_forearm_gold_lip.png",
+      "bounds_px": [
+        127,
+        713,
+        123,
+        85
+      ]
+    },
+    {
+      "order_top_to_bottom": 2,
+      "id": "venus_pendant",
+      "label_zh": "首饰 · 金星符号吊坠",
+      "parent": "venus_necklace",
+      "pivot_px": [
+        611.0,
+        466.0
+      ],
+      "file": "layers/02_venus_pendant.png",
+      "bounds_px": [
+        607,
+        462,
+        42,
+        99
+      ]
+    },
+    {
+      "order_top_to_bottom": 3,
+      "id": "venus_necklace",
+      "label_zh": "首饰 · 珍珠颈链",
+      "parent": "venus_torso",
+      "pivot_px": [
+        604.0,
+        455.0
+      ],
+      "file": "layers/03_venus_necklace.png",
+      "bounds_px": [
+        512,
+        431,
+        144,
+        38
+      ]
+    },
+    {
+      "order_top_to_bottom": 4,
+      "id": "venus_finger_left_index",
+      "label_zh": "左手 · 镜柄食指",
+      "parent": "venus_hand_left",
+      "pivot_px": [
+        193.0,
+        463.0
+      ],
+      "file": "layers/04_venus_finger_left_index.png",
+      "bounds_px": [
+        171,
+        439,
+        100,
+        49
+      ]
+    },
+    {
+      "order_top_to_bottom": 5,
+      "id": "venus_finger_left_middle",
+      "label_zh": "左手 · 镜柄中指",
+      "parent": "venus_hand_left",
+      "pivot_px": [
+        189.0,
+        497.0
+      ],
+      "file": "layers/05_venus_finger_left_middle.png",
+      "bounds_px": [
+        171,
+        467,
+        105,
+        43
+      ]
+    },
+    {
+      "order_top_to_bottom": 6,
+      "id": "venus_finger_left_ring",
+      "label_zh": "左手 · 镜柄无名指",
+      "parent": "venus_hand_left",
+      "pivot_px": [
+        194.0,
+        511.0
+      ],
+      "file": "layers/06_venus_finger_left_ring.png",
+      "bounds_px": [
+        178,
+        483,
+        101,
+        47
+      ]
+    },
+    {
+      "order_top_to_bottom": 7,
+      "id": "venus_finger_left_little",
+      "label_zh": "左手 · 镜柄小指",
+      "parent": "venus_hand_left",
+      "pivot_px": [
+        202.0,
+        532.0
+      ],
+      "file": "layers/07_venus_finger_left_little.png",
+      "bounds_px": [
+        187,
+        503,
+        97,
+        53
+      ]
+    },
+    {
+      "order_top_to_bottom": 8,
+      "id": "venus_hand_left",
+      "label_zh": "左手 · 持镜手掌",
+      "parent": "venus_forearm_left",
+      "pivot_px": [
+        212.0,
+        596.0
+      ],
+      "file": "layers/08_venus_hand_left.png",
+      "bounds_px": [
+        171,
+        439,
+        81,
+        212
+      ]
+    },
+    {
+      "order_top_to_bottom": 9,
+      "id": "venus_mirror_north_star",
+      "label_zh": "星镜 · 主星芒",
+      "parent": "venus_mirror_glass",
+      "pivot_px": [
+        222.0,
+        257.0
+      ],
+      "file": "layers/09_venus_mirror_north_star.png",
+      "bounds_px": [
+        202,
+        239,
+        41,
+        44
+      ]
+    },
+    {
+      "order_top_to_bottom": 10,
+      "id": "venus_mirror_south_star",
+      "label_zh": "星镜 · 小星芒",
+      "parent": "venus_mirror_glass",
+      "pivot_px": [
+        158.0,
+        333.0
+      ],
+      "file": "layers/10_venus_mirror_south_star.png",
+      "bounds_px": [
+        143,
+        321,
+        31,
+        29
+      ]
+    },
+    {
+      "order_top_to_bottom": 11,
+      "id": "venus_mirror_constellation",
+      "label_zh": "星镜 · 刻线星轨",
+      "parent": "venus_mirror_glass",
+      "pivot_px": [
+        192.0,
+        307.0
+      ],
+      "file": "layers/11_venus_mirror_constellation.png",
+      "bounds_px": [
+        138,
+        260,
+        119,
+        99
+      ]
+    },
+    {
+      "order_top_to_bottom": 12,
+      "id": "venus_mirror_top",
+      "label_zh": "星镜 · 顶部雕花",
+      "parent": "venus_mirror_frame",
+      "pivot_px": [
+        170.0,
+        199.0
+      ],
+      "file": "layers/12_venus_mirror_top.png",
+      "bounds_px": [
+        132,
+        174,
+        77,
+        36
+      ]
+    },
+    {
+      "order_top_to_bottom": 13,
+      "id": "venus_mirror_bottom",
+      "label_zh": "星镜 · 下缘扇形雕花",
+      "parent": "venus_mirror_frame",
+      "pivot_px": [
+        217.0,
+        397.0
+      ],
+      "file": "layers/13_venus_mirror_bottom.png",
+      "bounds_px": [
+        191,
+        370,
+        56,
+        41
+      ]
+    },
+    {
+      "order_top_to_bottom": 14,
+      "id": "venus_mirror_frame",
+      "label_zh": "星镜 · 金箔镂边",
+      "parent": "venus_mirror_handle",
+      "pivot_px": [
+        216.0,
+        409.0
+      ],
+      "file": "layers/14_venus_mirror_frame.png",
+      "bounds_px": [
+        94,
+        187,
+        206,
+        234
+      ]
+    },
+    {
+      "order_top_to_bottom": 15,
+      "id": "venus_mirror_glass",
+      "label_zh": "星镜 · 靛青镜面",
+      "parent": "venus_mirror_frame",
+      "pivot_px": [
+        196.0,
+        301.0
+      ],
+      "file": "layers/15_venus_mirror_glass.png",
+      "bounds_px": [
+        100,
+        202,
+        190,
+        203
+      ]
+    },
+    {
+      "order_top_to_bottom": 16,
+      "id": "venus_mirror_handle",
+      "label_zh": "星镜 · 独立镜柄",
+      "parent": "venus_hand_left",
+      "pivot_px": [
+        238.0,
+        485.0
+      ],
+      "file": "layers/16_venus_mirror_handle.png",
+      "bounds_px": [
+        158,
+        397,
+        136,
+        245
+      ]
+    },
+    {
+      "order_top_to_bottom": 17,
+      "id": "venus_finger_right_index",
+      "label_zh": "右手 · 扶面具食指",
+      "parent": "venus_hand_right",
+      "pivot_px": [
+        990.0,
+        329.0
+      ],
+      "file": "layers/17_venus_finger_right_index.png",
+      "bounds_px": [
+        981,
+        265,
+        19,
+        85
+      ]
+    },
+    {
+      "order_top_to_bottom": 18,
+      "id": "venus_finger_right_middle",
+      "label_zh": "右手 · 扶面具中指",
+      "parent": "venus_hand_right",
+      "pivot_px": [
+        980.0,
+        342.0
+      ],
+      "file": "layers/18_venus_finger_right_middle.png",
+      "bounds_px": [
+        951,
+        264,
+        47,
+        95
+      ]
+    },
+    {
+      "order_top_to_bottom": 19,
+      "id": "venus_finger_right_ring",
+      "label_zh": "右手 · 伸展无名指",
+      "parent": "venus_hand_right",
+      "pivot_px": [
+        978.0,
+        360.0
+      ],
+      "file": "layers/19_venus_finger_right_ring.png",
+      "bounds_px": [
+        928,
+        295,
+        65,
+        63
+      ]
+    },
+    {
+      "order_top_to_bottom": 20,
+      "id": "venus_finger_right_little",
+      "label_zh": "右手 · 弯曲小指",
+      "parent": "venus_hand_right",
+      "pivot_px": [
+        964.0,
+        376.0
+      ],
+      "file": "layers/20_venus_finger_right_little.png",
+      "bounds_px": [
+        924,
+        322,
+        56,
+        62
+      ]
+    },
+    {
+      "order_top_to_bottom": 21,
+      "id": "venus_finger_right_thumb",
+      "label_zh": "右手 · 背侧拇指",
+      "parent": "venus_hand_right",
+      "pivot_px": [
+        908.0,
+        363.0
+      ],
+      "file": "layers/21_venus_finger_right_thumb.png",
+      "bounds_px": [
+        892,
+        314,
+        58,
+        72
+      ]
+    },
+    {
+      "order_top_to_bottom": 22,
+      "id": "venus_hand_right",
+      "label_zh": "右手 · 体态手掌",
+      "parent": "venus_forearm_right",
+      "pivot_px": [
+        882.0,
+        466.0
+      ],
+      "file": "layers/22_venus_hand_right.png",
+      "bounds_px": [
+        852,
+        335,
+        144,
+        137
+      ]
+    },
+    {
+      "order_top_to_bottom": 23,
+      "id": "venus_mask",
+      "label_zh": "舞会面具 · 金纹主体",
+      "parent": "venus_finger_right_index",
+      "pivot_px": [
+        975.0,
+        265.0
+      ],
+      "file": "layers/23_venus_mask.png",
+      "bounds_px": [
+        772,
+        156,
+        240,
+        130
+      ]
+    },
+    {
+      "order_top_to_bottom": 24,
+      "id": "venus_forearm_right",
+      "label_zh": "右臂 · 裸露前臂",
+      "parent": "venus_cuff_right",
+      "pivot_px": [
+        914.0,
+        569.0
+      ],
+      "file": "layers/24_venus_forearm_right.png",
+      "bounds_px": [
+        852,
+        434,
+        93,
+        145
+      ]
+    },
+    {
+      "order_top_to_bottom": 25,
+      "id": "venus_cuff_right",
+      "label_zh": "右臂 · 马赛克腕口",
+      "parent": "venus_sleeve_right",
+      "pivot_px": [
+        915.0,
+        587.0
+      ],
+      "file": "layers/25_venus_cuff_right.png",
+      "bounds_px": [
+        864,
+        565,
+        94,
+        44
+      ]
+    },
+    {
+      "order_top_to_bottom": 26,
+      "id": "venus_sleeve_right",
+      "label_zh": "右臂 · 靛青金枝披袖",
+      "parent": "venus_torso",
+      "pivot_px": [
+        862.0,
+        882.0
+      ],
+      "file": "layers/26_venus_sleeve_right.png",
+      "bounds_px": [
+        823,
+        593,
+        197,
+        416
+      ]
+    },
+    {
+      "order_top_to_bottom": 27,
+      "id": "venus_forearm_left",
+      "label_zh": "左臂 · 幕前裸露前臂",
+      "parent": "venus_torso",
+      "pivot_px": [
+        166.0,
+        728.0
+      ],
+      "file": "layers/27_venus_forearm_left.png",
+      "bounds_px": [
+        130,
+        566,
+        141,
+        231
+      ]
+    },
+    {
+      "order_top_to_bottom": 28,
+      "id": "venus_hair_pearl_01",
+      "label_zh": "发饰 · 珍珠 1",
+      "parent": "venus_hair_cap",
+      "pivot_px": [
+        401.5,
+        153.0
+      ],
+      "file": "layers/28_venus_hair_pearl_01.png",
+      "bounds_px": [
+        395,
+        146,
+        13,
+        14
+      ]
+    },
+    {
+      "order_top_to_bottom": 29,
+      "id": "venus_hair_pearl_02",
+      "label_zh": "发饰 · 珍珠 2",
+      "parent": "venus_hair_cap",
+      "pivot_px": [
+        415.2,
+        130.0
+      ],
+      "file": "layers/29_venus_hair_pearl_02.png",
+      "bounds_px": [
+        404,
+        119,
+        23,
+        23
+      ]
+    },
+    {
+      "order_top_to_bottom": 30,
+      "id": "venus_hair_pearl_03",
+      "label_zh": "发饰 · 珍珠 3",
+      "parent": "venus_hair_cap",
+      "pivot_px": [
+        436.0,
+        106.1
+      ],
+      "file": "layers/30_venus_hair_pearl_03.png",
+      "bounds_px": [
+        424,
+        93,
+        25,
+        26
+      ]
+    },
+    {
+      "order_top_to_bottom": 31,
+      "id": "venus_hair_pearl_04",
+      "label_zh": "发饰 · 珍珠 4",
+      "parent": "venus_hair_cap",
+      "pivot_px": [
+        462.0,
+        86.8
+      ],
+      "file": "layers/31_venus_hair_pearl_04.png",
+      "bounds_px": [
+        449,
+        74,
+        26,
+        26
+      ]
+    },
+    {
+      "order_top_to_bottom": 32,
+      "id": "venus_hair_pearl_05",
+      "label_zh": "发饰 · 珍珠 5",
+      "parent": "venus_hair_cap",
+      "pivot_px": [
+        490.5,
+        71.7
+      ],
+      "file": "layers/32_venus_hair_pearl_05.png",
+      "bounds_px": [
+        477,
+        58,
+        27,
+        27
+      ]
+    },
+    {
+      "order_top_to_bottom": 33,
+      "id": "venus_hair_pearl_06",
+      "label_zh": "发饰 · 珍珠 6",
+      "parent": "venus_hair_cap",
+      "pivot_px": [
+        522.0,
+        67.3
+      ],
+      "file": "layers/33_venus_hair_pearl_06.png",
+      "bounds_px": [
+        510,
+        56,
+        24,
+        23
+      ]
+    },
+    {
+      "order_top_to_bottom": 34,
+      "id": "venus_hair_pearl_07",
+      "label_zh": "发饰 · 珍珠 7",
+      "parent": "venus_hair_cap",
+      "pivot_px": [
+        552.2,
+        70.1
+      ],
+      "file": "layers/34_venus_hair_pearl_07.png",
+      "bounds_px": [
+        541,
+        59,
+        22,
+        22
+      ]
+    },
+    {
+      "order_top_to_bottom": 35,
+      "id": "venus_hair_pearl_08",
+      "label_zh": "发饰 · 珍珠 8",
+      "parent": "venus_hair_cap",
+      "pivot_px": [
+        576.8,
+        76.7
+      ],
+      "file": "layers/35_venus_hair_pearl_08.png",
+      "bounds_px": [
+        568,
+        68,
+        17,
+        18
+      ]
+    },
+    {
+      "order_top_to_bottom": 36,
+      "id": "venus_earring_left_drop",
+      "label_zh": "左耳饰 · 珍珠坠",
+      "parent": "venus_earring_left_setting",
+      "pivot_px": [
+        468.0,
+        305.0
+      ],
+      "file": "layers/36_venus_earring_left_drop.png",
+      "bounds_px": [
+        458,
+        306,
+        30,
+        48
+      ]
+    },
+    {
+      "order_top_to_bottom": 37,
+      "id": "venus_earring_right_drop",
+      "label_zh": "右耳饰 · 珍珠坠",
+      "parent": "venus_earring_right_setting",
+      "pivot_px": [
+        652.0,
+        262.0
+      ],
+      "file": "layers/37_venus_earring_right_drop.png",
+      "bounds_px": [
+        645,
+        263,
+        29,
+        49
+      ]
+    },
+    {
+      "order_top_to_bottom": 38,
+      "id": "venus_earring_left_setting",
+      "label_zh": "左耳饰 · 金珠耳钉",
+      "parent": "venus_head",
+      "pivot_px": [
+        464.0,
+        298.0
+      ],
+      "file": "layers/38_venus_earring_left_setting.png",
+      "bounds_px": [
+        457,
+        289,
+        15,
+        16
+      ]
+    },
+    {
+      "order_top_to_bottom": 39,
+      "id": "venus_earring_right_setting",
+      "label_zh": "右耳饰 · 金珠耳钉",
+      "parent": "venus_head",
+      "pivot_px": [
+        651.0,
+        254.0
+      ],
+      "file": "layers/39_venus_earring_right_setting.png",
+      "bounds_px": [
+        646,
+        246,
+        13,
+        17
+      ]
+    },
+    {
+      "order_top_to_bottom": 40,
+      "id": "venus_hair_left_scroll",
+      "label_zh": "金发 · 左侧大卷与肩前发梢",
+      "parent": "venus_hair_left_wave",
+      "pivot_px": [
+        424.0,
+        437.0
+      ],
+      "file": "layers/40_venus_hair_left_scroll.png",
+      "bounds_px": [
+        297,
+        397,
+        237,
+        324
+      ]
+    },
+    {
+      "order_top_to_bottom": 41,
+      "id": "venus_hair_right_tip",
+      "label_zh": "金发 · 右侧下卷",
+      "parent": "venus_hair_right_wave",
+      "pivot_px": [
+        705.0,
+        478.0
+      ],
+      "file": "layers/41_venus_hair_right_tip.png",
+      "bounds_px": [
+        642,
+        405,
+        182,
+        164
+      ]
+    },
+    {
+      "order_top_to_bottom": 42,
+      "id": "venus_hair_cap",
+      "label_zh": "金发 · 发顶与分线",
+      "parent": "venus_head",
+      "pivot_px": [
+        499.0,
+        89.0
+      ],
+      "file": "layers/42_venus_hair_cap.png",
+      "bounds_px": [
+        347,
+        34,
+        353,
+        180
+      ]
+    },
+    {
+      "order_top_to_bottom": 43,
+      "id": "venus_hair_right_wave",
+      "label_zh": "金发 · 右侧主波纹",
+      "parent": "venus_head",
+      "pivot_px": [
+        650.0,
+        162.0
+      ],
+      "file": "layers/43_venus_hair_right_wave.png",
+      "bounds_px": [
+        577,
+        109,
+        187,
+        364
+      ]
+    },
+    {
+      "order_top_to_bottom": 44,
+      "id": "venus_hair_left_wave",
+      "label_zh": "金发 · 左侧主波纹",
+      "parent": "venus_head",
+      "pivot_px": [
+        439.0,
+        186.0
+      ],
+      "file": "layers/44_venus_hair_left_wave.png",
+      "bounds_px": [
+        251,
+        96,
+        280,
+        542
+      ]
+    },
+    {
+      "order_top_to_bottom": 45,
+      "id": "venus_head",
+      "label_zh": "面部 · 无五官暗色剪影",
+      "parent": "venus_torso",
+      "pivot_px": [
+        568.0,
+        340.0
+      ],
+      "file": "layers/45_venus_head.png",
+      "bounds_px": [
+        434,
+        80,
+        220,
+        273
+      ]
+    },
+    {
+      "order_top_to_bottom": 46,
+      "id": "venus_neck",
+      "label_zh": "领内 · 颈部与肩线",
+      "parent": "venus_torso",
+      "pivot_px": [
+        630.0,
+        599.0
+      ],
+      "file": "layers/46_venus_neck.png",
+      "bounds_px": [
+        473,
+        307,
+        304,
+        323
+      ]
+    },
+    {
+      "order_top_to_bottom": 47,
+      "id": "venus_shoulder_leaf",
+      "label_zh": "礼裙 · 左肩金箔收边",
+      "parent": "venus_torso",
+      "pivot_px": [
+        399.0,
+        558.0
+      ],
+      "file": "layers/47_venus_shoulder_leaf.png",
+      "bounds_px": [
+        278,
+        506,
+        202,
+        171
+      ]
+    },
+    {
+      "order_top_to_bottom": 48,
+      "id": "venus_neckline",
+      "label_zh": "礼裙 · 珍珠白宽领边",
+      "parent": "venus_torso",
+      "pivot_px": [
+        666.0,
+        633.0
+      ],
+      "file": "layers/48_venus_neckline.png",
+      "bounds_px": [
+        460,
+        522,
+        353,
+        141
+      ]
+    },
+    {
+      "order_top_to_bottom": 49,
+      "id": "venus_bodice_flower",
+      "label_zh": "礼裙 · 胸前石榴花",
+      "parent": "venus_torso",
+      "pivot_px": [
+        683.0,
+        802.0
+      ],
+      "file": "layers/49_venus_bodice_flower.png",
+      "bounds_px": [
+        636,
+        718,
+        91,
+        76
+      ]
+    },
+    {
+      "order_top_to_bottom": 50,
+      "id": "venus_waist_strand",
+      "label_zh": "腰饰 · 聚拢的珠串",
+      "parent": "venus_waist_sash",
+      "pivot_px": [
+        474.0,
+        967.0
+      ],
+      "file": "layers/50_venus_waist_strand.png",
+      "bounds_px": [
+        464,
+        886,
+        156,
+        88
+      ]
+    },
+    {
+      "order_top_to_bottom": 51,
+      "id": "venus_waist_sash",
+      "label_zh": "礼裙 · 腰间宽金带",
+      "parent": "venus_torso",
+      "pivot_px": [
+        735.0,
+        944.0
+      ],
+      "file": "layers/51_venus_waist_sash.png",
+      "bounds_px": [
+        401,
+        850,
+        353,
+        229
+      ]
+    },
+    {
+      "order_top_to_bottom": 52,
+      "id": "venus_hem_pearl_strand",
+      "label_zh": "礼裙 · 右裙褶珍珠",
+      "parent": "venus_green_flourish",
+      "pivot_px": [
+        788.0,
+        1198.0
+      ],
+      "file": "layers/52_venus_hem_pearl_strand.png",
+      "bounds_px": [
+        725,
+        1159,
+        244,
+        125
+      ]
+    },
+    {
+      "order_top_to_bottom": 53,
+      "id": "venus_hem_blossom_upper",
+      "label_zh": "礼裙 · 上方奶白花瓣",
+      "parent": "venus_skirt_teal",
+      "pivot_px": [
+        705.0,
+        1190.0
+      ],
+      "file": "layers/53_venus_hem_blossom_upper.png",
+      "bounds_px": [
+        643,
+        1145,
+        118,
+        94
+      ]
+    },
+    {
+      "order_top_to_bottom": 54,
+      "id": "venus_hem_blossom_lower",
+      "label_zh": "礼裙 · 下方奶白花瓣",
+      "parent": "venus_skirt_teal",
+      "pivot_px": [
+        624.0,
+        1302.0
+      ],
+      "file": "layers/54_venus_hem_blossom_lower.png",
+      "bounds_px": [
+        569,
+        1254,
+        124,
+        99
+      ]
+    },
+    {
+      "order_top_to_bottom": 55,
+      "id": "venus_skirt_pod",
+      "label_zh": "礼裙 · 下方石榴花",
+      "parent": "venus_skirt_foregold",
+      "pivot_px": [
+        421.0,
+        1307.0
+      ],
+      "file": "layers/55_venus_skirt_pod.png",
+      "bounds_px": [
+        361,
+        1222,
+        124,
+        119
+      ]
+    },
+    {
+      "order_top_to_bottom": 56,
+      "id": "venus_shell_petals",
+      "label_zh": "礼裙 · 珍珠贝片",
+      "parent": "venus_skirt_foregold",
+      "pivot_px": [
+        465.0,
+        1090.0
+      ],
+      "file": "layers/56_venus_shell_petals.png",
+      "bounds_px": [
+        372,
+        1055,
+        152,
+        187
+      ]
+    },
+    {
+      "order_top_to_bottom": 57,
+      "id": "venus_skirt_ribbon",
+      "label_zh": "礼裙 · 右侧胭脂金飘带",
+      "parent": "venus_torso",
+      "pivot_px": [
+        750.0,
+        978.0
+      ],
+      "file": "layers/57_venus_skirt_ribbon.png",
+      "bounds_px": [
+        738,
+        887,
+        348,
+        437
+      ]
+    },
+    {
+      "order_top_to_bottom": 58,
+      "id": "venus_green_flourish",
+      "label_zh": "礼裙 · 右下青绿卷褶",
+      "parent": "venus_skirt_teal",
+      "pivot_px": [
+        854.0,
+        1265.0
+      ],
+      "file": "layers/58_venus_green_flourish.png",
+      "bounds_px": [
+        619,
+        1228,
+        467,
+        220
+      ]
+    },
+    {
+      "order_top_to_bottom": 59,
+      "id": "venus_skirt_foregold",
+      "label_zh": "礼裙 · 金色前景长褶",
+      "parent": "venus_torso",
+      "pivot_px": [
+        485.0,
+        1036.0
+      ],
+      "file": "layers/59_venus_skirt_foregold.png",
+      "bounds_px": [
+        103,
+        987,
+        468,
+        461
+      ]
+    },
+    {
+      "order_top_to_bottom": 60,
+      "id": "venus_skirt_teal",
+      "label_zh": "礼裙 · 青绿主裙片",
+      "parent": "venus_torso",
+      "pivot_px": [
+        715.0,
+        952.0
+      ],
+      "file": "layers/60_venus_skirt_teal.png",
+      "bounds_px": [
+        147,
+        897,
+        939,
+        551
+      ]
+    },
+    {
+      "order_top_to_bottom": 61,
+      "id": "venus_torso",
+      "label_zh": "金星 · 躯干与礼裙底布",
+      "parent": null,
+      "pivot_px": [
+        713.0,
+        939.0
+      ],
+      "file": "layers/61_venus_torso.png",
+      "bounds_px": [
+        142,
+        536,
+        944,
+        912
+      ]
+    },
+    {
+      "order_top_to_bottom": 62,
+      "id": "foil_wing_top",
+      "label_zh": "背景 · 右上金叶",
+      "parent": null,
+      "pivot_px": [
+        884.0,
+        21.0
+      ],
+      "file": "layers/62_foil_wing_top.png",
+      "bounds_px": [
+        775,
+        0,
+        231,
+        91
+      ]
+    },
+    {
+      "order_top_to_bottom": 63,
+      "id": "foil_wing_right",
+      "label_zh": "背景 · 右侧金叶",
+      "parent": null,
+      "pivot_px": [
+        1080.0,
+        973.0
+      ],
+      "file": "layers/63_foil_wing_right.png",
+      "bounds_px": [
+        945,
+        870,
+        141,
+        300
+      ]
+    },
+    {
+      "order_top_to_bottom": 64,
+      "id": "claret_halo",
+      "label_zh": "背景 · 酒红弧幕",
+      "parent": null,
+      "pivot_px": [
+        362.0,
+        302.0
+      ],
+      "file": "layers/64_claret_halo.png",
+      "bounds_px": [
+        32,
+        0,
+        733,
+        640
+      ]
+    },
+    {
+      "order_top_to_bottom": 65,
+      "id": "gold_field",
+      "label_zh": "背景 · 金箔底与花枝",
+      "parent": null,
+      "pivot_px": [
+        232.0,
+        892.0
+      ],
+      "file": "layers/65_gold_field.png",
+      "bounds_px": [
+        0,
+        0,
+        562,
+        1448
+      ]
+    },
+    {
+      "order_top_to_bottom": 66,
+      "id": "indigo_void",
+      "label_zh": "背景 · 墨蓝底纸",
+      "parent": null,
+      "pivot_px": [
+        543.0,
+        724.0
+      ],
+      "file": "layers/66_indigo_void.png",
+      "bounds_px": [
+        0,
+        0,
+        1086,
+        1448
+      ]
+    }
+  ]
+}
