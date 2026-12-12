@@ -36,13 +36,13 @@ SHEET = 1400; GAP = 2
 # The last four need numpy and scipy, and look at the other pieces as they stand when their own mending is done (from the top of the pile down).
 MEND = {'venus': {'neckline': [('trim_x', 386, 684)], 'corset': [('mirror_up', 334, 384, 722), ('mirror_up', 688, 742, 730)], 'shoulders': [('calm', 56)]},
         'mercury': {'left_mantle': [('under', 'left_head', (336, 366, 424, 464))],
-                    'left_near_fingers': [('whole', 3)], 'left_near_hand': [('take', ['left_far_upper_arm', 'left_front_placket', 'left_torso'], ['left_near_fingers'], 9, 0.33), ('whole', 4)],
-                    'left_torso': [('grow', ['left_near_hand', 'left_near_fingers', 'left_near_cuff', 'left_near_forearm'], (150, 575, 440, 840), {'navy': 0.3})],
-                    'left_front_placket': [('grow', ['left_near_hand', 'left_near_fingers', 'left_near_cuff'], (150, 575, 400, 760), {'navy': 0.3})],
+                    'left_near_fingers': [('whole', 3), ('peel', 6, 0.3)], 'left_near_hand': [('take', ['left_far_upper_arm', 'left_front_placket', 'left_torso'], ['left_near_fingers'], 9, 0.33), ('whole', 4), ('peel', 6, 0.3)],
+                    'left_torso': [('carry', ['left_near_hand', 'left_near_fingers', 'left_near_cuff'], (150, 575, 440, 760), 0.3), ('grow', ['left_near_forearm'], (150, 575, 440, 840), {'navy': 0.3})],
+                    'left_front_placket': [('carry', ['left_near_hand', 'left_near_fingers', 'left_near_cuff'], (150, 575, 400, 760), 0.3)],
                     'left_near_forearm': [('grow', ['left_near_cuff', 'left_near_hand'], (280, 640, 420, 760), {'navy': 0.32})],
                     'left_far_forearm': [('grow', ['left_far_cuff', 'left_far_hand'], (60, 600, 160, 700), {'navy': 0.32})],
                     'left_far_collar': [('grow', ['left_scroll', 'left_far_fingers', 'left_far_hand', 'left_far_upper_arm'], (180, 380, 330, 545))],
-                    'left_far_upper_arm': [('cut', [(140, 462), (198, 462), (214, 570), (140, 570)]), ('grow', ['left_near_hand', 'left_near_fingers'], (140, 560, 260, 720), {'navy': 0.3, 'whole': [(170, 575), (246, 575), (200, 700), (128, 700)]}),
+                    'left_far_upper_arm': [('cut', [(140, 462), (198, 462), (214, 570), (140, 570)]), ('carry', ['left_near_hand', 'left_near_fingers'], (140, 560, 260, 720), 0),
                                            ('grow', ['left_far_forearm', 'left_far_cuff'], (100, 620, 200, 700), {'navy': 0.32})]}}
 def mend(l, im):
     px = im.load(); w, h = im.size
@@ -102,6 +102,40 @@ def mend(l, im):
                     k0 = ids.index(i); B = np.asarray(layer_im(i)).astype(np.float32) / 255; t = near & (B[..., 3] > 0.5) & (cover < 0.5) & (light(B) > m[4]) & (A[..., 3] < 0.999)
                     a1 = A[..., 3][t][:, None]; A[..., :3][t] = A[..., :3][t] * a1 + B[..., :3][t] * (1 - a1); A[..., 3][t] = 1; n += int(t.sum())
                 print('  took', n, 'px into', l['id'], 'from', ', '.join(m[1]))
+            im = Image.fromarray((A * 255 + 0.5).astype(np.uint8)); px = im.load()
+        elif m[0] in ('peel', 'carry'):
+            import numpy as np; from scipy import ndimage as ndi
+            A = np.array(im).astype(np.float32) / 255; ids = [k['id'] for k in layers]
+            def light(B): return (B[..., :3].max(2) + B[..., :3].min(2)) / 2
+            if m[0] == 'peel':  # ('peel', how deep, how dark): the coat's dark blue left round a hand when it was cut out is taken off its rim, so that it is not carried over a letter
+                li = light(A); navy = (li < m[2]) & ((A[..., 2] > A[..., 0] + 0.02) | (li < 0.1)); n = 0
+                for _ in range(m[1]):
+                    op = A[..., 3] > 0.03; rim = op & ~ndi.binary_erosion(op) & navy
+                    if not rim.any(): break
+                    A[..., 3][rim] = 0; n += int(rim.sum())
+                lab, k = ndi.label(A[..., 3] > 0.03); size = ndi.sum(np.ones((H, W)), lab, range(1, k + 1)); crumbs = np.isin(lab, [j + 1 for j in range(k) if size[j] < 60]); A[..., 3][crumbs] = 0  # and the crumbs it leaves
+                print('  peeled', l['id'], n, 'px of the coat from its rim,', int(crumbs.sum()), 'px of crumbs')
+            else:  # ('carry', [pieces], box, how dark the coat is): what lies hidden at rest under the pieces named is painted as what is SEEN round them goes on: the coat where the coat is nearest, nothing where the paper is
+                x0, y0, x1, y1 = m[2]; side = l['id'].split('_')[0] + '_'; foot = np.zeros((H, W), bool); box = np.zeros((H, W), bool); box[y0:y1, x0:x1] = True
+                for i in m[1]: foot |= ndi.binary_fill_holes(ndi.binary_closing(np.asarray((PRE[i] if i in PRE else Image.open(path_of(next(k for k in layers if k['id'] == i))).convert('RGBA')).getchannel('A')) > 127, iterations=3))  # as she cut them, with the coat left round them
+                hid = ndi.binary_dilation(foot, iterations=7) & box; trust = ~ndi.binary_dilation(foot, iterations=9)  # a little more than they cover: the shadow painted round a hand goes with it
+                C = np.zeros((H, W, 3), np.float32); Ca = np.zeros((H, W), np.float32)  # this figure at rest without the pieces named
+                for i in reversed(ids):
+                    if not i.startswith(side) or i in m[1] or i in BACK.get(WHO, []): continue
+                    B = A if i == l['id'] else np.asarray(layer_im(i)).astype(np.float32) / 255; C = C * (1 - B[..., 3:]) + B[..., :3] * B[..., 3:]; Ca = Ca + (1 - Ca) * B[..., 3]
+                li = light(C); coat = trust & (Ca > 0.5) & (li < m[3]) & ((C[..., 2] > C[..., 0] + 0.02) | ((li < 0.09) & (C[..., 0] < C[..., 2] + 0.01))); paper = trust & (Ca < 0.5)
+                dc, (jy, jx) = ndi.distance_transform_edt(~coat, return_indices=True); dp = ndi.distance_transform_edt(~paper)
+                tgt = hid & (A[..., 3] > 0.03); gone = tgt & ((dp < dc) if coat.any() else True); keep = tgt & ~gone  # (how dark: 0, and nothing of it is kept there)
+                if keep.any(): thin = keep & ~ndi.binary_opening((A[..., 3] > 0.5) & ~gone, iterations=4); gone |= thin; keep &= ~thin  # nor the ragged ends it was cut with under there
+                A[..., :3][keep] = C[jy[keep], jx[keep]]; A[..., 3][gone] = 0
+                op = keep.astype(np.float32); den = np.maximum(ndi.gaussian_filter(op, 4), 1e-3)
+                for c in range(3): A[..., c][keep] = (ndi.gaussian_filter(A[..., c] * op, 4) / den)[keep]  # softened, so that it does not show as facets
+                near = ndi.binary_erosion(coat, iterations=3) & ndi.binary_dilation(hid, iterations=40)  # well inside the coat, away from its seams
+                if near.any() and keep.any():  # and given the grain of the paper round it: lighter and darker by as much as the coat there is, never a colour of its own
+                    hp = (li - ndi.gaussian_filter(li, 1.5)) / np.maximum(li, 0.02); g = ndi.gaussian_filter(np.random.RandomState(7).randn(H, W).astype(np.float32), 0.8); g *= min(0.09, float(hp[near].std())) / float(g.std())
+                    for c in range(3): A[..., c][keep] = np.clip(A[..., c][keep] * (1 + g[keep]), 0, 1)
+                edge = ndi.binary_dilation(gone, iterations=2) & hid; A[..., 3][edge] = np.minimum(A[..., 3], ndi.gaussian_filter(A[..., 3], 1.1))[edge]
+                print('  carried on under', ', '.join(m[1]), 'in', l['id'] + ':', int(keep.sum()), 'px painted as the coat round them,', int(gone.sum()), 'px taken away where the paper is')
             im = Image.fromarray((A * 255 + 0.5).astype(np.uint8)); px = im.load()
         elif m[0] == 'under':
             o = next(k for k in layers if k['id'] == m[1]); x0, y0, x1, y1 = m[2]; both = Image.new('RGBA', im.size, (0, 0, 0, 0))

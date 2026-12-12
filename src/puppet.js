@@ -128,7 +128,7 @@
       var busy = h ? (st ? 1 : hold(since, (q.done || 0) - 0.45, (q.done || 0) + 2.7, 0.3, 0.9)) : 0, rest = h ? (st ? 1 : smooth(0.9, 1.4, ta) * (1 - 0.65 * smooth(2.7, 3.7, ta))) : 0;
       var hd = st ? 0 : keys(s, KL) * (1 - 0.85 * busy) + (n % 3 === 2 ? 6 * hold(s, 2.45, 3.2, 0.2, 0.4) * (1 - busy) : 0); // his own business; every third measure he turns to the other
       hd += 3.2 * q.look * (h ? smooth((q.done || 0) - 0.5, (q.done || 0) - 0.1, since) : 1) - 0.5 * (q.droop || 0);
-      if (h && !st && ta > 0) hd += tone === 'g' ? -9 * (dip(ta - 0.15) + 0.85 * dip(ta - 0.62)) : tone === 't' ? 5.5 * swing(ta, 0.12, 0.95, 2.5) : tone === 'h' ? -3 * hold(ta, 0.2, 1.6, 0.3, 0.6) : 4.5 * hold(ta, 0.15, 0.95, 0.3, 0.5);
+      if (h && !st && ta > 0) hd += tone === 'g' ? -9 * (dip(ta - 0.15) + 0.85 * dip(ta - 0.62)) : tone === 't' ? 7 * swing(ta, 0.12, 0.95, 2.5) : tone === 'h' ? -3 * hold(ta, 0.2, 1.6, 0.3, 0.6) : 4.5 * hold(ta, 0.15, 0.95, 0.3, 0.5);
       hd += rest * (tone === 'g' || tone === 'h' ? -3.2 : tone === 't' ? 3.4 : 1.8); // and his head rests in his answer: a little down for yes, a little turned for no
       return [clamp(hd, -11, 9), busy, rest, ta];
     }
@@ -165,7 +165,7 @@
         var busy = L[1], rest = L[2], ta = L[3], idle = st ? 0 : 1 - 0.85 * busy, ans = h && !st && ta > 0, own = h === 3 ? 1 : 0, wind = st ? 0 : calm * (0.65 + 0.35 * wave(t, 11));
         function gust(x, per, amp) { return amp * wind * wave(t, per, x / 480) * DEG; } // a light wind crosses the picture from our left: what hangs further right answers later
         // ---- the talker ----
-        var brL = st ? 0 : 0.5 + 0.5 * wave(t, 3.4), byL = 1 + 0.011 * brL, leanL = 1.2 * wave(t, 7.4) * calm * (st ? 0 : 1) + 2.2 * q.lean + (ans ? (tone === 'h' ? 2.3 * hold(ta, 0.1, 1.7, 0.35, 0.7) : tone === 't' ? -1.1 * hold(ta, 0.1, 1.1, 0.3, 0.6) : tone === 'g' ? 0.7 * hold(ta, 0.1, 1.2, 0.3, 0.6) : 0) : 0) + rest * (tone === 'h' ? 1.2 : 0), bodyL = leanL * DEG;
+        var brL = st ? 0 : 0.5 + 0.5 * wave(t, 3.4), byL = 1 + 0.011 * brL, leanL = 1.2 * wave(t, 7.4) * calm * (st ? 0 : 1) + 2.2 * q.lean + (ans ? (tone === 'h' ? 2.3 * hold(ta, 0.1, 1.7, 0.35, 0.7) : tone === 't' ? -1.1 * hold(ta, 0.1, 1.1, 0.3, 0.6) : tone === 'g' ? 0.7 * hold(ta, 0.1, 1.2, 0.3, 0.6) : 0) : 0) + rest * (tone === 'h' ? 1.2 : 0), bodyL = clamp(leanL, -3, 4.5) * DEG; // as far as he bears leaning before what was mended under his arms begins to show
         o.left_torso = { sy: byL, r: bodyL };
         ['left_coat_front', 'left_coat_back', 'left_cape_tail', 'left_coat_front_trim', 'left_flying_sash', 'left_outer_ribbon'].forEach(function (id, j) { o[id] = { sy: 1 / byL, r: -bodyL + gust(pin(id)[0], 6.2 + 0.5 * j, [1.6, 1.3, 1.8, 2, 3.4, 4.2][j]) }; }); // what hangs below the waist stays where it is, and stirs
         o.left_outer_streamer = { r: gust(260, 5.2, 4.5) }; o.left_belt = { sy: 1 / byL, r: -bodyL };
@@ -301,7 +301,7 @@
     3: ['M -54 -34 L 54 -34 L 54 34 L -54 34 Z', 'M -54 -34 L 0 8 L 54 -34', 'O 0 9 9 -90 270'], // the letter and its seal
     4: ['O 0 -52 8 90 450', 'M -26 -42 L 26 -42 L 20 -30 L 28 38 L -28 38 L -20 -30 Z', 'M -34 38 L 34 38 L 27 52 L -27 52 Z', 'M 0 -12 C 13 4 11 20 0 26 C -11 20 -13 4 0 -12'], // the lantern and its flame
     5: ['M -58 -16 C -42 -38 -14 -30 0 -12 C 14 -30 42 -38 58 -16 C 56 18 30 32 10 12 C 4 6 -4 6 -10 12 C -30 32 -56 18 -58 -16', 'M -42 -6 Q -29 -17 -16 -6 Q -29 3 -42 -6', 'M 16 -6 Q 29 -17 42 -6 Q 29 3 16 -6', 'M 56 -10 C 68 12 66 34 58 54'], // the mask on its stick
-    6: ['M -42 -48 L 18 -48 L 12 -34 L 12 34 L 18 48 L -42 48 L -36 34 L -36 -34 Z', 'M -36 -14 L 12 -26', 'M -36 10 L 12 -2', 'M 12 20 C 34 26 26 -10 45 4', 'M 43 -2 L 58 58'], // the spool, its thread and the needle it runs to
+    6: ['M -50 -52 L 14 -52 L 14 -38 L 2 -38 L 2 38 L 14 38 L 14 52 L -50 52 L -50 38 L -38 38 L -38 -38 L -50 -38 Z', 'M -38 -20 L 2 -30', 'M -38 2 L 2 -8', 'M -38 24 L 2 14', 'M 2 26 C 30 34 22 -18 47 -32', 'M 30 58 L 50 -28 C 53 -42 43 -44 46 -30'], // the spool with its two rims, the thread wound on it, and the needle the thread runs to, eye up
     7: ['O -19 8 30 20 380', 'O 21 -6 30 200 560', 'M 21 -52 L 29 -42 L 21 -32 L 13 -42 Z'], // the two rings, a stone on one
     8: ['M -21 -26 C -21 -66 21 -66 21 -26', 'M 0 56 C -56 18 -52 -30 -25 -30 C -10 -30 0 -18 0 -8 C 0 -18 10 -30 25 -30 C 52 -30 56 18 0 56', 'O 0 6 7 90 450', 'M -3 12 L -6 28 L 6 28 L 3 12'], // the lock and its keyhole
     9: ['M -56 22 L 56 22 C 46 46 22 54 0 54 C -22 54 -46 46 -56 22', 'M 0 22 L 0 -60', 'M 6 -54 C 40 -32 44 -6 40 13 L 6 13 Z', 'M -6 -42 C -34 -24 -38 -4 -34 13 L -6 13 Z'], // the ship
