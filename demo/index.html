@@ -34,7 +34,29 @@ body { font-family: "Instrument Sans", "Noto Sans SC", "PingFang SC", system-ui,
 .sr:focus-visible { position: fixed; left: 50%; top: 46%; width: auto; height: auto; clip-path: none; transform: translateX(-50%); z-index: 3; padding: 10px 18px; border-radius: 999px; background: var(--gold); color: var(--ink); font: inherit; font-weight: 600; }
 
 body.oracle .top { visibility: hidden; }
-.top { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 8px; display: flex; gap: 2px; z-index: 2; }
+.top { position: fixed; top: max(clamp(2px, 1vh, 9px), env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); display: flex; align-items: center; z-index: 2; }
+.top button { touch-action: manipulation; }
+#quickLang, #restartBtn { display: flex; align-items: center; height: 44px; color: #f1d59d; font: 600 13px/1 "Cormorant Garamond","Noto Serif SC","Songti SC",serif; }
+#quickLang { isolation: isolate; position: relative; margin-right: 3px; }
+#quickLang::before { content: ""; position: absolute; inset: 6px 0; background: linear-gradient(#0e0914bd,#160e13ab); border: 1px solid #ddbc7459; border-radius: 24px; z-index: -2; }
+#quickLang button, #restartBtn { padding: 0; border: 0; background: transparent; white-space: nowrap; cursor: pointer; }
+#quickLang button { position: relative; height: 44px; min-width: 38px; padding: 0 7px; font: inherit; color: #f6e5c8; border-radius: 20px; }
+#quickLang [data-lang="en"] { font-size: 14px; letter-spacing: .04em; }
+#quickLang [data-lang="both"] { min-width: 46px; }
+#quickLang [aria-pressed="true"] { color: #26150e; }
+#quickLang [aria-pressed="true"]::before { content: ""; position: absolute; inset: 9px 3px; border: 1px solid #f2daa0; border-radius: 20px; background: linear-gradient(128deg,#c69547,#f7e3af 47%,#d5a65b); box-shadow: inset 0 -1px 2px #885e3488; z-index: -1; }
+#restartBtn { min-width: 44px; justify-content: center; gap: 5px; padding: 0 7px; border-radius: 18px; }
+#restartBtn:hover { color: #fff6e3; }
+.top .icon { color: #f2e0bd; }
+#sheetRestart { max-width: 390px; }
+#sheetRestart .btn { flex: 1; padding: 0 10px; }
+@media (max-width: 485px) { #restartBtn span { display: none; } }
+@media (max-width: 369px) {
+  #quickLang button { min-width: 33px; padding: 0 5px; }
+  #quickLang [data-lang="both"] { min-width: 41px; }
+  .top .icon, #restartBtn { width: 39px; min-width: 39px; }
+}
+@media (max-height: 660px) { .top { top: max(0px,env(safe-area-inset-top)); } }
 .icon { width: 44px; height: 44px; border: 0; background: transparent; color: var(--fg); border-radius: 50%; display: grid; place-items: center; cursor: pointer; transition: background-color 0.15s; }
 .icon[hidden] { display: none; }
 .icon:hover { background: rgba(127, 127, 140, 0.2); }
@@ -110,6 +132,18 @@ select option { color: #111; }
 </div>
 
 <div class="top">
+  <div id="quickLang" role="group">
+    <button type="button" lang="zh-Hans" data-lang="zh" aria-label="中文">中</button>
+    <button type="button" lang="en" data-lang="en" aria-label="English">EN</button>
+    <button type="button" data-lang="both" aria-label="双语 · Both">双语</button>
+  </div>
+  <button id="restartBtn" type="button" disabled aria-haspopup="dialog" aria-controls="sheetRestart">
+    <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" fill="none">
+      <path d="M5 7.6a8.4 8.4 0 1 1-1.2 6.3M4.8 3.3v4.8h4.7" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M12 6.6Q12.5 11.1 16.6 12Q12.5 12.8 12 17.4Q11.5 12.8 7.4 12Q11.5 11.1 12 6.6" fill="currentColor"/>
+    </svg>
+    <span data-i="restart"></span>
+  </button>
   <button id="saveBtn" class="icon" type="button" hidden>
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>
   </button>
@@ -142,6 +176,15 @@ select option { color: #111; }
   <label class="f" for="pairBirth" data-i="pairBirth"></label>
   <input id="pairBirth" type="date" min="1900-01-01">
   <button id="meDone" class="btn wide" type="button" data-i="meDone"></button>
+</section>
+
+<section id="sheetRestart" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="restartTitle" aria-describedby="restartNote" tabindex="-1">
+  <h2 id="restartTitle" data-i="restartTitle"></h2>
+  <p id="restartNote" data-i="restartNote"></p>
+  <div class="row">
+    <button type="button" class="btn ghost" data-close data-i="cancel"></button>
+    <button type="button" id="restartYes" class="btn" data-i="restart"></button>
+  </div>
 </section>
 
 <section id="sheetSet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle" tabindex="-1">
@@ -9416,9 +9459,21 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   function header(ctx, L, st) {
     if (st.oracle) return;
     var u = L.u, x = 22 * u, y = 35 * u;
+    // Reserve space for the real controls, including wider translated labels.
+    var right = st.share || st.titleRoom == null ? L.w : st.titleRoom;
+    if (right - x < 56 * u) return;
     if (st.brandZh) x += txt(ctx, st.brandZh, x, y, { font: '700 ' + 16 * u + 'px ' + SERIF, color: rgb(IVORY, 0.95), align: 'left', sp: 1.2 * u }) + 10 * u;
-    if (st.brandEn) txt(ctx, st.brandEn, x, y - (st.brandZh ? 1 : 0) * u, st.brandZh ? { font: '600 ' + 8.4 * u + 'px ' + CAPS, color: rgb(IVORY, 0.7), align: 'left', sp: 1.7 * u } : { font: '700 ' + 12 * u + 'px ' + CAPS, color: rgb(IVORY, 0.95), align: 'left', sp: 1.6 * u });
-    if (st.dateLine) txt(ctx, st.dateLine, 22 * u, y + 15 * u, { font: capsFont(st.dateLine, u, 8.4, 7.4, '600'), color: rgb(GILT, 0.75), align: 'left', sp: 1.6 * u });
+    if (st.brandEn && (!st.brandZh || right - x >= 88 * u)) {
+      var sp = (st.brandZh ? 1.7 : right - x < 110 * u ? .7 : 1.6) * u;
+      var wt = st.brandZh ? '600' : '700';
+      var sz = fit(ctx, st.brandEn, wt, CAPS, (st.brandZh ? 8.4 : 12) * u, 7 * u, right - x, sp);
+      txt(ctx, st.brandEn, x, y - (st.brandZh ? 1 : 0) * u, { font: wt + ' ' + sz + 'px ' + CAPS, color: rgb(IVORY, st.brandZh ? .7 : .95), align: 'left', sp: sp });
+    }
+    if (st.dateLine) {
+      ctx.font = capsFont(st.dateLine, u, 8.4, 7.4, '600');
+      if (22*u + ctx.measureText(st.dateLine).width + (st.dateLine.length-1)*1.6*u <= right)
+        txt(ctx, st.dateLine, 22 * u, y + 15 * u, { font: ctx.font, color: rgb(GILT, 0.75), align: 'left', sp: 1.6 * u });
+    }
   }
   // Where you are in the row of four.
   function pager(ctx, L, st, al) {
@@ -10031,6 +10086,8 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
 
   function moodLayout(L, m) {
     var u = L.u, gap = 110 * u, cy = L.h * 0.43, list = [];
+    // Lower the energy dial just enough to keep the lunar crest below the controls.
+    if (m.step === 'energy') cy = Math.max(cy, Math.min(L.h * .47, 44 + 277 * u));
     for (var i = 0; i < m.list.length; i++) { var d = i - m.pos, f = lerp(1.62, 0.94, Math.min(1, Math.abs(d))), w = G.CAP.w * u * f, h = G.CAP.h * u * f; list.push({ x: L.cx + d * gap - w / 2, y: cy - h / 2 + (1 - Math.min(1, Math.abs(d))) * -6 * u, w: w, h: h, d: d, on: 1 - Math.min(1, Math.abs(d)) }); }
     return { list: list, cy: cy, gap: gap, ok: { x: L.cx - 92 * u, y: cy + 212 * u, w: 184 * u, h: 44 * u }, bar: { x: L.cx - EN_RUN * u, y: cy + 4 * u, w: 2 * EN_RUN * u, h: 24 * u } }; // bar: the run of the star along the energy bar, from empty to full
   }
@@ -10075,7 +10132,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (m.predicted) Oracle.backdrop(ctx,L,st,M,age);
     // Leave the bilingual question above the longest ray, even during a swipe.
     var lift = root.TSGuardian && root.TSGuardian.sheet('win-' + m.list[near].key) ?
-      Math.min(68 * u, M.cy - 230 * u) : 0;
+      Math.min(68 * u, M.cy - 196 * u - Math.max((st.controlsBottom || 44) + 13 * u, 34 * u)) : 0;
     var titleAge = cueAge(st, m.t0);
     var verse = m.predicted === m.list[near].key && m.verse;
     function thread(x,end) {
@@ -10694,6 +10751,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   function beadOn(g, st, lit, i) { // on the chart it rides the rim where it was left; on a picture card it keeps its perch
     var bd = st.bead, U = K.U, al = (bd.alpha === undefined ? 1 : bd.alpha) * lit; if (al <= 0.01) return;
     if (st.oracle) al *= 1 - smooth(.14, .25, st.t - st.oracle.t0);
+    if (st.castPhase != null && !st.reduced) al *= smooth(.90,1.30,st.castPhase);
     var chart = i === 0, mine = !!bd.say && (bd.say.card || 0) === i, still = !!st.reduced, t = st.t, on = chart ? bd.on || 0 : 0, idle = 1 - on, br = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.3 + i);
     var hot = !chart || still || bd.t0 === undefined || bd.t0 === null ? 0 : 1 - easeOut((t - bd.t0) / 0.5), dim = Math.max(on, mine ? 0.55 * sayAlpha(st, bd.say) : 0), fl = still ? 0 : Math.pow(Math.max(0, Math.sin(t * 1.75 + i * 0.9)), 8); // like the insect it flashes, about every three and a half seconds
     var rk = !still && bd.react !== undefined && bd.react !== null && (bd.card || 0) === i ? (t - bd.react) / 1.7 : -1, pulse = rk >= 0 && rk < 1 ? Math.pow(Math.sin(rk * Math.PI * 3.5), 2) * (1 - 0.6 * rk) : 0; // it cannot believe what it has just been told: it swells and shrinks, three or four times, a little less each time
@@ -10843,7 +10901,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     }
     if (say.l3) { var f3 = 'italic 500 ' + 13 * u + 'px ' + SERIF; ctx.font = f3; wrap2(ctx, say.l3, max).forEach(function (s) { lines.push({ s: s, f: f3, c: rgb([244, 246, 220], 0.86), sp: 0, lh: 17 * u, glow: 2.5 }); }); }
     lines.forEach(function (l) { ctx.font = l.f; l.w = ctx.measureText(l.s).width + (l.sp ? l.sp * (Array.from(l.s).length - 1) : 0); w = Math.max(w, l.w); h += l.lh; });
-    if (read) { var gp = ghostPlace(L, st); cx = sl.x + sl.w / 2; top = gp && gp.low ? Math.min(sl.y + (K.CY + K.ROUT) * k + 12 * u, L.h - 70 * u - h) : Math.max(50 * u, sl.y + (K.CY - K.ROUT) * k - 24 * u - h); } // where the keeper of the house needs the top of the screen, the words go under the wheel // a reading is set over the top of the wheel, where no hand coming from below can cover it
+    if (read) { var gp = ghostPlace(L, st); cx = sl.x + sl.w / 2; top = gp && gp.low ? Math.min(sl.y + (K.CY + K.ROUT) * k + 12 * u, L.h - 70 * u - h) : Math.max(st.controlsBottom || 0, 50 * u, sl.y + (K.CY - K.ROUT) * k - 24 * u - h); } // where the keeper of the house needs the top of the screen, the words go under the wheel // a reading is set over the top of the wheel, where no hand coming from below can cover it
     else { var off = (say.grab ? 42 : 24) * u; cx = clamp(bx, sl.x + 15 * u + w / 2, sl.x + sl.w - 15 * u - w / 2); top = by - off - h; if (top < sl.y + 8 * u) top = by + off * 0.8; } // a remark stays by the bead: above it, or under it where the card has no room above
     var cy = top + h / 2, rr = w / 2 + 30 * u, y = top;
     ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
@@ -11278,6 +11336,9 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     diet: ['Anything you do not eat or drink', '忌口'], meDone: ['Done', '好了'],
     pairHead: ['Someone else (optional)', '另一个人（可以不填）'], pairNote: ['Add one person. Then turn the bead to the seventh house: both your guardians come out.', '加一个人。然后把珠子转到第七宫：你俩的守护者一起出来。'], pairName: ['Their name', 'TA 的名字'], pairBirth: ['Their birthday', 'TA 的生日'], pairTag: ['You × {N} · today', '你 × {N} · 今天'],
     setTitle: ['Settings', '设置'], language: ['Language', '语言'], me: ['Birthday and dietary needs', '生日和忌口'], editMe: ['Edit', '修改'],
+    restart: ['Restart', '重新开始'], restartTitle: ['Start again?', '重新开始？'],
+    restartNote: ['Your birthday, food preferences, companion details and reading will be cleared. Your language will stay the same.', '将清除生日、忌口、同行人资料和今日签，保留当前语言。'],
+    cancel: ['Cancel', '取消'],
     more: ['Reset', '重置'], reseal: ['Ask my mood again', '重新问一次心情'], wipe: ['Start over', '清空重来'], wipeSure: ['Tap again: this forgets the birthday too', '再点一次：连生日一起清掉'],
     resetNote: ['“Ask my mood again” turns the three cards face down, to draw once more today. “Start over” also forgets the birthday kept on this device, for the next person.', '「重新问一次心情」把三张牌扣回去，今天再抽一次。「清空重来」连这台设备上记的生日一起忘掉，换个人用。'],
     how: ['How it works. First card: your chart. The reading uses the sky at local noon, with a new day starting at 4 a.m. The transiting planet closest to a major aspect to your birth chart, relative to its allowed orb, guides all twelve houses. The Moon guides you when no major aspect falls within range. Without a birth time we use noon. After the draw the inner wheel returns to your birth chart. Today’s Moon sets the mood of the day, and the house it falls in for you decides where to go. The four charms under the wheel are fire, earth, air and water: the large bright one is today’s Moon, the ringed one is your Sun. Press and hold the chart and the gold leaf comes away: under it your four pillars are stitched, with your ten-year pillars and the pillars of this year, this month and today. The other three cards lie face down until you say how you feel. Your mood changes what the cards are made of; the element of the day sets the lucky color and the flavor; your age, the hour and anything you do not eat set the limits. Two things hang under each: the element of the day, and the sky of the day, which is the two planets standing closest to an exact angle, with that angle between them. Tap either to read it. A card is fixed once it is turned, and tomorrow’s is not shown until tomorrow. Times are clock time, not true solar time; planets are good to about a quarter of a degree; there is no rising sign, because that needs the place of birth. A tradition, not a science.',
@@ -11336,8 +11397,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: D.planets, sky: D.transit, guard: previewGuardian() }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
     D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, D.planets), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
     if (window.TSGuardian) { if (D.bead) window.TSGuardian.want(speaker()); MOOD_ORDER.forEach(function (k) { window.TSGuardian.want('win-' + k); }); ['flames', 'rays', 'clouds', 'poppies', 'water', 'feast', 'props'].forEach(function (k) { window.TSGuardian.want('fx-' + k); }); } // what the firefly on the rim has to say in each house today
-    // The light is present before a birthday exists. The personal reading
-    // becomes available only once the calendar and diet controls are gone.
+    // Compute the landing spot now, but leave the rim empty until the transit reveal.
     D.beadHome = Sc.beadRest(c.moonSign, D.transit, E.mod(c.moonLon, 30) < 15 ? 23 : 7, speaker());
     var bday = c.key + '|' + (D.person ? D.person.key + '|' + bj : '');
     if (!D.open || V.bead.day !== bday) V.duty = null;
@@ -11510,7 +11570,14 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   /* ---------- drawing ---------- */
   var canvas = $('sky'), ctx = canvas.getContext('2d'), cw = 0, ch = 0, dpr = 1, last = 0;
   var drag = null, ticks = 0, warmedAt = 0, resized = true, nowTop = -1;
+  var toolbar = document.querySelector('.top'), titleRoom, controlsBottom;
+  function fitHeader() {
+    var bounds = toolbar.getBoundingClientRect();
+    titleRoom = bounds.left - 8;
+    controlsBottom = bounds.bottom;
+  }
   function size() {
+    fitHeader();
     cw = window.innerWidth; ch = window.innerHeight;
     // Give tiny inlays all three physical pixels on high-density phones.
     dpr = Math.min(window.devicePixelRatio || 1, 3, Math.max(2, Math.sqrt(3200000 / (cw * ch))));
@@ -11590,12 +11657,12 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       ground: ground, chartGround: chartGround(), look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, readingSky: during, guardian: speaker(), planets: during ? D.transit : D.planets, transit: D.person ? D.transit : null, aspect: D.sky, selSky: !!V.selSky, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
       bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, own: V.own, reveals: V.kinds,
       moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
-      dm: D.person ? D.person.dm : -1, bead: beadShown() && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, flight: V.bead.flight, guide: V.bead.guide, baseAngle: V.bead.to, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null, sky: V.bead.sky || null } : null,
+      dm: D.person ? D.person.dm : -1, bead: beadShown(t) && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, flight: V.bead.flight, guide: V.bead.guide, baseAngle: V.bead.to, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null, sky: V.bead.sky || null } : null,
       moodBead: V.mood && D.bead ? window.TSFirefly.read(V.mood.fly, t, S.lang) : null,
       duty: V.duty && D.bead && D.bead.guard ? dutyState() : null,
       single: !!V.ask || inviting() || transitView(), oracle: V.oracle || null,
       transitView: transitView(), transitAt: V.transitAt, castPhase: castPhase(t), invite: inviting(), ask: V.ask, travel: easeOut(V.travel), pos: V.pos, open: D.open, picks: D.picks, labels: labels(), date: asking() || inviting() || transitView() ? '' : D.date, ign: V.ign, t0: V.t0, sheen: sheen(t), fonts: fontsReady, person: !!D.person,
-      capA: capAlpha(t), brandZh: Z() ? '今日签' : '', brandEn: N() ? 'TODAY’S SIGN' : '', cap: caption(), tagToday: both('今', 'TODAY', ' '), tagYou: both('你', 'YOU', ' '), tagBoth: Z() ? '今 · 你' : 'YOU · TODAY', dateLine: asking() || inviting() || transitView() ? '' : D.dateLine, peek: V.peek, time: tm, mood: moodState(), flash: V.flash, boot: V.boot
+      capA: capAlpha(t), titleRoom: titleRoom, controlsBottom: controlsBottom, brandZh: Z() ? '今日签' : '', brandEn: N() ? 'TODAY’S SIGN' : '', cap: caption(), tagToday: both('今', 'TODAY', ' '), tagYou: both('你', 'YOU', ' '), tagBoth: Z() ? '今 · 你' : 'YOU · TODAY', dateLine: asking() || inviting() || transitView() ? '' : D.dateLine, peek: V.peek, time: tm, mood: moodState(), flash: V.flash, boot: V.boot
     };
   }
   // The six ways a card can come up (see scene.js) are shuffled anew for every deal: no two cards of a deal alike, and
@@ -11677,6 +11744,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     L = Sc.render(ctx, cw, ch, st);
     if (V.peekTo === 1 && nowTop !== Math.round(L.capTop)) { nowTop = Math.round(L.capTop); $('nowBtn').style.setProperty('--now-top', (nowTop - 2) + 'px'); }
     if (V.boot < 3 && P.isReady() && (fontsReady || t > 3) && ++V.boot === 3) {
+      $('restartBtn').disabled = false;
       dealKinds();
       V.t0 = reduced ? null : t + 0.1;
       V.kickAt = reduced ? null : V.t0 + 0.85 + Sc.REVEAL;
@@ -11908,9 +11976,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
 
   function askHit(p) {
     var pt = Sc.cardPoint(L, V, p.x, p.y);
-    var target = Ask.hit(V.ask, pt[0], pt[1], clock, S.lang === 'en');
-    if (target) return target;
-    return hitAt(p).zone === 'bead' ? { part: 'bead' } : null;
+    return Ask.hit(V.ask, pt[0], pt[1], clock, S.lang === 'en');
   }
   function askDown(e) {
     var a = V.ask, p = pos(e), z = askHit(p);
@@ -11918,7 +11984,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     leanTo(p, z ? 0 : .85);
     if (!z) return;
     drag = { kind: 'ask', id: e.pointerId, z: z, y: p.y, x: p.x, moved: false, a: a };
-    if (z.part === 'bead') V.bead.t0 = clock;
     if (z.part === 'seal') a.seal.down = clock;
     if (z.part === 'drum') {
       var d = a.drum.list[z.index];
@@ -11934,11 +11999,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (g.id !== e.pointerId || g.a !== V.ask) return;
     if (Math.hypot(p.x - g.x, p.y - g.y) > 5) g.moved = true;
     if (!g.moved) return;
-    if (g.z.part === 'bead') {
-      var angle = beadAngle(p);
-      if (angle != null) V.bead.a = angle;
-      return;
-    }
     if (g.z.part !== 'drum') return;
     var i = g.z.index, d = g.a.drum.list[i], ms = performance.now();
     var next = g.start + (g.y - p.y) / (L.s * Ask.PITCH);
@@ -11954,7 +12014,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     var a = g.a, z = g.z, i = z.index;
     a.seal.down = null;
     if (a !== V.ask) return;
-    if (z.part === 'bead') { V.bead.to = D.beadHome; return; }
     if (z.part === 'drum' && g.moved) {
       var d = a.drum.list[i], v = !cancelled && !reduced && performance.now() - g.at < 90 ? g.speed : 0;
       d.held = false;
@@ -12049,7 +12108,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     }
   }
   function keyboardBead() {
-    if (!transitView() || V.oracle || V.mood || V.bz.on || V.peekTo || V.sheet || drag) return;
+    if (!transitView() || !beadShown() || V.oracle || V.sheet || drag) return;
     beadPress(); beadGrab();
     var b = V.bead;
     b.to = Sc.beadRest(b.sign, D.transit, E.mod(b.sign, 2) ? 20 : 10, speaker());
@@ -12104,6 +12163,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   $('skyBtn').addEventListener('click', function () { if (V.peekTo === 1) closeSky(); else openSky(); });
   document.addEventListener('keydown', function (e) {
     if (V.sheet) return;
+    if (e.target.closest && e.target.closest('.top') && (e.key === 'Enter' || e.key === ' ')) return;
     if (V.oracle) { e.preventDefault(); return; }
     if (asking()) {
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; }
@@ -12132,7 +12192,11 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   /* ---------- gestures ---------- */
   function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   /* ---------- the firefly bead on the rim of the chart: held, it goes round with the finger and says a word in each house ---------- */
-  function beadShown() { return !V.bz.on && !V.mood && V.peekTo !== 1 && V.boot >= 3; }
+  function beadShown(t) {
+    if (!D.bead || S.pendingDiet || V.ask || V.bz.on || V.mood || V.peekTo === 1 || V.boot < 3) return false;
+    var phase = castPhase(t == null ? clock : t);
+    return phase == null || phase >= .90;
+  }
   function beadHouseOf(sign) { return E.mod(sign - D.person.sunSign, 12) + 1; }
   function beadLine(pair) { return { l1: '', l2: Z() ? pair[1] : pair[0], l3: Z() && N() ? pair[0] : '' }; }
   function beadHouseLine(h) { var x = D.bead.list[h], t = Z() ? x.zh : x.en; if (D.open && h === 7 && D.pair && D.bead.guard && window.TSGuardian && window.TSGuardian.has(D.pair.pr.b.who)) { var pw = D.pair.words, zi = Z() ? 1 : 0, pc = E.GUARD_COLOR[D.pair.pr.b.who]; return { l1: (zi ? T.pairTag[1] : T.pairTag[0].toUpperCase()).replace('{N}', zi ? D.pair.name : D.pair.name.toUpperCase()), body: [pw.rel[zi]], roast: pw.topic[zi], l3: pw.lead[zi], tone: 'm', house: 7, fig: D.bead.guard.who, pair: { who: D.pair.pr.b.who, rgb: pc ? pc[2] : null, rel: D.pair.pr.rel, lead: D.pair.pr.lead } }; } /* someone has been added: the house of the person beside you is the two of you today */ return { l1: Z() ? t[0] : t[0].toUpperCase(), body: [t[1], t[2]], roast: t[3], l3: Z() && N() ? x.en[3] : '', tone: x.rel === 'same' ? 'h' : x.tone, house: h, fig: speaker() }; } // which house and what it keeps; who is there today; what that means; and last its own cheek
@@ -12161,10 +12225,12 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   }
   function flyBead(b, t) {
     var f = b.guide, age = t - f.at, duration = f.back || 2.2;
-    if (!transitView() || V.reading || V.oracle || V.mood || V.note || V.sheet || !beadShown() || document.hidden) {
+    // The guide is queued at the change of charts, before the pearl is visible.
+    if (age < 0) return;
+    if (!transitView() || V.reading || V.oracle || V.mood || V.note || V.sheet || !beadShown(t) || document.hidden) {
       b.guide = null; b.flight = 0; return;
     }
-    if (age < 0 || V.multiplayerUntil || !faceUp0(t)) return;
+    if (V.multiplayerUntil || !faceUp0(t)) return;
     if (age >= duration) { b.guide = null; b.flight = 0; b.a = b.to; return; }
     // A soft launch, one suspended beat, then a slightly slower glide home.
     // Only the painted angle moves. The house and reading belong to a real drag.
@@ -12176,7 +12242,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   function beadTick(t, dt) {
     var b = V.bead;
     if (b.a == null) return;
-    var grab = !!(drag && (drag.kind === 'bead' || (drag.kind === 'ask' && drag.z.part === 'bead')));
+    var grab = !!(drag && drag.kind === 'bead');
     var tgt = grab ? 1 : 0;
     var flying = !grab && b.guide && flyBead(b, t);
     if (!reduced && (b.trailA === null || Math.abs(b.a - b.trailA) > 0.012)) { b.trail.push([b.a, t]); b.trailA = b.a; } // where it has just been: the scene draws a tail from this
@@ -12420,10 +12486,43 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (name === 'Save') { $('preview').textContent = ''; $('saveStatus').textContent = ''; $('shareBtn').hidden = true; }
     try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
   }
-  function closeSheet() { if (V.sheet) $('sheet' + V.sheet).hidden = true; V.sheet = null; $('scrim').hidden = true; }
+  function closeSheet() {
+    var returnToButton = V.sheet === 'Restart';
+    if (V.sheet) $('sheet' + V.sheet).hidden = true;
+    V.sheet = null; $('scrim').hidden = true;
+    if (returnToButton) $('restartBtn').focus({ preventScroll: true });
+  }
   $('scrim').addEventListener('click', closeSheet);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && V.sheet) closeSheet(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', closeSheet); });
+  $('restartBtn').addEventListener('click', function () {
+    if (V.boot < 3 || V.sheet || V.oracle || drag) return;
+    openSheet('Restart');
+  });
+  $('sheetRestart').addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var cancel = this.querySelector('[data-close]'), yes = $('restartYes');
+    e.preventDefault();
+    if (e.target === this) (e.shiftKey ? yes : cancel).focus();
+    else (e.target === cancel ? yes : cancel).focus();
+  });
+  function switchLanguage(lang) {
+    if (lang === S.lang || V.oracle || drag) return;
+    var house = V.reading && beadHouseOf(V.bead.sign);
+    S.lang = lang; save(); clearNote(); compute();
+    if (house && V.reading) {
+      // Keep the same house, prop, speaking guardian and orbit progress.
+      beadSay(beadHouseLine(house), 0, true);
+      V.reading.last = performance.now() / 1000;
+    }
+    resized = true; sync();
+  }
+  $('quickLang').addEventListener('click', function (e) {
+    var choice = e.target.closest('[data-lang]');
+    if (!choice || V.sheet) return;
+    switchLanguage(choice.dataset.lang);
+    if (e.detail) choice.blur(); // A tap hands keyboard shortcuts back to the chart.
+  });
   $('setBtn').addEventListener('click', function () { closeMood(); openSheet('Set'); });
   $('saveBtn').addEventListener('click', function () { closeMood(); openSheet('Save'); });
   $('editMe').addEventListener('click', function () { openSheet('Me'); });
@@ -12463,12 +12562,19 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (!$('btz').options.length || $('btz').getAttribute('data-l') !== String(ui())) { var zsel = $('btz'), keep = zsel.value || String(S.btz); zsel.textContent = ''; zsel.setAttribute('data-l', String(ui())); [['here', tr('tzHere')]].concat([-10, -9, -8, -7, -6, -5, -4, -3, 0, 1, 2, 3, 3.5, 4, 5, 5.5, 6, 7, 8, 9, 9.5, 10, 12].map(function (h) { var a = Math.abs(h); return [String(h), 'UTC' + (h < 0 ? '−' : '+') + Math.floor(a) + (a % 1 ? ':30' : '') + ({ '8': ui() ? '（中国）' : ' (China)', '9': ui() ? '（日本、韩国）' : ' (Japan, Korea)', '-5': ui() ? '（美东）' : ' (US East)', '-8': ui() ? '（美西）' : ' (US West)', '0': ui() ? '（英国）' : ' (UK)', '1': ui() ? '（欧洲中部）' : ' (Central Europe)', '5.5': ui() ? '（印度）' : ' (India)' }[String(h)] || '')]; })).forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; zsel.appendChild(op); }); zsel.value = keep; if (!zsel.value) zsel.value = 'here'; }
     chips($('gender'), [{ key: 'f', label: tr('gF') }, { key: 'm', label: tr('gM') }, { key: '', label: tr('gN') }], function (k) { return S.gender === k; }, function (k) { S.gender = k; save(); compute(); sync(); });
     syncDiet();
-    chips($('lang'), [{ key: 'both', label: ui() ? '双语' : 'Both' }, { key: 'zh', label: '中文' }, { key: 'en', label: 'English' }], function (k) { return S.lang === k; }, function (k) { S.lang = k; save(); clearNote(); compute(); sync(); $('sheetSet').scrollTop = 0; });
+    chips($('lang'), [{ key: 'both', label: ui() ? '双语' : 'Both' }, { key: 'zh', label: '中文' }, { key: 'en', label: 'English' }], function (k) { return S.lang === k; }, function (k) { switchLanguage(k); $('sheetSet').scrollTop = 0; });
+    $('restartBtn').setAttribute('aria-label', tr('restart'));
+    $('restartBtn').title = tr('restart');
+    $('quickLang').setAttribute('aria-label', tr('language'));
+    Array.prototype.forEach.call($('quickLang').children, function (b) {
+      b.setAttribute('aria-pressed', String(S.lang === b.dataset.lang));
+      if (b.dataset.lang === 'both') b.textContent = S.lang === 'en' ? 'Both' : '双语';
+    });
     syncAsk();
     $('saveBtn').hidden = !D.person || !!V.ask || inviting(); $('saveBtn').setAttribute('aria-label', tr('aSave')); $('setBtn').setAttribute('aria-label', tr('aSet'));
     $('flipBtn').textContent = transitView() ? both('拖动萤火珠', 'Move the firefly') : tr('aNext'); $('skyBtn').textContent = tr('aSky'); $('nowBtn').textContent = both('现在', 'Now');
     if (!asking()) canvas.setAttribute('aria-label', inviting() ? $('openCard').getAttribute('aria-label') : label());
-    syncSky(); warm();
+    fitHeader(); syncSky(); warm();
   }
   // Canvas text only uses a web font once the page has asked for those glyphs, so keep an off-screen copy of the words in play.
   function warm() {
@@ -12490,8 +12596,15 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   function wipeIdle() { wipeAt = 0; clearTimeout(wipeTimer); $('wipe').textContent = tr('wipe'); $('wipe').classList.remove('sure'); }
   $('wipe').addEventListener('click', function () {
     if (!wipeAt || performance.now() - wipeAt > 4000) { wipeAt = performance.now(); $('wipe').textContent = tr('wipeSure'); $('wipe').classList.add('sure'); clearTimeout(wipeTimer); wipeTimer = setTimeout(wipeIdle, 4000); return; }
-    wipeIdle();
+    restart();
+  });
+  $('restartYes').addEventListener('click', restart);
+  function restart() {
+    wipeIdle(); hideToast();
     clearProfileJobs();
+    drag = coverPress = null;
+    V.peek = V.peekTo = 0; V.hour = V.transitAt = null;
+    V.pulse = V.kick = V.kickAt = null;
     // A demo has no legacy keys. Never clear another version's independent profile.
     try { OLD.concat(KEY).forEach(function (key) { if (!firstVisit) localStorage.removeItem(key); }); } catch (e) { /* private mode */ }
     ['birth', 'btime', 'pairName', 'pairBirth'].forEach(function (id) { $(id).value = ''; });
@@ -12503,8 +12616,8 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     clearNote(); V.why = {}; V.ign = [null, null, null, null]; V.bake = []; V.bz.on = false; V.bz.t = -99; V.bz.hold = 0; V.press = null; V.mood = null; V.flash = null; V.to = 0; V.rebuilt = null;
     compute(); sync(); closeSky(); closeSheet(); dealKinds();
     if (!reduced) { V.t0 = clock + 0.2; V.travel = 0; V.kickAt = V.t0 + 0.85 + Sc.REVEAL; } // the cards are dealt again, on the plain ground
-    V.pos = 0; V.rebuilt = null; beginVisit();
-  });
+    V.pos = 0; V.rebuilt = null; $('restartBtn').blur(); beginVisit();
+  }
   $('reseal').addEventListener('click', function () { drawVersion++; S.opened = null; clearNote(); V.why = {}; V.ign[1] = V.ign[2] = V.ign[3] = null; save(); compute(); sync(); closeSheet(); dealKinds(); if (!reduced) { V.rebuilt = clock + 0.35; V.kickAt = V.rebuilt + Sc.REVEAL; } say('resealed', 3600); });
 
   /* ---------- saving ---------- */
@@ -12586,6 +12699,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
 
   /* ---------- start ---------- */
   size(); window.addEventListener('resize', size);
+  if (window.ResizeObserver) new ResizeObserver(fitHeader).observe(toolbar);
   compute();
   if (D.card && PX && PX.waiting(pickIds(D.card)).length) { V.picsWait = true; PX.load(pickIds(D.card), function () { V.picsWait = false; ownNow(D.card); }, 2500); } else ownNow(D.card);
   if (!reduced && D.open) { V.ign[1] = V.ign[2] = V.ign[3] = 1e9; V.bake = [1, 2, 3]; }
