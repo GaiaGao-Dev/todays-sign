@@ -8485,6 +8485,228 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
 
 </script>
 <script>
+/* Four articulated wings for the firefly. Each drawing is one side of the
+   insect, in the same units as the pearl. The hinges sit behind the pearl. */
+(function (root) {
+  'use strict';
+  const K = root.TSCard, I = root.TSInlay;
+  // The natal Sun sets the silhouette and enamel. Each front wing carries
+  // a local frame [x,y,angle,radius] for the Moon's inlay, near the tip.
+  const plates = [
+    { // Aries — two upturned flames, split at their tips
+      ink: '#761327', glass: '#f35d34', mark: [37,-32,-.93,10],
+      fore: 'M4 3 C6 -28 27 -35 32 -59 Q37 -58 38 -46 Q51 -53 55 -61 C62 -39 57 -9 36 -4 Q24 0 4 3Z',
+      veins: 'M9 -3 Q25 -13 34 -40 M15 -4 Q42 -12 51 -40',
+      hind: 'M6 0 Q35 -13 48 10 Q39 10 39 19 Q39 26 49 36 Q24 33 20 24 Q13 21 6 0Z',
+      ribs: 'M11 3 Q30 8 36 25'
+    },
+    { // Taurus — a low pair of full, rounded peacock wings
+      ink: '#063f35', glass: '#39c487', mark: [45,-17,-.28,14],
+      fore: 'M6 1 C11 -28 44 -48 61 -31 C76 -13 62 5 37 6 Q21 7 6 1Z',
+      veins: 'M7 0 Q39 -24 55 -24 M9 -1 Q29 -28 44 -33',
+      hind: 'M7 3 Q22 -7 47 2 C65 10 57 36 42 41 Q13 50 7 3Z',
+      ribs: 'M12 7 Q38 11 50 28 M12 7 Q21 18 33 37'
+    },
+    { // Gemini — four clear, forked blades
+      dragon: true, ink: '#164358', glass: '#65d8d8', mark: [54,-25,-.36,9],
+      fore: 'M4 -2 C27 -21 62 -43 71 -34 C78 -22 34 -9 4 -2Z',
+      veins: 'M6 -3 Q32 -12 63 -30',
+      hind: 'M5 2 C26 0 74 7 71 19 C68 31 33 18 5 2Z',
+      ribs: 'M7 3 Q37 12 64 17'
+    },
+    { // Cancer — a moon moth with trailing ribbons
+      ink: '#29456d', glass: '#bedfe9', mark: [43,-22,-.26,11],
+      fore: 'M7 3 C11 -28 46 -43 64 -35 Q60 -17 49 -12 Q60 -10 60 -5 Q27 5 7 3Z',
+      veins: 'M8 -2 Q28 -22 57 -31 M20 -2 Q33 -9 49 -10',
+      hind: 'M7 3 C27 -8 53 -3 47 17 C44 31 24 30 36 62 C14 56 24 34 14 29 Q5 21 7 3Z',
+      ribs: 'M8 6 Q40 3 42 12 M10 9 Q28 15 27 41'
+    },
+    { // Leo — an amber scalloped mantle
+      ink: '#852d12', glass: '#ffb52f', mark: [43,-36,-.62,13],
+      fore: 'M5 3 Q1 -25 23 -48 C36 -61 48 -53 52 -49 Q70 -46 64 -32 Q71 -22 59 -16 Q61 -3 45 0Z',
+      veins: 'M10 -3 Q18 -37 33 -49 M11 -2 Q39 -9 53 -45 M10 -1 Q33 -4 60 -20',
+      hind: 'M5 3 Q33 -13 52 -3 Q63 3 55 14 Q58 23 46 28 Q41 43 30 37 Q14 43 5 3Z',
+      ribs: 'M10 4 Q22 14 28 35 M13 2 Q29 5 44 25 M19 1 Q41 4 54 12'
+    },
+    { // Virgo — the high folded wings of a damselfly
+      dragon: true, ink: '#3b501b', glass: '#b0cd58', mark: [28,-48,-1.15,9],
+      fore: 'M4 1 C7 -25 18 -67 34 -65 C49 -62 24 -22 4 1Z',
+      veins: 'M6 -4 Q21 -23 32 -59',
+      hind: 'M6 1 Q32 -29 53 -31 C73 -32 57 -10 6 1Z',
+      ribs: 'M8 0 Q38 -15 53 -26'
+    },
+    { // Libra — two silk fans, with a deep waist between them
+      ink: '#76294f', glass: '#eb90aa', mark: [39,-35,-.55,12],
+      fore: 'M6 0 Q7 -20 19 -43 Q27 -60 42 -48 C67 -55 72 -28 48 -16 Q25 -1 6 0Z',
+      veins: 'M8 -2 Q19 -17 24 -40 M8 -1 Q39 -17 54 -41',
+      hind: 'M6 4 C23 5 60 14 59 32 Q56 48 37 42 Q19 51 14 32Z',
+      ribs: 'M12 7 Q35 15 53 34 M10 7 Q21 25 32 40'
+    },
+    { // Scorpio — a garnet darter in a steep X
+      dragon: true, ink: '#381331', glass: '#d34a72', mark: [42,-40,-.77,9],
+      fore: 'M5 -1 Q15 -21 38 -50 C58 -68 65 -49 46 -35 Q29 -18 5 -1Z',
+      veins: 'M5 -1 Q30 -31 50 -51',
+      hind: 'M6 1 C25 -1 62 42 52 48 Q41 56 29 32 Q19 12 6 1Z',
+      ribs: 'M12 4 Q29 19 48 44'
+    },
+    { // Sagittarius — a glider, swept far back in a chevron
+      dragon: true, ink: '#412659', glass: '#b591ef', mark: [52,-34,-.51,10],
+      fore: 'M5 1 Q19 -29 67 -47 Q64 -30 54 -27 Q38 -25 5 1Z',
+      veins: 'M9 -3 Q29 -25 60 -40',
+      hind: 'M6 2 Q26 -10 49 -13 Q74 -20 74 -11 Q73 -3 44 1 Q27 4 6 2Z',
+      ribs: 'M12 1 Q45 -4 66 -11'
+    },
+    { // Capricorn — a dark swallowtail with long, sharply cut pennants
+      ink: '#1e2831', glass: '#7a989b', mark: [45,-34,-.62,9],
+      fore: 'M6 2 Q19 -30 63 -52 L56 -28 Q50 -15 53 -8 Q35 -10 6 2Z',
+      veins: 'M10 -1 Q35 -21 58 -46 M9 0 Q32 -11 51 -17',
+      hind: 'M5 4 Q32 -8 51 2 Q37 19 59 49 Q39 37 32 24 Q31 36 23 45 Q13 31 5 4Z',
+      ribs: 'M12 4 Q33 4 47 32 M12 5 Q24 18 24 36'
+    },
+    { // Aquarius — broad horizontal blue wings and a long enamel needle
+      dragon: true, ink: '#153976', glass: '#47baf3', mark: [57,-12,-.04,9],
+      fore: 'M5 0 C22 -24 72 -27 75 -14 C77 -2 53 -7 5 0Z',
+      veins: 'M11 -3 Q32 -14 68 -14',
+      hind: 'M6 3 C19 -1 45 7 58 26 Q68 46 43 32 Q29 22 6 3Z',
+      ribs: 'M6 3 Q31 13 52 30'
+    },
+    { // Pisces — split fins which turn down like a veil
+      ink: '#183c5b', glass: '#25bfb5', mark: [40,-15,.25,11],
+      fore: 'M5 2 C17 -30 34 -34 53 -24 Q66 -18 65 -2 Q54 -10 41 -3 Q24 4 5 2Z',
+      veins: 'M6 1 Q26 -24 51 -21 M14 1 Q34 -8 58 -10',
+      hind: 'M6 3 C32 1 59 -4 62 29 Q44 16 39 20 Q56 35 44 57 Q34 40 20 35 Q8 30 6 3Z',
+      ribs: 'M11 4 Q35 5 52 18 M12 5 C15 25 37 22 43 45'
+    }
+  ];
+
+  // Moon element: carnelian, malachite, opal or lapis. Moon modality:
+  // a band, an eyespot or two drops. All twelve combinations stay legible
+  // on the same wing. Share one piece of nacre and retain only this rider.
+  const enamel = [
+    ['#7f1825','#ff713a','#ffe598'],
+    ['#073a31','#36b783','#d9f6ae'],
+    ['#543967','#dfacd5','#fff9e0'],
+    ['#0d2a65','#369ccc','#b9fff5']
+  ];
+  // Short and swept, round, open, or trailing, in element order.
+  const rear = [[.78,.84,.2],[1,1,0],[1.02,.68,0],[.84,1.16,.16]];
+  const W = 88, H = 148, X = 5, Y = 75;
+  let shell, last;
+  function inlay(g, frame, moon, tone) {
+    const [x,y,angle,r] = frame;
+    g.save(); g.translate(x,y); g.rotate(angle); g.scale(r/10,r/10);
+    g.lineWidth = 2.1; g.strokeStyle = '#ffdc8f';
+    const jewel = g.createLinearGradient(-6,-8,5,8);
+    jewel.addColorStop(0,tone[2]); jewel.addColorStop(.45,tone[1]); jewel.addColorStop(1,tone[0]);
+    g.fillStyle = jewel;
+    if (moon%3 === 0) {
+      const band = new Path2D('M-11 -32 Q-1 -2 -14 29 L-1 29 Q13 2 0 -32Z');
+      g.fill(band); g.stroke(band);
+      g.fillStyle = '#fff4cb'; g.fill(K.star4(9,0,5,.44));
+    } else if (moon%3 === 1) {
+      const ring = K.circle(0,0,8.3);
+      g.fill(ring); g.stroke(ring);
+      g.fillStyle = tone[0]; g.fill(K.circle(1,1,4.4));
+      g.fillStyle = '#fffbe7'; g.fill(K.circle(-2,-2,2.6));
+    } else {
+      const drops = new Path2D('M-14 -1 Q-3 -12 9 -7 Q9 -2 -14 -1Z M-10 2 Q8 -2 13 5 Q9 12 -10 2Z');
+      g.fill(drops); g.lineWidth = 1.6; g.stroke(drops);
+    }
+    g.restore();
+  }
+  function cut(p,moon,front) {
+    const c = document.createElement('canvas');
+    c.width = W*2; c.height = H*2;
+    const g = c.getContext('2d'), tone = enamel[moon%4];
+    const path = new Path2D(front ? p.fore : p.hind);
+    const veins = new Path2D(front ? p.veins : p.ribs);
+    g.scale(2,2); g.translate(X,Y); g.lineJoin = 'round'; g.lineCap = 'round';
+    const [x,y] = p.mark;
+    const lead = front ? p.ink : tone[0], light = front ? p.glass : tone[1];
+    const edge = K.goldFill(g,0,-45,14,39);
+    g.strokeStyle = '#281018'; g.lineWidth = 6.5; g.stroke(path);
+    g.save(); g.clip(path);
+    const color = g.createLinearGradient(7,0,front ? x*1.32 : 58,front ? y*1.32 : 9);
+    color.addColorStop(0,lead); color.addColorStop(.41,light);
+    color.addColorStop(.68,front ? '#fff0c0' : tone[2]); color.addColorStop(.96,lead);
+    g.fillStyle = color; g.fill(path);
+    // The iridescence belongs to the glass. Keep the dark inner edge and
+    // gilded veins crisp, without putting a sharpening filter on the card.
+    if (!shell) shell = I.tile(I.shell,W*2,H*2,88,.72,[222,213,192,255],1);
+    g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .84;
+    g.drawImage(shell,-X,-Y,W,H);
+    g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .75;
+    g.drawImage(shell,-X,-Y,W,H); g.restore();
+    g.strokeStyle = lead; g.lineWidth = p.dragon ? 6 : 10; g.stroke(path);
+    g.lineWidth = 3.8; g.stroke(veins);
+    g.strokeStyle = '#ffda8a'; g.lineWidth = 1.8; g.stroke(veins);
+    if (front) inlay(g,p.mark,moon,tone);
+    g.restore();
+    g.strokeStyle = edge; g.lineWidth = 3; g.stroke(path);
+    return c;
+  }
+  function pair(natal) {
+    const sun = natal ? natal.sun : 0, moon = natal ? natal.moon : 0;
+    if (!last || last.sun !== sun || last.moon !== moon) {
+      const p = plates[sun];
+      last = { sun, moon, dragon:p.dragon, fore:cut(p,moon,true), hind:cut(p,moon,false) };
+    }
+    return last;
+  }
+  const tail = new Path2D('M-5 10 Q-5 41 0 58 Q5 41 5 10Z');
+  const antenna = new Path2D('M-6 -14 Q-8 -31 -19 -33 M6 -14 Q8 -31 19 -33');
+  function body(g, dragon, moon) {
+    g.lineJoin = 'round';
+    const path = dragon ? tail : antenna;
+    g.strokeStyle = '#2c110b'; g.lineWidth = 5; g.stroke(path);
+    if (dragon) { g.fillStyle = enamel[moon%4][0]; g.fill(tail); }
+    g.strokeStyle = '#ffdc92'; g.lineWidth = 2.3; g.stroke(path);
+    g.fillStyle = '#fff3bf';
+    if (dragon) {
+      for (let j=0; j<3; j++) g.fillRect(-4+j,28+8*j,8-2*j,2);
+      g.fill(K.star4(0,55,6,.45));
+    } else {
+      g.fill(K.circle(-19,-33,3.4)); g.fill(K.circle(19,-33,3.4));
+    }
+  }
+  function draw(g,natal,t,still,small,flight,lift) {
+    const w = pair(natal);
+    g.imageSmoothingQuality = 'high';
+    // The wings hinge in depth. The slower rear pair follows the forewings.
+    // A dragonfly beats in counterphase and holds a much flatter plane.
+    const speed = w.dragon ? 9 : 3.5;
+    const phase = still ? 0 : t*(small ? speed*.46 : speed) + .51*Math.sin(1.7*t);
+    const effort = Math.min(1,lift*.56+flight);
+    function wing(image,front) {
+      const lag = front ? 0 : w.dragon ? Math.PI : .84;
+      const stroke = still ? 0 : lerpBeat(phase-lag,t*(w.dragon?32:16)-lag,flight);
+      const fold = (.5+.5*stroke)*(small ? .62 : 1);
+      const squeeze = w.dragon ? .04+.05*effort : .15+.18*effort;
+      const sweep = w.dragon ? .045 : .084;
+      g.save();
+      g.rotate((front ? -1 : 1)*(.03 + sweep*stroke + .045*effort));
+      g.scale(1-squeeze*fold,1);
+      if (!front) {
+        const [width,height,angle] = rear[w.moon%4];
+        g.rotate(angle); g.scale(width,height);
+      }
+      g.drawImage(image,-X,-Y,W,H);
+      g.restore();
+    }
+    for (const side of [-1,1]) {
+      g.save(); g.scale(side,1);
+      wing(w.hind,false); wing(w.fore,true);
+      g.restore();
+    }
+    body(g,w.dragon,w.moon);
+  }
+  function lerpBeat(slow,fast,k) { return (1-k)*Math.sin(slow)+k*Math.sin(fast); }
+
+  root.TSWings = {draw};
+})(window);
+
+</script>
+<script>
 /* Today's Sign: a row of four cards, and the light that moves over them. Canvas 2D.
    The cards are one painting (see paint.js and card.js). They stand in a row and one is in front: the chart first,
    then where to go, what to eat, what to drink. Those three lie face down until the mood is given, and each turns
@@ -10672,79 +10894,43 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     }
     g.globalCompositeOperation = 'source-over';
     fireflyMark(g, x, y, q * (.69 + .12*(big-1)), t, {
-      al:o.al, on:0, hot:0, fl:fl, br:br, still:still, wake:0, space:1, small:true, flight:o.flight || 0
+      wings:o.wings, al:o.al, on:0, hot:0, fl:fl, br:br, still:still, wake:0, space:1, small:true, flight:o.flight || 0
     });
   }
-  // Cloisonné moth. The two pairs of wings hinge separately. Their shell,
-  // outline and veins are cut once, so only the reflected light moves.
-  var mothWings;
-  function cutWings() {
-    var shell = cutInlay('shell', 72, 72, 49, .7, [239,229,203], 1);
-    function wing(outline, vein, cool) {
-      var c = canvasOf(72,72), g = c.getContext('2d');
-      var shape = new Path2D(outline);
-      g.translate(5,48); g.lineJoin = 'round';
-      g.lineWidth = 7; g.strokeStyle = '#3B1B0F'; g.stroke(shape);
-      g.save(); g.clip(shape); g.drawImage(shell,-5,-48);
-      var nacre = g.createLinearGradient(8,0,44,-27);
-      nacre.addColorStop(0,cool ? '#58898E' : '#AE8C65');
-      nacre.addColorStop(.44,'rgba(255,246,216,.36)');
-      nacre.addColorStop(.78,'rgba(225,254,255,.58)'); nacre.addColorStop(1,'#FFFBDD');
-      g.fillStyle = nacre; g.fill(shape);
-      g.lineWidth = 2; g.strokeStyle = '#AF813A'; g.stroke(new Path2D(vein)); g.restore();
-      g.lineWidth = 3.7; g.strokeStyle = K.goldFill(g,44,-36,24,9); g.stroke(shape);
-      return c;
-    }
-    return {
-      fore: wing('M4 1 C16 -28 37 -23 53 -37 Q51 -6 4 1Z', 'M8 -2 Q32 -11 44 -24',false),
-      hind: wing('M3 0 Q24 -12 43 -10 Q34 17 3 3Z','M8 2 Q27 3 35 -5',true)
-    };
-  }
   function fireflyMark(g,x,y,q,t,o) {
-    var wing = mothWings || (mothWings = cutWings()), still = o.still;
+    var still = o.still;
     var al = o.al, on = o.on, wake = o.wake, lift = .54*o.fl + .5*on + .65*o.hot + wake;
-    var phase = still ? 0 : o.small ? t*1.29 : t*3.75 + 1.1*Math.sin(t*1.35);
-    var beat = still ? .4 : .5 + .5*lerp(Math.sin(phase), Math.sin(t*16.2), o.flight || 0);
     var scale = q / K.U * (.96 + .05*o.br + .04*lift - .1*on) * (.84 + .16*o.space);
-    // Keep the outer wing tips on the card at nine o'clock.
-    if (!o.small) scale = Math.min(scale, (Math.min(x, K.W-x)-1)/59);
+    // Leave the pearl centred on the touch target at the two card edges.
+    var fit = o.small ? 1 : clamp((Math.min(x, K.W-x)-2)/(81*scale), .01, 1);
     g.save(); g.translate(x,y); g.globalAlpha = al;
     var shade = g.createRadialGradient(0,0,8,0,0,q*7.2);
     shade.addColorStop(0,'rgba(11,6,13,.94)'); shade.addColorStop(.54,'rgba(15,6,14,.77)');
     shade.addColorStop(1,'rgba(16,7,15,0)'); g.fillStyle = shade; g.fill(K.circle(0,0,q*7.2));
     glow(g,0,0,q*(8.5+2*lift),FLY,.29+.14*o.br+.24*lift);
     g.scale(scale, scale);
-    // A halo of fine gilt, open beneath the pearl. Two travelling sparks
-    // run along it, marking the same path the finger will take.
-    g.strokeStyle = 'rgba(255,216,129,.92)'; g.lineWidth = 2.2;
-    g.beginPath(); g.arc(0,-1,34,.21*PI,.79*PI); g.stroke();
-    g.beginPath(); g.arc(0,-1,34,1.15*PI,1.85*PI); g.stroke();
-    for (var side=-1;side<=1;side+=2) {
-      g.save(); g.scale(side,1);
-      g.save(); g.rotate(.30 + .12*Math.sin(phase-.82) - .095*lift);
-      g.drawImage(wing.hind,-5,-48); g.restore();
-      g.save(); g.rotate(.13 - .31*beat - .09*lift); g.scale(1-.09*beat,1);
-      g.drawImage(wing.fore,-5,-48); g.restore();
-      var a = .3*PI + (still ? 0 : .066*Math.sin(t*1.73));
-      spark(g,34*Math.cos(a),34*Math.sin(a)-1,8+4*o.br,IVORY,.94,0);
-      g.restore();
-    }
+    g.save();
+    g.scale(fit, .86+.14*fit);
+    root.TSWings.draw(g,o.wings,t,still,!!o.small,o.flight || 0,lift);
+    g.restore();
     // The eye of the star stays still while the wings and glint breathe.
     g.lineJoin = 'round'; g.strokeStyle = '#471E09'; g.lineWidth = 6;
-    var star = K.star4(0,0,32,.35);
+    var star = K.star4(0,0,26,.36);
     g.stroke(star); g.fillStyle = K.goldFill(g,-14,-19,14,20); g.fill(star);
     g.strokeStyle = '#FFF0B4'; g.lineWidth = 1.9; g.stroke(star);
     g.fillStyle = '#44210D'; g.fill(K.circle(0,0,16));
     var pearl = g.createRadialGradient(-5,-7,1,0,0,15);
-    pearl.addColorStop(0,'#FFFFFF'); pearl.addColorStop(.44,'#FFFBE5');
-    pearl.addColorStop(.63,rgb(FLY,1)); pearl.addColorStop(.84,'#D9BAB0'); pearl.addColorStop(1,'#805225');
+    // Keep a coloured rim around the white stem glyph even against the gold ring.
+    pearl.addColorStop(0,'#FFFFFF'); pearl.addColorStop(.21,rgb(FLY));
+    pearl.addColorStop(.55,rgb(FLY.map(function (v) { return Math.max(0,v*1.7-215); })));
+    pearl.addColorStop(.76,rgb(mix(FLY,INK,.67))); pearl.addColorStop(.94,rgb(FLY));
+    pearl.addColorStop(1,'#805225');
     g.fillStyle = pearl; g.fill(K.circle(0,0,13.7));
     g.fillStyle = '#FFFEED'; beadCore(g,LIGHT.core,0,0,6,t,still);
-    g.fillStyle = '#FFF9D6'; g.fill(K.star4(0,-34,8.5,.32));
-    g.fillStyle = K.goldFill(g,-3,30,3,47); g.fill(K.star4(0,35,5.5,.49));
+    g.fillStyle = '#FFF9D6'; g.fill(K.star4(0,-26,7,.34));
     g.globalCompositeOperation = 'lighter';
-    glow(g,0,0,29,FLY,.14+.13*lift);
-    spark(g,-4,-6,13+17*lift,IVORY,.55+.38*o.br,0);
+    glow(g,0,0,29,FLY,.07+.11*lift);
+    spark(g,-7,-8,11+16*lift,IVORY,.55+.38*o.br,0);
     g.restore();
   }
 
@@ -10789,8 +10975,8 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     }
     if (chart) {
       var wake = st.castPhase == null ? 0 : smooth(.97,1.29,st.castPhase) * (1-smooth(1.29,CAST_REST,st.castPhase));
-      fireflyMark(g,x,y,U,t,{al:al,on:on,hot:hot,fl:Math.max(fl,pulse),br:br,still:still,wake:wake+.62*(bd.flight||0),space:space,flight:bd.flight});
-    } else smallFirefly(g,x,y,U,t,{al:al,fl:Math.max(fl,pulse),br:br,big:1+1.35*pulse,still:still});
+      fireflyMark(g,x,y,U,t,{wings:st.wings,al:al,on:on,hot:hot,fl:Math.max(fl,pulse),br:br,still:still,wake:wake+.62*(bd.flight||0),space:space,flight:bd.flight});
+    } else smallFirefly(g,x,y,U,t,{wings:st.wings,al:al,fl:Math.max(fl,pulse),br:br,big:1+1.35*pulse,still:still});
     g.restore();
   }
   function ghostPlace(L, st) { // where the keeper of the house is thrown: outward from the bead, never into the wheel; and whether the words must give her the top of the screen
@@ -10874,7 +11060,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     var br=still? .5:.5+.5*Math.sin(t*2.3);
     var glint=still||!bd.say?0:1-smooth(0,.75,t-bd.say.t0);
     fireflyMark(ctx,0,0,(2.37+.59*p.speed+.29*glint)*u,t,{
-      al:al,br:br,fl:glint,on:0,hot:0,wake:0,space:1,small:true,flight:p.speed,still:still});
+      wings:st.wings,al:al,br:br,fl:glint,on:0,hot:0,wake:0,space:1,small:true,flight:p.speed,still:still});
     ctx.restore();
   }
   function wrap2(ctx, str, max) { // one line, or two: broken after the stop, or at the space, nearest the middle
@@ -11391,6 +11577,9 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     D.planets = E.planets(D.b ? bj : nj);
     D.transit = E.planets(c.jd);
     D.person = D.b ? E.person(D.b[0], D.b[1], D.b[2], D.planets) : null;
+    // Use the same instant as the natal wheel, including its noon estimate
+    // on days when the Moon changes sign and the birth time is unknown.
+    D.wings = D.person ? { sun: D.person.sunSign, moon: Math.floor(D.person.moonLon / 30) } : null;
     D.open = !!(D.person && S.opened && S.opened.key === c.key && S.opened.half === D.half && E.MOODS[S.opened.mood]);
     D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && PX) PX.load(pickIds(D.card)); // her pictures of the three are sent for as soon as the three are known
     D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
@@ -11657,7 +11846,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       ground: ground, chartGround: chartGround(), look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, readingSky: during, guardian: speaker(), planets: during ? D.transit : D.planets, transit: D.person ? D.transit : null, aspect: D.sky, selSky: !!V.selSky, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
       bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, own: V.own, reveals: V.kinds,
       moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
-      dm: D.person ? D.person.dm : -1, bead: beadShown(t) && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, flight: V.bead.flight, guide: V.bead.guide, baseAngle: V.bead.to, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null, sky: V.bead.sky || null } : null,
+      wings: D.wings, dm: D.person ? D.person.dm : -1, bead: beadShown(t) && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, flight: V.bead.flight, guide: V.bead.guide, baseAngle: V.bead.to, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null, sky: V.bead.sky || null } : null,
       moodBead: V.mood && D.bead ? window.TSFirefly.read(V.mood.fly, t, S.lang) : null,
       duty: V.duty && D.bead && D.bead.guard ? dutyState() : null,
       single: !!V.ask || inviting() || transitView(), oracle: V.oracle || null,
