@@ -1,0 +1,30 @@
+--- index.html
++++ index.html
+@@ -11068,7 +11068,8 @@
+     var ch = Array.from(str), zh = isZh(str), mid = ch.length / 2, best = -1, bd = 1e9, i;
+     for (i = 1; i < ch.length; i++) if (zh ? /[。，！？、；：]/.test(ch[i - 1]) : ch[i] === ' ') { var d = Math.abs(i - mid); if (d < bd) { bd = d; best = i; } }
+     if (best < 0) best = Math.ceil(mid);
+-    return [ch.slice(0, best).join('').trim(), ch.slice(best).join('').trim()];
++    var two = [ch.slice(0, best).join('').trim(), ch.slice(best).join('').trim()];
++    return ctx.measureText(two[0]).width <= max && ctx.measureText(two[1]).width <= max ? two : wrapEven(ctx, str, max, 0); // too long for two lines: as many as it needs, of even length
+   }
+   function beadReading(st) { var bd = st.bead; return bd && bd.say && bd.say.body ? sayAlpha(st, bd.say) * (1 - clamp(Math.abs(st.pos) * 2.6, 0, 1)) : 0; } // how much of a house's reading is showing: the header gives way to it
+   function beadWords(ctx, L, st, lightUp) {
+@@ -11680,7 +11681,7 @@
+       };
+       var sign = E.SIGNS[D.ctx.moonSign];
+       return { kick: both('今日行运', 'TODAY’S TRANSITS'), hz: Z() ? '月亮在' + sign.zh + '座' : '',
+-        he: N() ? 'Moon in ' + sign.en : '', bz: C.bz, be: C.be,
++        he: N() ? 'Moon in ' + sign.en : '', bz: D.bead && D.bead.today ? (Z() ? D.bead.today[1] : '') : C.bz, be: D.bead && D.bead.today ? (N() ? D.bead.today[0] : '') : C.be,
+         hint: both('沿星盘拖动萤火珠', 'DRAG THE LIGHT AROUND THE RIM') };
+     }
+     if (i === 0) return { kick: C.kick, hz: C.hz, he: C.he, bz: C.bz, be: C.be, hint: !D.person ? both('轻点这张牌', 'TAP THE CARD') : !S.hintSwipe ? both('向左滑，看下一张', 'SWIPE FOR THE NEXT') : !S.hintHold ? both('长按这张牌，看八字', 'PRESS AND HOLD FOR YOUR PILLARS') : '' };
+@@ -12388,7 +12389,7 @@
+   }
+   function beadHouseOf(sign) { return E.mod(sign - D.person.sunSign, 12) + 1; }
+   function beadLine(pair) { return { l1: '', l2: Z() ? pair[1] : pair[0], l3: Z() && N() ? pair[0] : '' }; }
+-  function beadHouseLine(h) { var x = D.bead.list[h], t = Z() ? x.zh : x.en; if (D.open && h === 7 && D.pair && D.bead.guard && window.TSGuardian && window.TSGuardian.has(D.pair.pr.b.who)) { var pw = D.pair.words, zi = Z() ? 1 : 0, pc = E.GUARD_COLOR[D.pair.pr.b.who]; return { l1: (zi ? T.pairTag[1] : T.pairTag[0].toUpperCase()).replace('{N}', zi ? D.pair.name : D.pair.name.toUpperCase()), body: [pw.rel[zi]], roast: pw.topic[zi], l3: pw.lead[zi], tone: 'm', house: 7, fig: D.bead.guard.who, pair: { who: D.pair.pr.b.who, rgb: pc ? pc[2] : null, rel: D.pair.pr.rel, lead: D.pair.pr.lead } }; } /* someone has been added: the house of the person beside you is the two of you today */ return { l1: Z() ? t[0] : t[0].toUpperCase(), body: [t[1], t[2]], roast: t[3], l3: Z() && N() ? x.en[3] : '', tone: x.rel === 'same' ? 'h' : x.tone, house: h, fig: speaker() }; } // which house and what it keeps; who is there today; what that means; and last its own cheek
++  function beadHouseLine(h) { var x = D.bead.list[h], t = Z() ? x.zh : x.en; if (D.open && h === 7 && D.pair && D.bead.guard && window.TSGuardian && window.TSGuardian.has(D.pair.pr.b.who)) { var pw = D.pair.words, zi = Z() ? 1 : 0, pc = E.GUARD_COLOR[D.pair.pr.b.who]; return { l1: (zi ? T.pairTag[1] : T.pairTag[0].toUpperCase()).replace('{N}', zi ? D.pair.name : D.pair.name.toUpperCase()), body: [pw.rel[zi]], roast: pw.topic[zi], l3: pw.lead[zi], tone: 'm', house: 7, fig: D.bead.guard.who, pair: { who: D.pair.pr.b.who, rgb: pc ? pc[2] : null, rel: D.pair.pr.rel, lead: D.pair.pr.lead } }; } /* someone has been added: the house of the person beside you is the two of you today */ return { l1: Z() ? t[0] : t[0].toUpperCase(), body: [t[1] + (Z() ? '' : ' ') + t[2], t[4]], roast: t[3], l3: Z() && N() ? x.en[3] : '', tone: x.rel === 'same' ? 'h' : x.tone, house: h, fig: speaker() }; } // which house and what it keeps; who is there today; what that means; and last its own cheek
+   function beadWhere() {
+     var say = D.bead.say, go = D.open && D.rows ? D.rows.go : null; if (!go) return beadLine(say.home);
+     return beadLine(go.item.kind === 'stay' ? say.stay : [say.go[0].replace('{X}', go.te), say.go[1].replace('{X}', go.tz)]);

@@ -1,0 +1,366 @@
+--- engine.js
++++ engine.js
+@@ -1362,6 +1362,7 @@
+     var voice = opts.voice === false ? null : GUARD_VOICE[guard.who], wear = wearOfDay(p, ctx);
+     var soft = opts.mood === 'low', list = [null], h, home = mod(ctx.moonSign - p.sunSign, 12) + 1, hard = 0;
+     var TR = opts.transit === false ? null : readings; // false retains the legacy Moon-only house text
++    var nat = opts.natal || planets(p.jd), act; // [stream:plain]
+     for (h = 1; h <= 12; h++) {
+       var sign = mod(p.sunSign + h - 1, 12), here = sky.filter(function (b) { return b.sign === sign; }), names = BEAD_BODIES.filter(function (n) { return here.some(function (b) { return b.name === n; }); }),
+         retro = here.some(function (b) { return b.name === 'mercury' && b.retro; }), H = BEAD_HOUSE[h], who = null, key, cheek, k, rel = beadRel(h, home), tr = TR ? TR[h] : null, tone = rel === 'same' ? '' : tr ? tr.tone : BEAD_TONE[rel] || '', chat = null;
+@@ -1379,9 +1380,10 @@
+       else if (tr && who === 'moon') mean = ['Today your mind turns to {T}.', '今天你最在意的是{T}。'];
+       else if (tr && !retro && (tone === 't' || tone === 'g')) mean = BEAD_DO[h][tone];
+       if (voice) cheek = soft && tone === 't' && voice.soft ? voice.soft[(hash(p.key + '|' + ctx.key + '|easy') + hard++) % voice.soft.length] : voice.house[h][rel === 'same' ? 'h' : tone]; // the last line is hers, at every house
++      act = null; if (tr) { var pl = plainHouse(p, ctx, h, sign, names, retro, tr, focus, tone, soft, nat, cheek); at = pl.at; mean = pl.mean; act = pl.act; } // [stream:plain]: what is happening, what it means here, one thing to do
+       list.push({ house: h, sign: sign, bodies: names, who: who, rel: rel, tone: tone, lead: focus, score: tr ? tr.score : 0,
+-        en: [BEAD_NUM_EN[h] + ' house · ' + H[0], at[0], mean[0].replace('{T}', H[2]), cheek[0]],
+-        zh: ['第' + BEAD_NUM_ZH[h] + '宫 · ' + H[1], at[1], mean[1].replace('{T}', H[3]), cheek[1]] });
++        en: [BEAD_NUM_EN[h] + ' house · ' + H[0], at[0], mean[0].replace('{T}', H[2]), cheek[0]].concat(act ? [act[0]] : []),
++        zh: ['第' + BEAD_NUM_ZH[h] + '宫 · ' + H[1], at[1], mean[1].replace('{T}', H[3]), cheek[1]].concat(act ? [act[1]] : []) });
+     }
+     var luck = transitLuck(readings), grp = opts.mood ? BEAD_MOODS[opts.mood] : null;
+     var gw = guardianWords(guard), ws = voice && voice.wear ? voice.wear : WEAR_SAY;
+@@ -1389,7 +1391,7 @@
+     if (wear) { var gc = guard ? GUARD_COLOR[guard.who] : null, w2 = gc ? (voice && voice.wear2 ? voice.wear2 : WEAR_SAY2) : ws; // a second colour: the one on duty's own
+       if (gc) wear.accent = { en: gc[0], zh: gc[1], rgb: gc[2] };
+       wear.say = [w2[0].replace('{C}', wear.en.toLowerCase()).replace('{A}', gc ? gc[0] : ''), w2[1].replace('{C}', wear.zh).replace('{A}', gc ? gc[1] : '')]; }
+-    return { home: home, soft: soft, list: list, say: BEAD_SAY, luck: luck, react: grp ? BEAD_REACT[luck.kind][grp] : null, card: BEAD_CARD, dm: p.dm, self: BEAD_SELF[p.dm], guard: guard, wear: wear };
++    return { home: home, soft: soft, list: list, say: BEAD_SAY, luck: luck, react: grp ? BEAD_REACT[luck.kind][grp] : null, card: BEAD_CARD, dm: p.dm, self: BEAD_SELF[p.dm], guard: guard, wear: wear, today: TR ? plainToday(p, ctx) : null };
+   }
+ 
+   // Work added by a stream goes under its own mark below, and nowhere else in this stretch of the file.
+@@ -1564,8 +1566,7 @@
+   function guardianWords(g) {
+     if (!g) return null;
+     var en = PLANET_EN[g.who], zh = PLANET_ZH[g.who], sign = SIGNS[g.sign];
+-    var why = g.natal ? contactWords(g.who, g.natal, g.angle) :
+-      [en + ' in your ' + BEAD_NUM_EN[g.house] + ' house', zh + '经过你的第' + BEAD_NUM_ZH[g.house] + '宫'];
++    var why = plainWhy(g); // [stream:plain]
+     return { why: why, post: [en + ' in ' + sign.en, zh + '在' + sign.zh + '座'] };
+   }
+ 
+@@ -1651,17 +1652,17 @@
+         { t: ['Hey, listen—I’ll take tonight’s messages. Phone off. Sleep.', '诶我跟你说——今晚的消息我替你收着。关机，睡。'], g: ['Alone is good today. I’ll hush—shut the door, play a song.', '今天一个人待着正好。我不吵你——门关上，听首歌。'], m: ['Hey, listen—no. Nothing. Not a word here today. Daydream.', '诶我跟你说——没了。这块今天真没消息。发会儿呆。'], h: ['Got it, I’m too loud. Shutting up. Phone face down.', '懂了，嫌我吵。我闭嘴。你把手机扣过去。'] }]
+     },
+     venus: { // lazy and lovely: pretty comes first, something sweet, lie down
+-      hello: { with: ['I’m on duty today. Right next to you, and not budging.', '今天我当班呀。就挨着你坐，哪儿也不去。'], kind: ['I’m on duty today, darling. Let’s eat something nice.', '今天我当班呀。高兴，带你吃好的去。'], hard: ['I’m on duty today. I’m not moving. Neither are you.', '今天我当班。我不想动，你也别动。'] },
++      hello: { with: ['I’m on duty today. Sit by me. You photograph better.', '今天我当班呀。坐我旁边，拍照显你好看。'], kind: ['I’m on duty today. Good mood. Dinner somewhere pretty.', '今天我当班。心情好，带你去个漂亮地方吃饭。'], hard: ['I’m on duty today. Bad mood. Don’t ruin my make-up.', '今天我当班。心情不美，别惹我，妆会花。'] },
+       wear: ['Wear {C} today. Pretty comes first.', '今天穿{C}嘛。好看最重要。'],
+       wear2: ['Wear {C} today, a touch of {A}. Pretty comes first.', '今天穿{C}，再配一点{A}嘛。好看最重要。'],
+       soft: [['Let’s not look at this one today. It only upsets you.', '这块今天不看了嘛。看了闹心，咱不看。'], ['Leave it. Eat something sweet. I can’t be bothered either.', '先搁着。吃口甜的嘛，这事我也懒得管。'], ['Nobody gets to bother you today. Not this, either. Lie down.', '今天谁也别想为难你，这块也不行。躺着嘛。']],
+       house: [null,
+-        { t: ['Hair won’t behave? Take ten more minutes. So you’re late.', '头发不听话就多弄十分钟。迟到就迟到嘛。'], g: ['Shame to waste that face today. Take a picture. Keep it.', '今天这张脸不拍可惜了呀。拍一张，存着。'], m: ['Nobody’s looking today. Skip washing your hair. Hat on, go.', '反正今天没人看。头不洗了，帽子一扣就走。'], h: ['Quite right. Take your time at the mirror. I won’t rush you.', '这就对了呀。镜子多照一会儿，我不催你。'] },
++        { t: ['Hair won’t behave? Take ten more minutes. So you’re late.', '头发不听话就多弄十分钟。迟到就迟到嘛。'], g: ['Shame to waste that face today. Take a picture. Keep it.', '今天这张脸不拍可惜了呀。拍一张，存着。'], m: ['Nobody’s looking? Look good anyway. Do your brows at least.', '没人看也要好看。至少把眉毛画了。'], h: ['Quite right. Take your time at the mirror. I won’t rush you.', '这就对了呀。镜子多照一会儿，我不催你。'] },
+         { t: ['Not the pricey one today: bookmark it. The little cake, yes.', '今天花钱容易后悔。贵的先收藏，小蛋糕照买嘛。'], g: ['Good eye today. The one you keep going back to: buy it.', '今天眼光好。看了好久的那件，下单嘛。'], m: ['No sums today. Order a proper lunch. Don’t make do.', '今天不用算钱。午饭点个好的嘛，别凑合。'], h: ['Want it? Buy it. The tasty one first, then the pretty one.', '想要就买。先买那个好吃的，再买那个好看的。'] },
+         { t: ['Tongue-tied today? Don’t type. Send a sticker. Cute will do.', '今天嘴笨就别打字了，发个表情包，可爱就行。'], g: ['You’re all honey today. Compliment someone. They’ll remember.', '今天嘴甜。挑个人夸一句嘛，人家能记好久。'], m: ['No messages? Put up a prettier profile picture. Let them ask.', '没人发消息？那换个好看的头像嘛，等他们来问。'], h: ['Then say it. Too lazy to type? Voice note. You sound lovely.', '那就说呀。懒得打字就发语音，你声音好听。'] },
+-        { t: ['Family nagging? I won’t hear it. Say mm and shut your door.', '家里说你，我可不爱听。嗯两声，回屋关门。'], g: ['Go on, be the baby: tell home you’re craving their cooking.', '跟家里撒个娇嘛：就说馋家里的菜了。'], m: ['No one at home needs you today. Bed unmade. Who’s looking?', '家里今天没人找你。被子就不叠了，没人看。'], h: ['Then make the place prettier. Buy flowers on the way home.', '那就把家里弄好看点呀。回去路上买束花。'] },
+-        { t: ['Don’t text first today. You’re the pretty one. Let them fret.', '今天别先发消息。你好看，该着急的不是你。'], g: ['Go out today. Ask the one who flatters you, not the killjoy.', '今天去玩嘛。约那个会夸你的人，别约扫兴的。'], m: ['Nobody’s asked? Your show, then. Three in a row. Go on.', '没人约就自己玩呗。追的那部剧，今天连看三集。'], h: ['At last, something that matters. Ask them now. Don’t wait.', '总算想点正经事了呀。现在就约，别等人家开口。'] },
+-        { t: ['Chores are a bore today. Do one. You never saw the rest.', '今天活儿烦人。挑一件做，剩下的装没看见嘛。'], g: ['Tidy one shelf of the wardrobe today. Pretty things in front.', '今天干活不累。衣柜理一格，好看的挂前头。'], m: ['Nothing has to be done today. Go on, order in. No dishes.', '今天没什么非做不可的。点外卖嘛，碗也不用洗。'], h: ['Must you? Fine. One chore done, one sweet bite.', '非想这个呀？行吧。做完一件，吃口甜的。'] },
++        { t: ['Family nagging? I won’t hear it. Say mm and shut your door.', '家里说你，我可不爱听。嗯两声，回屋关门。'], g: ['Go on, be the baby: tell home you’re craving their cooking.', '跟家里撒个娇嘛：就说馋家里的菜了。'], m: ['Quiet at home. Light a candle. Make the room pretty.', '家里今天清静。点个香薰，把屋子弄好看点。'], h: ['Then make the place prettier. Buy flowers on the way home.', '那就把家里弄好看点呀。回去路上买束花。'] },
++        { t: ['Don’t text first today. You’re the pretty one. Let them fret.', '今天别先发消息。你好看，该着急的不是你。'], g: ['Go out today. Ask the one who flatters you, not the killjoy.', '今天去玩嘛。约那个会夸你的人，别约扫兴的。'], m: ['Nobody’s asked? Their loss. Face mask, one episode.', '没人约？他们的损失。敷个面膜，追部剧。'], h: ['At last, something that matters. Ask them now. Don’t wait.', '总算想点正经事了呀。现在就约，别等人家开口。'] },
++        { t: ['Chores are a bore today. Do one. You never saw the rest.', '今天活儿烦人。挑一件做，剩下的装没看见嘛。'], g: ['Tidy one shelf of the wardrobe today. Pretty things in front.', '今天干活不累。衣柜理一格，好看的挂前头。'], m: ['Nothing has to be done today. Go and get your nails done.', '今天没什么非做不可的。去做个指甲嘛。'], h: ['Must you? Fine. One chore done, one sweet bite.', '非想这个呀？行吧。做完一件，吃口甜的。'] },
+         { t: ['If they vex you, don’t fight. Too tiring. Wait to be coaxed.', '对方今天气你？不吵，吵架累。晾一会儿，等人来哄。'], g: ['Want their company today? Say so, darling. Who’d refuse you?', '今天想让人陪就直说嘛。你开口，谁舍得不来。'], m: ['They’re busy today. Just as well. No sharing the good bits.', '今天人家都忙。也好，好吃的不用分人了。'], h: ['Say so, then. Why hold it in? Send three words: I miss you.', '想就说呀，憋着干嘛。发三个字：想你了。'] },
+         { t: ['The bill isn’t pretty today. One eye shut, one quick look.', '今天账单不好看。闭一只眼看一下嘛，就一下。'], g: ['Who owes you a dinner? Collect today. Pick the pricey place.', '谁欠你一顿饭？今天去讨。挑贵的那家嘛。'], m: ['Nobody’s prying today. Keep your secret. Mystery suits you.', '今天没人套你话。秘密接着捂，捂着显得你神秘。'], h: ['How tiring. Pay off the smallest one. Then think no more.', '想这个多累呀。先还最小的那笔，还完就不想了。'] },
+         { t: ['Travel’s a bother today. Take a cab. Why crease your clothes?', '今天路上不顺。打车吧，衣服挤皱了多不值。'], g: ['Book that trip today. Go on. Window seat, for the photos.', '想去的地方今天订嘛。要靠窗的，拍照好看。'], m: ['No study today, no scolding. Buy a pretty pen. Call it prep.', '今天不学也没人说你。买支好看的笔嘛，算预习。'], h: ['Then take the books out. Find a pretty coffee shop.', '那就出门学嘛。挑家漂亮的咖啡店，带上书。'] },
+@@ -1841,12 +1842,300 @@
+     return { rel: fill(PAIR_REL[pr.rel]), topic: fill(pr.rel === 'apart' ? PAIR_APART[pr.pick] : PAIR_TOPIC[pr.house][pr.rel]), lead: fill(PAIR_LEAD[pr.lead]), sayA: va ? va.house[7][k] : null, sayB: vb ? vb.house[7][k] : null };
+   }
+ 
++  // ---- [stream:plain] ----
++  /* The readings of the twelve houses, said so they can be followed (the owner, 2026-12-20: they read like riddles). A house is read in four steps,
++     each in both languages:
++       1. what is happening, plainly: which planet is doing what to which of hers, the angle in plain words first and its name after; or who is only
++          passing through, and for how long; or that nothing touches the house today (en[1], zh[1]);
++       2. what that means here: what the moving planet brings, what hers stands for in her, what the angle does between them, and so what is likely in
++          this part of life today; where the house is quiet, why the planet there does little today (en[2], zh[2]);
++       3. one thing to do (en[4], zh[4]: appended, so that the four lines before it keep their places);
++       4. the one on duty has the last word (GUARD_VOICE, en[3], zh[3], as before). Her lines are written for the house and how it stands today, and so
++          are the second half of step 2 (PL_EVENT) and step 3 (PL_DO): the three are written to follow one another.
++     A sentence is put together from parts written to be put together. Each part has two or three wordings, chosen by hash() of person, day and house,
++     so that the same sentence does not come back day after day. Nothing is said that transitsOf() does not compute. */
++  var PL_PUSH = { // what a moving planet brings, on a hard angle and on a kind one
++    sun: { t: ['glare', '强光'], g: ['light', '光'] }, moon: { t: ['moodiness', '情绪'], g: ['warmth', '温柔'] }, mercury: { t: ['chatter', '杂音'], g: ['quick wit', '灵光'] },
++    venus: { t: ['temptation', '诱惑'], g: ['sweetness', '甜头'] }, mars: { t: ['heat', '火气'], g: ['drive', '冲劲'] }, jupiter: { t: ['appetite for more', '大胃口'], g: ['luck', '好运'] },
++    saturn: { t: ['weight', '压力'], g: ['steadiness', '定力'] }, uranus: { t: ['jolt', '变数'], g: ['spark', '新点子'] }, neptune: { t: ['haze', '迷雾'], g: ['dreaminess', '灵感'] },
++    pluto: { t: ['grip', '狠劲'], g: ['depth', '韧劲'] }
++  };
++  var PL_MINE = { // what one of her own planets stands for in her: [en, zh as "管…的", zh as "你的X管…"]
++    sun: ['your energy and confidence', '管精神头的', '精神头和自信'], moon: ['your moods and sense of safety', '管情绪的', '情绪和安全感'],
++    mercury: ['how you think and talk', '管说话、想事的', '说话和想事'], venus: ['what you like and who you warm to', '管喜好和感情的', '喜好和感情'],
++    mars: ['your drive and temper', '管干劲和脾气的', '干劲和脾气'], jupiter: ['your appetite and luck', '管胃口和运气的', '胃口和运气'],
++    saturn: ['your duties and worries', '管责任和压力的', '责任和压力'], uranus: ['your urge to change things', '管求新求变的', '求新求变'],
++    neptune: ['your hunches and imagination', '管直觉和想象的', '直觉和想象'], pluto: ['what you hold on to hardest', '管执念的', '最放不下的东西']
++  };
++  var PL_ANG = { // the angle in plain words, and its name; then what it does, said two ways (zh: {T} the moving one, {P} what it brings, {R}{N} hers)
++    0: { f0: ['{T} sits on your {N}', '{T}叠在你的{N}上'], d: ['0°', '0 度'], a: ['a conjunction', '合相'], f1: ['sitting right on', '{T}的{P}直接叠在你{R}{N}上，'], f2: ['sits right on', '正好叠在上面'] },
++    60: { f0: ['{T} lends your {N} a hand', '{T}给你的{N}搭把手'], d: ['60°', '60 度'], a: ['a sextile', '六合'], f1: ['lending a hand to', '{T}的{P}正给你{R}{N}搭把手，'], f2: ['helps', '给它搭把手'] },
++    90: { f0: ['{T} pushes against your {N}', '{T}跟你的{N}顶着'], d: ['90°', '90 度'], a: ['a square', '相刑'], f1: ['grinding against', '{T}的{P}正跟你{R}{N}顶着，'], f2: ['pushes against', '跟它顶着'] },
++    120: { f0: ['{T} flows with your {N}', '{T}顺着你的{N}走'], d: ['120°', '120 度'], a: ['a trine', '相拱'], f1: ['flowing with', '{T}的{P}正顺着你{R}{N}走，'], f2: ['flows with', '顺着它走'] },
++    180: { f0: ['{T} pulls at your {N}', '{T}从对面拉你的{N}'], d: ['180°', '180 度'], a: ['an opposition', '相冲'], f1: ['pulling against', '{T}的{P}正跟你{R}{N}对着拉扯，'], f2: ['pulls at', '从对面拉它'] }
++  };
++  var PL_AT = { // step 1
++    angle: [['Today {t} is {D} from your birth {N} ({A}).', '{T}今天跟你出生时的{N}成 {D}（{A}）。'],
++      ['{T} is {D} from your birth {N} ({A}).', '{T}跟你出生时的{N}成 {D}（{A}）。'],
++      ['{T} is {D} from the {N} you were born with, in this house ({A}).', '今天天上的{T}，跟你出生时在这宫的{N}成 {D}（{A}）。'],
++      ['Your birth {N}, in this house, has {t} at {D} to it today ({A}).', '你出生时落在这宫的{N}，今天和{T}成 {D}（{A}）。']],
++    on: [['Today {t} sits right on your birth {N} (a conjunction).', '{T}今天正好走到你出生时{N}的位置上（合相）。'],
++      ['{T} has reached the {N} you were born with, in this house (a conjunction).', '今天{T}跟你出生时在这宫的{N}叠在了一起（合相）。'],
++      ['{T} is on your birth {N} (a conjunction).', '{T}跟你出生时的{N}叠在一起（合相）。']],
++    here: [['{T} is passing through {S} {W}, which is this house of yours{O}.', '{T}{W}正走在{S}座，也就在你这一宫{O}。'],
++      ['{W2}, {t} has been in {S}, right in this house{O}.', '{W}{T}都在{S}座，正好落在这一宫{O}。']],
++    moon: [['The Moon is in {S} today, right in this house.', '月亮今天走到{S}座，正好在你这一宫。'], ['Today the Moon is in {S}, and this is its house.', '今天月亮在{S}座，落的就是这一宫。']],
++    retro: [['Mercury is retrograde in {S} these weeks, right in this house.', '水星这几周在{S}座逆行，正好在你这一宫。']],
++    empty: [['No planet passes through this house today, and none touches your birth planets here.', '今天没有星经过这一宫，你出生时在这的星也没被碰到。'],
++      ['This house is empty today: no planet passing, no angle to your birth planets here.', '这一宫今天是空的：没有星路过，也没有星跟你出生时在这的星成角度。'],
++      ['No planet comes near {H} today, and your birth planets here are left alone.', '{H}这块今天没有星路过，你出生时在这的星也没被碰到。']],
++    bare: [['No planet passes through this house today, and none of your birth planets live here.', '今天没有星经过这一宫，你出生时这里也没有星。'],
++      ['This house is empty today, as it was when you were born.', '这一宫今天是空的，你出生时这里也没有星。'],
++      ['No planet comes near {H} today, and there were none here when you were born.', '{H}这块今天没有星路过，你出生时这里也是空的。']]
++  };
++  var PL_HERE = { // step 2 where a planet passing through decides the house: what it does to any house it is in
++    sun: [['the Sun lights up whatever house it passes through', '太阳照到哪宫，哪宫就更显眼、更有劲'], ['the Sun brings attention wherever it goes', '太阳带着光，经过哪宫，哪宫就有人看见']],
++    mercury: [['Mercury brings messages and errands wherever it goes', '水星经过哪宫，哪宫的消息和跑腿就多'], ['Mercury sends news wherever it passes', '水星管消息，走到哪宫，哪宫的事就多些来回']],
++    venus: [['Venus sweetens whatever house it passes through', '金星带着甜头，走到哪宫哪宫就顺一点'], ['Venus brings good things wherever it goes', '金星管好感和甜头，经过哪宫，哪宫就多些好事']],
++    mars: [['Mars heats up whatever house it passes through', '火星带着火气，走到哪宫哪宫就急一点'], ['Mars brings haste and friction wherever it goes', '火星管冲劲和火气，经过哪宫，哪宫就容易起摩擦']],
++    jupiter: [['Jupiter widens whatever house it sits in', '木星待在哪宫，哪宫就多些机会'], ['Jupiter makes more of whatever house it sits in', '木星管放大和好运，待在哪宫，哪宫就容易变大']],
++    saturn: [['Saturn puts weight on whatever house it sits in', '土星待在哪宫，哪宫就多些担子和规矩'], ['Saturn brings rules and pressure wherever it sits', '土星管规矩和压力，待在哪宫，哪宫就得认真熬']],
++    uranus: [['Uranus unsettles whatever house it sits in', '天王星待在哪宫，哪宫就容易出意外'], ['Uranus brings sudden change wherever it sits', '天王星管突然的变动，待在哪宫，哪宫就不按套路来']],
++    neptune: [['Neptune blurs whatever house it sits in', '海王星待在哪宫，哪宫就容易看不清'], ['Neptune brings haze wherever it sits', '海王星管想象和迷雾，待在哪宫，哪宫就容易看走眼']],
++    pluto: [['Pluto slowly reworks whatever house it sits in', '冥王星待在哪宫，哪宫就在慢慢翻新'], ['Pluto works slowly and deep wherever it sits', '冥王星管深处的变化，待在哪宫，哪宫就在大换血']]
++  };
++  var PL_WEAK = { // a planet passing through that does little today on its own: why
++    jupiter: ['Jupiter moves slowly and stays all year; on its own it adds little today', '木星走得慢，一待就是一年，单靠它劲儿不大'],
++    saturn: ['Saturn moves slowly and stays for years; on its own it adds little today', '土星走得慢，一待两三年，单靠它劲儿不大'],
++    uranus: ['Uranus moves very slowly and has been here for years; it adds little today', '天王星走得极慢，这些年一直在这，单靠它劲儿不大'],
++    neptune: ['Neptune moves very slowly and has been here for years; it adds little today', '海王星走得极慢，这些年一直在这，单靠它劲儿不大'],
++    pluto: ['Pluto moves very slowly and has been here for years; it adds little today', '冥王星走得极慢，这些年一直在这，单靠它劲儿不大'],
++    mercury: ['Mercury passing only brings a few more messages, a light touch', '水星路过只是多点消息和跑腿，分量轻'],
++    other: ['{T} is only passing, and on its own adds little today', '{T}只是路过，单靠它劲儿不大']
++  };
++  var PL_WHY = { // why a contact that is there does little today
++    slow: ['but {T} moves slowly: this lasts a while and stands out little today', '不过{T}走得慢，这组一挂好久，今天不突出'],
++    loose: ['but it is still {d}° from exact, and faint', '不过还差 {d} 度才对准，劲儿不大'],
++    mild: ['but on its own it is mild today', '不过单这一组，今天劲儿不大'],
++    even: ['but {O}, and the two even out', '不过{O}，两边一抵']
++  };
++  var PL_MOON = [['the Moon is your feelings: wherever it goes, your mind follows, so ', '月亮管情绪，走到哪宫，心思就容易落在哪：'],
++    ['the Moon carries your moods, and today it carries them here: ', '月亮带着你的情绪走，走到这儿，所以']];
++  var PL_RETRO = ['Retrograde means it seems to walk backward, seen from here; Mercury runs messages, so words and plans about {H} go astray and need redoing.',
++    '逆行就是从地球看它像在倒着走；水星管消息，所以{H}上的话和约定容易传岔、要返工。'];
++  var PL_EMPTY = [['nothing pushes it and nothing blocks it, so ', '没什么推它，也没什么拦它：'], ['nothing is acting on it, so ', '没有哪股劲作用在这儿，所以']];
++  // What is likely in each house today, by how it stands (hard, kind, quiet), two ways each; PL_DO is the thing to do that goes with each, in the same place.
++  var PL_EVENT = [null,
++    { t: [['you may come across a bit sharp today, and be hard on yourself.', '你今天给人的感觉可能有点冲，自己也容易嫌自己。'], ['you may feel off form today and pick at yourself in the mirror.', '今天状态可能不太在线，照镜子、见人都容易挑自己毛病。']],
++      g: [['you look and feel good today; people, and cameras, will notice.', '你今天气色和状态都在线，见人、拍照都容易出彩。'], ['you have some shine today: speaking up and being seen both go well.', '今天整个人比较有劲，说想法、露个脸都占便宜。']],
++      m: [['you yourself have an ordinary day.', '你自己这块今天平平常常。'], ['nobody is watching you especially today.', '今天没人特别盯着你。']] },
++    { t: [['money slips easily today; what catches your eye may cost more than you think.', '花钱容易冲动，看上的东西可能比你想的贵。'], ['paying and ordering come too easily today; you may regret it in a day or two.', '付款、下单容易手松，过两天可能会后悔。']],
++      g: [['money goes your way a little: refunds and a better price are easier to ask for.', '钱这块顺一点，要回款、谈价钱都比平时好开口。'], ['spending on good food or good things is money you won’t regret today.', '花在吃好的、用好的上，今天不太会后悔。']],
++      m: [['money is flat today: no gain, no loss.', '钱这块今天平平，不赚不赔。'], ['your wallet is quiet today, in and out.', '钱包今天进出都平常。']] },
++    { t: [['in texts and group chats, a line may come out sharp or be misread.', '回消息、在群里接话，一句话容易说冲或被听岔。'], ['words come out wrong easily today, and the tone of a text may be misread.', '今天说话容易说岔，打字的语气也容易被误会。']],
++      g: [['talk flows today, and even the hard thing comes out right.', '今天说话顺，平时难开口的话也说得出口。'], ['whatever you say lands today, and replies come easily.', '今天你说什么都有人接，消息也回得顺。']],
++      m: [['talk and messages are ordinary today.', '消息和聊天今天都平常。'], ['nobody is waiting on your reply today.', '今天没人急着等你回话。']] },
++    { t: [['home may be a bit tense; one nagging word could start something.', '家里可能有点别扭，谁一句念叨就容易顶起来。'], ['family may want a word with you today, and not in the nicest tone.', '家里人可能会找你说事，语气不一定好听。']],
++      g: [['home is peaceful today, and talk with family goes easily.', '家里挺太平，跟家里人说话也顺。'], ['being at home feels good today; even tidying up is no effort.', '在家待着舒服，收拾屋子都不觉得累。']],
++      m: [['nothing is happening at home today.', '家里今天没什么事。'], ['home is quiet today.', '家里这块今天平静。']] },
++    { t: [['dates and outings may fall flat, and a text may go out too soon.', '约会、出去玩容易扫兴，想发的消息也可能发得太急。'], ['you may overthink a crush today, and plans may fall through.', '心动的事容易想太多，约好的局也可能临时黄。']],
++      g: [['asking someone out, or just going out to play, is easier than you think.', '约人、出去玩都顺，开口邀约比你想的容易。'], ['fun comes easily today, and romance has something sweet in it.', '今天玩得开，恋爱这块也有甜头。']],
++      m: [['nothing stirs in romance or play today.', '恋爱和玩这块今天没动静。'], ['no plans today; all ordinary.', '今天没什么局，平平常常。']] },
++    { t: [['small things go wrong today: keys, deadlines, the one errand you forgot.', '琐事容易掉链子，钥匙、截止时间这些小东西容易出岔。'], ['the to-do list piles up today, and the chores get on your nerves.', '待办容易越堆越多，做着做着就烦。']],
++      g: [['chores go smoothly; nothing much gets stuck today.', '杂事顺手，今天做什么都不太卡。'], ['your hands are quick today; tidying and errands feel light.', '今天手顺，收拾东西、跑腿都不累。']],
++      m: [['chores are just chores today: no surprises.', '琐事今天没惊喜也没惊吓。'], ['the small things are calm today; nobody is chasing.', '小事今天没人催，也不会出岔。']] },
++    { t: [['the person beside you may be short with you today; small things can flare.', '身边那位今天可能说话冲，容易为小事顶起来。'], ['you and your partner may lock horns, and old grievances come up.', '跟对象或合作的人容易较劲，旧账一翻就没完。']],
++      g: [['the people close to you are easy to talk to today; things get settled.', '身边的人今天好说话，有事商量容易谈拢。'], ['you and that person get on well today; just being together is easy.', '跟那个人今天挺合得来，待在一块儿都舒服。']],
++      m: [['everyone close is busy with their own things today.', '身边人今天各忙各的。'], ['things with them are quiet today.', '跟身边那位今天平平淡淡。']] },
++    { t: [['bills and repayments may pop up, and secrets don’t keep well.', '还款、账单这类事容易冒出来，秘密也不太守得住。'], ['what’s owed may come up today; don’t take on anyone else’s money.', '欠的、借的容易被翻出来，钱上别替人担着。']],
++      g: [['money between people is easy today; talking about it costs no goodwill.', '账这块好说，谈钱今天不伤和气。'], ['what weighs on you is easier to share today.', '心里压着的事今天好开口。']],
++      m: [['nothing moves in the accounts today.', '账这块今天没动静。'], ['what’s owed and what’s hidden both stay quiet today.', '欠着的、藏着的今天都没动静。']] },
++    { t: [['travel may be slow or late today, and study may not sink in.', '出门路上容易堵、容易晚，书也可能看不进去。'], ['trips and bookings can go wrong today, and learning may stall.', '远行、订票容易出岔，学东西也容易卡住。']],
++      g: [['it’s a good day to get away or learn something; tickets and sign-ups go smoothly.', '适合往外走、学点新东西，看票、报名都顺。'], ['your mind is open; learning goes in easily today.', '脑子开阔，学东西今天特别进得去。']],
++      m: [['travel and study are ordinary today.', '出门和学习今天都平常。'], ['nothing is planned here today.', '今天这块没什么安排。']] },
++    { t: [['work may find fault today; the boss or a client may come looking for you.', '工作上容易被挑刺，老板或客户可能突然来找你。'], ['it’s easy to say the wrong thing at work today, or have something sent back.', '会上、群里容易说错话，做的东西可能被打回来。']],
++      g: [['work goes well today; ideas and finished work both get noticed.', '工作顺，提想法、交东西都有人看得见。'], ['your work is recognised today, and the people above you are easier to deal with.', '今天干活有人认，上头说话也比平时好商量。']],
++      m: [['work is routine today; nobody is watching closely.', '工作今天按部就班，没人特别盯着。'], ['nothing big at work today.', '上班今天没什么大事。']] },
++    { t: [['group chats may turn sour, and a friend may cancel on you.', '群里容易聊崩，朋友也可能临时放你鸽子。'], ['a friend may change plans at the last minute; your circle feels a bit off.', '朋友可能临时变卦，圈子里今天有点别扭。']],
++      g: [['friends are lively today; reaching out won’t seem odd.', '朋友这块热闹，今天主动找人一点也不突兀。'], ['seeing friends will feel good today; talk and fun both come easily.', '今天见朋友会开心，聊得来也玩得开。']],
++      m: [['your friends are quiet today.', '朋友这块今天比较安静。'], ['nothing new in the group chats today.', '群里今天没什么新鲜事。']] },
++    { t: [['rest is hard to come by today, and the night may run late on your phone.', '想歇也歇不踏实，晚上容易刷手机刷到很晚。'], ['people keep wanting you today; a moment alone is hard to get.', '身边总有人找，想一个人待会儿都难。']],
++      g: [['your mind can settle today, and tonight’s sleep should be deep.', '今天心能静下来，晚上这一觉会睡得沉。'], ['time alone feels good today, and your head clears.', '一个人待会儿特别舒服，脑子也清楚。']],
++      m: [['nothing disturbs your rest today.', '休息这块今天没什么打扰。'], ['nobody minds when you go to bed today.', '今天没人管你几点睡。']] }];
++  var PL_DO = [null,
++    { t: [['Speak half a beat slower, and go easy on yourself.', '说话慢半拍，别跟自己较劲。'], ['One look in the mirror, then go. Tired? Say you slept badly.', '照一眼镜子就走，脸色不好就说没睡好。']],
++      g: [['Take the photo, and see the people you want to see.', '想拍照就拍，想见的人今天去见。'], ['Say your idea today, and stand in the middle.', '有想法今天说出来，站中间别站边上。']],
++      m: [['Go plain. There’s nobody to perform for.', '素着过就行，今天不用表现给谁看。'], ['Wear the comfiest thing and go at your own pace.', '穿最舒服的那件，按自己的节奏来。']] },
++    { t: [['Leave the cart overnight; buy it tomorrow if you still want it.', '购物车先放一晚，明天还想要再买。'], ['Check your balance before you pay; big things can wait.', '付款前看一眼余额，大件改天再说。']],
++      g: [['Ask for what you’re owed: refunds, expenses, the split bill.', '该要的钱今天去要：报销、退款、AA。'], ['Eat something good. It’s money well spent.', '想吃口好的就去，这钱花得不冤。']],
++      m: [['Note what you spend; no need to watch the balance.', '记一笔账就行，不用盯着余额看。'], ['Spend as usual; the sums can wait till tomorrow.', '照常花，账明天再算也行。']] },
++    { t: [['Type it, wait half a minute, read the tone again.', '消息打完先别发，过半分钟再看一眼语气。'], ['Text rather than voice notes, and reread anything important.', '能打字就别发语音，要紧的话发前再读一遍。']],
++      g: [['Say the thing you’ve been holding in.', '憋着的那件事，今天说出来。'], ['Answer the message you’ve been sitting on.', '拖着没回的那条，今天回了。']],
++      m: [['Let the group chat pile up; nobody will mind.', '群消息攒着看，漏几条没人怪你。'], ['Leaving them on read for a day is fine.', '已读不回一天也没事，明天再聊。']] },
++    { t: [['If family nags, nod along. Don’t answer back.', '家里要是念叨你，嗯两声就行，别回嘴。'], ['Check your messages early: see if family has texted.', '打开微信，先看一眼家里人有没有找你。']],
++      g: [['Call home today; two minutes of nothing much will do.', '趁今天给家里打个电话，随便唠两句。'], ['Tidy the corner you keep meaning to.', '把一直想收拾的那个角落收拾了。']],
++      m: [['No news is good news; no need to ask.', '没消息就是好消息，不用特意去问。'], ['Home things can sit today; they won’t go off.', '家里那点事今天放着，不会坏。']] },
++    { t: [['Save that text as a draft; send it tomorrow if you still mean it.', '想发的那条先存草稿，明天还想发再发。'], ['If plans fall through, don’t stew; another day works too.', '约好的局要是黄了，别上火，改天一样。']],
++      g: [['Whoever you want to ask: send that one line today.', '想约谁，今天就发那句。'], ['Go out and play; today it isn’t slacking.', '今天出去玩不算摸鱼，去吧。']],
++      m: [['A slow reply means nothing; don’t decode it.', '对方回得慢不代表什么，别琢磨。'], ['Play if you like, lie flat if you like.', '想玩就玩，想躺就躺。']] },
++    { t: [['Pat your pockets before you leave: keys, phone, badge.', '出门前摸一遍兜：钥匙、手机、工牌。'], ['Cross off half the list; do the worst one left first.', '待办先划掉一半，剩下的挑最烦的先做。']],
++      g: [['The small thing you put off: ten minutes today.', '拖了很久的那件小事，今天十分钟弄完。'], ['Run the wash and clear the desk.', '洗衣机转起来，桌面清一清。']],
++      m: [['Carry on as usual.', '该干嘛干嘛，按部就班就行。'], ['Skip two things; nobody will know.', '少做两件也没人知道。']] },
++    { t: [['If they snap, don’t snap back; let them finish.', '对方说话冲就先别接，等人家说完。'], ['Swallow the old grievance; start it today and it won’t end.', '想翻旧账的话咽回去，今天翻了没完。']],
++      g: [['If there’s something to settle, bring it up today.', '有事想商量，今天开口。'], ['Eat with them; you don’t need a reason.', '约那个人一起吃顿饭，不用找理由。']],
++      m: [['Don’t read a missing reply as trouble.', '别把没回消息当成有事。'], ['No need to make conversation; quiet is fine.', '不用特意找话聊，安静点也挺好。']] },
++    { t: [['Look up when the payment is due; don’t wait for the late fee.', '打开看一眼哪天还款，别等滞纳金。'], ['Keep what’s private out of the group chat today.', '不想让人知道的事，今天别往群里发。']],
++      g: [['Someone owes you? Mention it today.', '别人欠你的，今天提一句。'], ['Tell one person you trust what’s on your chest.', '压在心里的事，找个靠谱的人说说。']],
++      m: [['What’s owed can stay owed; nobody’s chasing today.', '欠着的先欠着，今天没人催。'], ['Leave the old accounts alone; nothing new there.', '旧账今天别翻，翻不出新东西。']] },
++    { t: [['Check traffic and weather; leave ten minutes early.', '出门前看一眼路况和天气，早走十分钟。'], ['If it won’t go in, switch chapters.', '看不进去就换一章，别跟一页死磕。']],
++      g: [['Look up tickets for the place you want to go.', '想去的那个地方，今天把票看了。'], ['Open that old bookmark for ten minutes.', '收藏夹里吃灰的那个，点开看十分钟。']],
++      m: [['Skip the far places; a walk round the block counts.', '远的先不想，楼下转一圈也算出门。'], ['Skip study today; it won’t count as lazy.', '不学也行，今天不算偷懒。']] },
++    { t: [['Check email and the work chat early; don’t wait for the boss.', '邮件和工作群提前看一眼，别等老板找你。'], ['Say less in meetings; don’t rush to give a view.', '会上少说两句，别抢着表态。']],
++      g: [['Bring up that idea today; someone will listen.', '想提的那件事今天提，有人听得进去。'], ['Hand in what’s finished; stop fixing it.', '做完的东西今天交，别再改了。']],
++      m: [['Carry on as usual; no drama needed.', '照常做，不用加戏。'], ['Leave on time.', '到点就走，别磨蹭。']] },
++    { t: [['If the group chat blows up, stay out and watch.', '群里要是聊崩了，别下场，看着就行。'], ['If a friend cancels, ask what happened first.', '朋友放你鸽子，先问一句出了什么事。']],
++      g: [['Whoever comes to mind, text them.', '想起谁就给谁发个消息。'], ['If there’s a plan, go; you won’t regret it.', '有局就去，今天去了不会后悔。']],
++      m: [['No invitations is normal; it says nothing about you.', '没人约很正常，不是你人缘的问题。'], ['Don’t post if you don’t want to; nobody’s waiting.', '不发朋友圈也行，没人等着。']] },
++    { t: [['No phone in bed tonight, or it’s two a.m. again.', '今晚手机别带上床，不然又是两点。'], ['If you want to be alone, say so.', '想一个人待着就直说，别硬撑着陪人。']],
++      g: [['Lights out early tonight.', '今晚早点关灯，别熬。'], ['Cancel one thing you dread; nobody will mind.', '推掉一件不想去的事，没人怪你。']],
++      m: [['Sleep if you’re sleepy; if not, don’t count sheep.', '困了就睡，不困也别数羊。'], ['Early or late to bed: you know best.', '早睡晚睡，你自己心里有数。']] }];
++  var PL_DO3 = [null, // a third thing to do, for when the one on duty has already said the other two in her own way
++    { t: ['Do one small thing that makes you feel put together.', '做一件让自己利索的小事，比如洗个头。'], g: ['Post the picture you like.', '挑张喜欢的照片，发出去。'], m: ['Do something just for yourself today.', '今天做件只为自己的小事。'] },
++    { t: ['Unsubscribe from one shop that keeps selling to you.', '退订一个老给你推销的店铺消息。'], g: ['Ask for the better price; it’s easier today.', '买东西问一句能不能便宜点。'], m: ['Glance at what renews this month.', '看一眼这个月有什么自动续费。'] },
++    { t: ['If a call can say it, call.', '说不清的事，打个电话比打字强。'], g: ['Send the message sitting in your drafts.', '草稿箱里那条，今天发出去。'], m: ['Clear your unread in one sweep.', '未读的红点，一口气清掉。'] },
++    { t: ['If home talk heats up, change the subject.', '家里聊到敏感的，换个话题。'], g: ['Send home a photo of your day.', '给家里发张你今天的照片。'], m: ['Water the plant, take out the rubbish.', '浇浇花，把垃圾带下去。'] },
++    { t: ['Don’t check when they were last online.', '今天别去看对方几点在线。'], g: ['Settle where to go this weekend.', '把这周末去哪玩定下来。'], m: ['Watch an episode of something you like.', '找部喜欢的剧，看一集。'] },
++    { t: ['Set a reminder for the thing you’re likeliest to forget.', '最容易忘的那件，定个提醒。'], g: ['Clear one drawer or one shelf.', '理一格抽屉或者一层架子。'], m: ['Write tomorrow’s list, and stop there.', '把明天的待办列好，就够了。'] },
++    { t: ['Talk it over after dinner, not before.', '要谈的事，吃完饭再谈。'], g: ['Thank them for one particular thing.', '为一件具体的小事，跟对方说声谢谢。'], m: ['A short “busy today?” is plenty.', '发一句“今天忙吗”就够了。'] },
++    { t: ['Lend no money today, not even a little.', '今天别借钱出去，小钱也别。'], g: ['Pay back one small debt today.', '欠人的小钱，今天还上。'], m: ['Change one old password.', '换一个用了很久的密码。'] },
++    { t: ['Book only what can be refunded.', '要订的票，挑能退的。'], g: ['Sign up for the course you keep looking at.', '一直在看的那门课，报了。'], m: ['Take a different street home.', '回家换条街走。'] },
++    { t: ['Check what you hand in once more before it goes.', '要交的东西，交之前再核一遍。'], g: ['Write your best idea down in one line.', '把最好的那个想法写成一句话。'], m: ['Take your whole lunch break.', '午休歇足，别边吃边干活。'] },
++    { t: ['Mute the noisiest group for today.', '最吵的那个群，今天先静音。'], g: ['Name a time and place in the group.', '在群里定个时间地点。'], m: ['Like a friend’s post; that’s enough.', '给朋友的动态点个赞就够了。'] },
++    { t: ['Do Not Disturb on, an hour before bed.', '睡前一小时开勿扰。'], g: ['A hot shower, then bed.', '洗个热水澡，然后上床。'], m: ['Ten quiet minutes, no screen.', '留十分钟，不看屏幕。'] }];
++  var PL_MOONDO2 = [null, ['Do your hair properly today.', '把头发好好弄一下。'], ['Buy yourself one small treat.', '给自己买个小东西。'], ['Answer the messages you’ve left.', '没回的消息，今天回了。'],
++    ['Send home a photo.', '给家里发张照片。'], ['Plan something fun for tonight.', '今晚给自己安排点好玩的。'], ['Clear one small corner.', '收拾一个小角落。'], ['Text them first today.', '今天你先给那个人发消息。'],
++    ['Write it down, then close the notebook.', '把那件事写下来，再合上本子。'], ['Walk somewhere new.', '去个没去过的地方走走。'], ['Finish one piece of work properly.', '把手上一件活做完整。'],
++    ['Say hello in the group chat.', '在群里冒个泡。'], ['Cancel one plan if you need to.', '不想去的局，推掉一个。']];
++  var PL_STOP = '今天的了你我他她它是不也就都在这那个一要有没别把给去来说吧呢啊嘛呀哦么还再先会能着过得地很真好们人点下上里什怎样事儿就';
++  function plRepeat(a, b) { // how much of b says a again: pairs of characters in common (twice over), and characters that are not little words
++    function grams(x) { var c = Array.from(x.replace(/[，。、？！：；…—\s“”‘’（）]/g, '')), g = {}, i; for (i = 0; i + 1 < c.length; i++) if (c[i] + c[i + 1] !== '今天') g[c[i] + c[i + 1]] = 1; return g; }
++    function chars(x) { var o = {}; Array.from(x).forEach(function (c) { if (/[\u3400-\u9fff]/.test(c) && PL_STOP.indexOf(c) < 0) o[c] = 1; }); return o; }
++    var ga = grams(a), gb = grams(b), ca = chars(a), cb = chars(b), ng = 0, nc = 0, q;
++    for (q in ga) if (gb[q]) ng++; for (q in ca) if (cb[q]) nc++;
++    return { same: ng >= 2 || nc >= 3, k: 2 * ng + nc };
++  }
++  function plLeast(list, said) { // the first that does not say again what the one on duty says, else the one that repeats least
++    var best = null, i, r;
++    for (i = 0; i < list.length; i++) { r = plRepeat(list[i][1], said || ''); if (!r.same) return list[i]; if (!best || r.k < best.k) best = { x: list[i], k: r.k }; }
++    return best.x;
++  }
++  var PL_MIND = [null, // where the Moon is, the mind goes: what that is likely to mean in each house
++    ['today you may care more about how you look and feel.', '今天你可能更在意自己的样子和状态。'], ['today you may think about money, and what to buy or eat.', '今天你可能更惦记钱、惦记想买想吃的。'],
++    ['today you may talk more, and answer messages quickly.', '今天你可能话多，消息也回得勤。'], ['today you may miss home, or just want to be in.', '今天你可能更想家、想回家待着。'],
++    ['today you may want to play, and be easier to charm.', '今天你可能更想玩，也更容易心动。'], ['today your list and the small chores may be on your mind.', '今天你可能惦记着待办和那些小事。'],
++    ['today you may care what the one beside you thinks.', '今天你可能更在意身边那个人怎么想。'], ['today a debt or a secret may be on your mind.', '今天你可能惦记着钱账，或者心里藏着的事。'],
++    ['today you may want to get away, or learn something new.', '今天你可能想往外跑，或者想学点新东西。'], ['today work may fill your head.', '今天你可能满脑子都是工作。'],
++    ['today you may want your friends around you.', '今天你可能更想见朋友、凑热闹。'], ['today you may want to be alone, and see nobody much.', '今天你可能更想一个人待着，不太想见人。']];
++  var PL_MOONDO = [null, ['Wear the thing you like best today.', '出门前多照一眼镜子，挑件喜欢的穿。'], ['Go and eat the thing you’ve been wanting.', '想吃的那口今天就去吃。'],
++    ['Say what you mean to say today.', '想说的话今天说，消息也回了。'], ['Go home early, or call home.', '今天早点回家，或者给家里打个电话。'], ['Ask them out today.', '想约谁今天就约。'],
++    ['Do the most annoying small thing first.', '挑最烦的那件小事先做掉。'], ['Eat with someone you like.', '找个喜欢的人一起吃顿饭。'], ['Tell someone you trust what’s on your mind.', '心里那件事，找个靠谱的人说说。'],
++    ['Look up tickets for the place you want to go.', '想去的地方，今天把票看了。'], ['Start on the most important thing first.', '最要紧的那件，今天先动手。'], ['Go if there’s a plan; make one if not.', '有局就去，没局就攒一个。'],
++    ['Phone away tonight, and sleep early.', '今晚手机放远点，早点睡。']];
++  var PL_SPAN = ['Today', 'This month', 'For some weeks now', 'This year', 'For these two years', 'For years now']; // BEAD_SPAN, to begin a sentence
++  var PL_MAX = 70, PL_MAX_EN = 200; // steps 1 and 2 together, at most: characters of Chinese, characters of English
++  function plLen(s) { return Array.from(s.replace(/\s+/g, '')).length; }
++  function plName(t, start) { var n = (t === 'sun' || t === 'moon' ? 'the ' : '') + PLANET_EN[t]; return start ? n.charAt(0).toUpperCase() + n.slice(1) : n; }
++  function plFill(pair, v) { // [en, zh] with {X} filled from v.X = [en, zh]
++    return [0, 1].map(function (i) { return pair[i].replace(/\{(\w+)\}/g, function (m, k) { return v[k] ? v[k][i] : m; }); });
++  }
++  function plCap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
++  function plSign(e) { return e.kind === 'here' ? (TR_HERE[e.t] < 0 ? 't' : 'g') : e.angle === 0 ? (TR_ON[e.t] < 0 ? 't' : 'g') : e.angle === 60 || e.angle === 120 ? 'g' : 't'; }
++  function plOpp(e) { // another thing in the house, said short: [en, zh]
++    return e.kind === 'here' ? [plName(e.t) + ' is here too', PLANET_ZH[e.t] + '也在这宫'] :
++      [plName(e.t) + ' is ' + PL_ANG[e.angle].d[0] + ' from your ' + PLANET_EN[e.n], PLANET_ZH[e.t] + '跟你的' + PLANET_ZH[e.n] + '成 ' + PL_ANG[e.angle].d[1]];
++  }
++  function plainHouse(p, ctx, h, sign, names, retro, tr, focus, tone, soft, nat, cheek) {
++    var seed = p.key + '|' + ctx.key + '|plain|' + h, S = SIGNS[sign], dt = tone === 't' || tone === 'g' ? tone : 'm', evi = hash(seed + '|ev') % 2;
++    var ev = PL_EVENT[h][dt][evi], so = [' so ' + ev[0], ev[1]], s1 = [], s2 = [], s2x = [], acts = [PL_DO[h][dt][evi], PL_DO[h][dt][1 - evi], PL_DO3[h][dt]];
++    function v(t, n) { return { T: [plName(t, true), PLANET_ZH[t]], t: [plName(t), PLANET_ZH[t]], N: n ? [PLANET_EN[n], PLANET_ZH[n]] : null }; }
++    function then(a, why) { return [a[0] + (why ? ' ' + why[0] : '') + '. ' + plCap(ev[0]), a[1] + (why ? why[1] : '') + '：' + ev[1]]; } // a reason it is quiet, then how the house stands
++    function join(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
++    if (tone === '') { // the Moon is in this house
++      PL_AT.moon.forEach(function (x) { s1.push(plFill(x, { S: [S.en, S.zh] })); });
++      PL_MOON.forEach(function (x) { s2.push([plCap(x[0]) + PL_MIND[h][0], x[1] + PL_MIND[h][1]]); });
++      acts = evi ? [PL_MOONDO2[h], PL_MOONDO[h]] : [PL_MOONDO[h], PL_MOONDO2[h]];
++    } else if (retro) {
++      s1.push(plFill(PL_AT.retro[0], { S: [S.en, S.zh] }));
++      s2.push(plFill(PL_RETRO, { H: [BEAD_HOUSE[h][2], BEAD_HOUSE[h][3]] }));
++      acts = [BEAD_RIDER.mercuryR];
++    } else if (!focus) { // nothing passes, nothing touches
++      var mine = nat.some(function (b) { return b.sign === sign; });
++      (mine ? PL_AT.empty : PL_AT.bare).forEach(function (x) { s1.push(plFill(x, { H: [BEAD_HOUSE[h][2], BEAD_HOUSE[h][3]] })); });
++      PL_EMPTY.forEach(function (x) { s2.push([plCap(x[0]) + ev[0], x[1] + ev[1]]); });
++    } else {
++      var t = focus.t, cls = plSign(focus), vars = v(t, focus.n), opp = tr.hits.filter(function (e) { return e !== focus && plSign(e) !== cls; }).sort(function (a, b) { return Math.abs(b.w) - Math.abs(a.w); })[0];
++      var even = dt === 'm' && opp && Math.abs(opp.w) >= 0.3; // the house is quiet because something else in it pulls the other way
++      if (focus.kind === 'angle') {
++        var A = PL_ANG[focus.angle], P = PL_PUSH[t][cls], M = PL_MINE[focus.n];
++        vars.D = A.d; vars.A = A.a; vars.P = P; vars.R = [M[0], M[1]];
++        (focus.angle === 0 ? PL_AT.on : PL_AT.angle).forEach(function (x) { s1.push(plFill(x, vars)); });
++        var f1 = [plName(t, true) + '’s ' + P[0] + ' is ' + A.f1[0] + ' your ' + PLANET_EN[focus.n] + ', which runs ' + M[0] + ',', plFill(['', A.f1[1]], vars)[1]],
++          f2 = ['Your ' + PLANET_EN[focus.n] + ' runs ' + M[0] + '; ' + plName(t) + ' brings ' + P[0] + ' and ' + A.f2[0] + ' it,', '你的' + PLANET_ZH[focus.n] + '管' + M[2] + '，' + PLANET_ZH[t] + '带着' + P[1] + A.f2[1] + '，'],
++          f2s = ['Your ' + PLANET_EN[focus.n] + ' runs ' + M[0] + '; ' + plName(t) + ' ' + A.f2[0] + ' it,', '你的' + PLANET_ZH[focus.n] + '管' + M[2] + '，' + PLANET_ZH[t] + A.f2[1] + '，'];
++        var why = null;
++        if (dt === 'm') why = even ? plFill(PL_WHY.even, { O: plOpp(opp) }) : BEAD_SLOW[t] ? plFill(PL_WHY.slow, { T: [plName(t), PLANET_ZH[t]] }) :
++          focus.orb >= TR_ORB[t] / 2 ? plFill(PL_WHY.loose, { d: [String(Math.round(focus.orb)), String(Math.round(focus.orb))] }) : PL_WHY.mild;
++        if (why) { s2.push(then(f2s, why)); s2.push(then(f1, why)); var f0 = plFill(A.f0, vars); s2x.push(then([f0[0] + ',', f0[1] + '，'], why)); } else [f1, f2].forEach(function (f) { s2.push(join(f, so)); }); // s2x: shorter, kept for when the others run long
++      } else { // a planet passing through decides the house
++        var others = names.filter(function (n) { return n !== t && n !== 'moon'; }).slice(0, 2), W = BEAD_SPAN[BEAD_PACE[t]];
++        vars.S = [S.en, S.zh]; vars.W = [W[0], W[1]]; vars.W2 = [PL_SPAN[BEAD_PACE[t]], W[1]];
++        vars.O = others.length ? [', along with ' + others.map(function (n) { return plName(n); }).join(' and '), '，' + others.map(function (n) { return PLANET_ZH[n]; }).join('和') + '也在'] : ['', ''];
++        PL_AT.here.forEach(function (x) { s1.push(plFill(x, vars)); });
++        if (dt !== 'm') PL_HERE[t].forEach(function (x) { s2.push([plCap(x[0]) + ',' + so[0], x[1] + '：' + so[1]]); });
++        else if (even) { var P2 = PL_PUSH[t][cls]; s2.push(then([plName(t, true) + ' brings ' + P2[0] + ' here,', PLANET_ZH[t] + '带着' + P2[1] + '来这宫，'], plFill(PL_WHY.even, { O: plOpp(opp) }))); }
++        else {
++          var wk = plFill(PL_WEAK[t] || PL_WEAK.other, { T: [plName(t, true), PLANET_ZH[t]] }), lone = !tr.hits.some(function (e) { return e.kind === 'angle'; });
++          if (lone) s2.push(then([wk[0] + ', and it touches none of your birth planets', wk[1] + '，也没碰到你出生时的星']));
++          s2.push(then(wk));
++        }
++      }
++    }
++    if (soft && dt === 't' && tone !== '' && !retro) { var e0 = hash(seed + '|easy') % BEAD_EASY.length; acts = BEAD_EASY.slice(e0).concat(BEAD_EASY.slice(0, e0)); } // a low day: what is hard on a house is left for another day
++    var act = plLeast(acts, cheek && cheek[1]);
++    // the wording for the day; if the two steps together run long, the next that does not, and failing that the shortest
++    var n = s1.length * s2.length, start = hash(seed + '|say') % n, best = null, i;
++    for (i = 0; i < n; i++) {
++      var j = (start + i) % n, a = s1[j % s1.length], b = s2[Math.floor(j / s1.length) % s2.length], L = plLen(a[1] + b[1]);
++      if (L <= PL_MAX && (a[0] + b[0]).length <= PL_MAX_EN) { best = [a, b]; break; }
++      if (!best || L < best.L) { best = [a, b]; best.L = L; }
++      if (i === n - 1 && s2x.length) { s2 = s2x; s2x = []; n = s1.length; i = -1; start = 0; } // none fitted: the shorter wordings, kept back till now
++    }
++    return { at: best[0], mean: [best[1][0].replace(/^ /, ''), best[1][1]], act: act };
++  }
++  function plainToday(p, ctx) { // the line under the first card as the page opens on today's transits: where the Moon is, and what that is likely to mean
++    if (!p || !ctx) return null;
++    var h = mod(ctx.moonSign - p.sunSign, 12) + 1, S = SIGNS[ctx.moonSign];
++    return ['The Moon is in ' + S.en + ', your house of ' + BEAD_HOUSE[h][0] + ': ' + PL_MIND[h][0],
++      '月亮今天在' + S.zh + '座，落在' + BEAD_HOUSE[h][1] + '的那一宫。月亮管情绪，所以' + PL_MIND[h][1]];
++  }
++  function plainWhy(g) { // why this one is on duty today, plainly
++    var en = plName(g.who, true), zh = PLANET_ZH[g.who];
++    if (!g.natal) return g.forced ? [en + ' is on duty today: it is passing through your ' + BEAD_NUM_EN[g.house] + ' house.', '今天由' + zh + '当班：它正走在你的第' + BEAD_NUM_ZH[g.house] + '宫。'] :
++      ['Nothing in today’s sky is close to your chart, so the Moon is on duty.', '今天天上没有哪颗星跟你的星盘贴得特别紧，就由月亮当班。'];
++    var A = PL_ANG[g.angle], N = [PLANET_EN[g.natal], PLANET_ZH[g.natal]];
++    if (g.forced) return [en + ' is on duty today (chosen to preview it): it is ' + A.d[0] + ' from your birth ' + N[0] + ' (' + A.a[0] + ').', '今天由' + zh + '当班（预览指定）：它跟你出生时的' + N[1] + '成 ' + A.d[1] + '（' + A.a[1] + '）。'];
++    return g.angle === 0 ? [en + ' is on duty today: it sits right on your birth ' + N[0] + ' (a conjunction), the closest contact in your sky today.', '今天由' + zh + '当班：它正好叠在你出生时的' + N[1] + '上（合相），是今天跟你最紧的一组。'] :
++      [en + ' is on duty today: it is ' + A.d[0] + ' from your birth ' + N[0] + ' (' + A.a[0] + '), the closest contact in your sky today.', '今天由' + zh + '当班：它跟你出生时的' + N[1] + '成 ' + A.d[1] + '（' + A.a[1] + '），是今天跟你最紧的一组。'];
++  }
++
+   // ---- [exports:guardian] ----
+   api.guardianOfDay = guardianOfDay; api.guardianWords = guardianWords; api.GUARD_TONE = GUARD_TONE; api.GUARD_VOICE = GUARD_VOICE; api.wearOfDay = wearOfDay; api.WEAR_SAY = WEAR_SAY; api.GUARD_COLOR = GUARD_COLOR;
+   // ---- [exports:transit] ----
+   api.transitsOf = transitsOf; api.BEAD_DO = BEAD_DO; api.CONTACT_ADVICE = CONTACT_ADVICE; api.TR_ORB = TR_ORB;
+   // ---- [exports:today] ----
+   api.todayLuck = todayLuck; api.LUCK_DIR = LUCK_DIR; api.LUCK_NUM = LUCK_NUM;
++  // ---- [exports:plain] ----
++  api.plainToday = plainToday; api.plainWhy = plainWhy; api.PL_EVENT = PL_EVENT; api.PL_DO = PL_DO; api.PL_MIND = PL_MIND;
+   // ---- [exports:pair] ----
+   api.pairOfDay = pairOfDay; api.pairWords = pairWords; api.PAIR_TOPIC = PAIR_TOPIC; api.PAIR_APART = PAIR_APART; api.PAIR_REL = PAIR_REL; api.PAIR_LEAD = PAIR_LEAD;
+ 
