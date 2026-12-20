@@ -33,6 +33,9 @@ body { font-family: "Instrument Sans", "Noto Sans SC", "PingFang SC", system-ui,
 .sr.second:focus-visible { top: auto; bottom: 90px; }
 .sr:focus-visible { position: fixed; left: 50%; top: 46%; width: auto; height: auto; clip-path: none; transform: translateX(-50%); z-index: 3; padding: 10px 18px; border-radius: 999px; background: var(--gold); color: var(--ink); font: inherit; font-weight: 600; }
 
+#moonContinue { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; border: 0; background: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#moonContinue:focus-visible { outline-offset: -5px; }
+body.moon-open .top > button { display: none !important; }
 body.oracle .top { visibility: hidden; }
 .top { position: fixed; top: max(clamp(2px, 1vh, 9px), env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); display: flex; align-items: center; z-index: 2; }
 .top button { touch-action: manipulation; }
@@ -120,6 +123,7 @@ select option { color: #111; }
 </head>
 <body>
 <canvas id="sky" role="img" aria-label="Today's Sign"></canvas>
+<button id="moonContinue" type="button" hidden></button>
 <button id="openCard" type="button" hidden></button>
 <button id="flipBtn" class="sr" type="button"></button>
 <button id="skyBtn" class="sr second" type="button" aria-pressed="false"></button>
@@ -2013,9 +2017,13 @@ select option { color: #111; }
   // metal 4 and 9, earth 5 and 10; the odd one on a yang day, the even one on a yin day).
   var LUCK_DIR = { wood: ['East', '东', 0], fire: ['South', '南', 90], earth: ['Centre', '正中', null, 'stay close', '就近'], metal: ['West', '西', 180], water: ['North', '北', -90] };
   var LUCK_NUM = { water: [1, 6], fire: [7, 2], wood: [3, 8], metal: [9, 4], earth: [5, 10] }; // [odd, even]
+  // A sign day has a Moon even before the visitor has entered a birthday.
+  function todayPhase(ctx) {
+    return { idx: ctx.phase, en: PHASES[ctx.phase].en, zh: PHASES[ctx.phase].zh, elong: ctx.elong, lit: (1 - Math.cos(ctx.elong * Math.PI / 180)) / 2 };
+  }
   function todayLuck(p, ctx) {
     if (!p || !ctx) return null; var w = wearOfDay(p, ctx), yang = ctx.pillar.stem % 2 === 0, d = LUCK_DIR[w.el];
-    return { phase: { idx: ctx.phase, en: PHASES[ctx.phase].en, zh: PHASES[ctx.phase].zh, elong: ctx.elong, lit: (1 - Math.cos(ctx.elong * Math.PI / 180)) / 2 }, colour: w, dir: { en: d[0], zh: d[1], angle: d[2], noteEn: d[3] || '', noteZh: d[4] || '' }, num: LUCK_NUM[w.el][yang ? 0 : 1] };
+    return { phase: todayPhase(ctx), colour: w, dir: { en: d[0], zh: d[1], angle: d[2], noteEn: d[3] || '', noteZh: d[4] || '' }, num: LUCK_NUM[w.el][yang ? 0 : 1] };
   }
 
   // ---- [stream:pair] ----
@@ -2065,7 +2073,7 @@ select option { color: #111; }
   // ---- [exports:transit] ----
   api.transitsOf = transitsOf; api.BEAD_DO = BEAD_DO; api.CONTACT_ADVICE = CONTACT_ADVICE; api.TR_ORB = TR_ORB;
   // ---- [exports:today] ----
-  api.todayLuck = todayLuck; api.LUCK_DIR = LUCK_DIR; api.LUCK_NUM = LUCK_NUM;
+  api.todayPhase = todayPhase; api.todayLuck = todayLuck; api.LUCK_DIR = LUCK_DIR; api.LUCK_NUM = LUCK_NUM;
   // ---- [exports:pair] ----
   api.pairOfDay = pairOfDay; api.pairWords = pairWords; api.PAIR_TOPIC = PAIR_TOPIC; api.PAIR_APART = PAIR_APART; api.PAIR_REL = PAIR_REL; api.PAIR_LEAD = PAIR_LEAD;
 
@@ -8707,6 +8715,373 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
 
 </script>
 <script>
+/* Opening Moon. The chart supplies the foil, stone and pearl. The
+   rings move independently around the fixed phase of this sign day. */
+(function(root){
+  'use strict';
+  const P=root.TSPaint, K=root.TSCard, pi=Math.PI, tau=2*pi;
+  const duration=4.7, exit=.62, R=87;
+  const clamp=x=>Math.min(1,Math.max(0,x));
+  function ease(l,h,x){ const t=clamp((x-l)/(h-l)); return t*t*(3-2*t); }
+  function end(d,still){
+    return Math.min(d.t0+duration,d.skip==null?Infinity:d.skip+(still?0:.46));
+  }
+  function rand(n){const x=1e4*Math.sin(7.197*n+291.81);return x-Math.floor(x);}
+  const cream='#fff4d4', gold='#e7bc72', shade='#381f12', ink='#0a0b19';
+  const serif='"Cormorant Garamond","Noto Serif SC","Songti SC",serif';
+  const caps='"Cinzel","Noto Serif SC","Songti SC",serif';
+  function texture(g,img,scale){
+    const pat=g.createPattern(img,'repeat');
+    pat.setTransform(new DOMMatrix([scale,0,0,scale,0,0]));
+    return pat;
+  }
+  function paint(g,p,fill,line,width=.72){
+    if(typeof p==='string')p=new Path2D(p);
+    if(fill){g.fillStyle=fill;g.fill(p);}
+    if(line){g.lineWidth=width;g.strokeStyle=line;g.stroke(p);}
+  }
+  function ring(g,r,c,w=.66){paint(g,K.circle(0,0,r),null,c,w);}
+  function ball(g,x,y,r,c,line){paint(g,K.circle(x,y,r),c,line);}
+  function glow(g,x,y,r,c){
+    const v=g.createRadialGradient(x,y,0,x,y,r);
+    v.addColorStop(0,c);v.addColorStop(1,c.slice(0,7)+'00');
+    g.fillStyle=v;g.fillRect(x-r,y-r,r*2,r*2);
+  }
+  function star(g,x,y,r,highlight){
+    g.save();g.translate(x,y);
+    if(highlight)glow(g,0,0,r*2.7,'#f7ba5087');
+    g.scale(.74,1.18);paint(g,K.star4(0,0,r,.15),highlight?cream:gold);
+    g.rotate(pi/4);paint(g,K.star4(0,0,r*.55,.13),gold);
+    g.restore();
+  }
+  function cab(g,x,y,r,color){
+    const j=g.createRadialGradient(x-r*.32,y-r*.45,.2,x,y,r);
+    j.addColorStop(0,'#fff3ce');j.addColorStop(.25,color);
+    j.addColorStop(.75,color===cream?'#c5a37c':'#241328');j.addColorStop(1,'#764c21');
+    ball(g,x,y,r,j,gold);
+    ball(g,x-r*.32,y-r*.42,.16*r,'#ffffef');
+  }
+  // A cached, high-density cutout with its own local origin.
+  function cut(w,h,k,fn){
+    const c=document.createElement('canvas');
+    c.width=Math.ceil(w*k);c.height=Math.ceil(h*k);
+    const g=c.getContext('2d');
+    g.scale(k,k);g.translate(w/2,h/2);g.lineCap=g.lineJoin='round';
+    const m={leaf:texture(g,P.mat.goldTile(),.28), shell:texture(g,P.mat.pearlTile(),.21),
+      blue:texture(g,P.marble('water'),.35), gold:K.goldFill(g,-40,-84,60,85)};
+    fn(g,m);
+    return ctx=>ctx.drawImage(c,-w/2,-h/2,w,h);
+  }
+  function around(g,n,fn){
+    g.save();
+    for(let i=0;i<n;i++){fn(i);g.rotate(tau/n);}
+    g.restore();
+  }
+  function arc(g,x,y,r,start,stop,line,w=.63){
+    const p=new Path2D();p.arc(x,y,r,start,stop);paint(g,p,null,line,w);
+  }
+  function coil(g,x,y,r,turn,c){
+    const p=new Path2D();
+    for(let i=0;i<=100;i++){
+      const f=i/100,a=turn+tau*1.88*f,q=r*(1-f*.94);
+      p.lineTo(x+q*Math.cos(a),y+q*Math.sin(a));
+    }
+    paint(g,p,null,c,Math.max(.52,r*.086));
+  }
+  function firmament(g,m){
+    // Hammered leaves at each shoulder of the vault. Pendant stars, never
+    // another lunar disc, keep the silhouette of a thin crescent readable.
+    paint(g,'M0 -329 V-239',null,gold,.62);
+    paint(g,'M-31 -288 Q0 -288 0 -258 Q0 -288 31 -288',null,m.gold,1.4);
+    cab(g,0,-288,5.5,cream);
+    for(let y=-280;y<-242;y+=7)ball(g,0,y,1.3,m.leaf);
+    star(g,0,-239,7,true);
+    for(const side of [-1,1]){
+      g.save();g.scale(side,1);
+      const stems='M30 -288 C260 -283 113 -107 298 -77 S464 -188 570 -73';
+      paint(g,stems,null,'#231525',5);paint(g,stems,null,m.leaf,3.7);
+      paint(g,'M42 -275 C230 -247 108 -99 299 -68 S475 -188 595 -68',null,'#c69348',.8);
+      paint(g,'M6 -276 C162 -245 142 -74 302 -57 S453 -150 603 -28',null,'#93733b',.56);
+      paint(g,'M173 -209 Q201 -122 262 -108 C324 -93 326 -155 288 -145',null,m.gold,1.6);
+      coil(g,286,-129,16,-pi/2,m.gold);
+      for(let i=0;i<13;i++){
+        const x=19+i*13.8,y=-240+Math.cos(i*.82)*20+Math.sin(i*.46)*24;
+        const r=i%3===0?3.2:1.45;
+        paint(g,'M'+x+' -325 V'+y,null,'#bf914e88',.55);
+        for(let h=y-7;h>-302;h-=14)ball(g,x,h,.86,'#f2d094ab');
+        ball(g,x,y,r,m.leaf);
+        if(i%3===1)star(g,x,y+12,5);
+      }
+      for(let j=0;j<23;j++){
+        const x=161+j*15.4,y=-49-15*Math.cos(.41*j)+149*rand(j+13)+(j%5)*21;
+        const top=-156+Math.min(1,j/8)*90;
+        paint(g,'M'+x+' '+top+' V'+y,null,'#bf914e66',.5);
+        for(let q=y-6;q>top;q-=7+j%4)ball(g,x,q,q%5>2?1.23:.76,'#dcac69aa');
+        if(j%4===1)star(g,x,y,7,true);
+        else if(j%3===1)cab(g,x,y,2.8,cream);
+        else ball(g,x,y,1.55,m.leaf);
+      }
+      g.restore();
+    }
+  }
+  // Broad cypress leaves, alternating with split spears of pearl.
+  function corolla(g,m){
+    around(g,24,i=>{
+      if(i%2===0){
+        paint(g,'M0 -102 C-19 -113 -9 -136 0 -149 C9 -136 19 -113 0 -102Z',m.leaf,'#f8d58b',.9);
+        paint(g,'M0 -108 Q-14 -116 0 -142 Q14 -116 0 -108Z',m.blue,shade,.8);
+        paint(g,'M0 -111 Q-8 -118 0 -134 Q8 -118 0 -111Z',i%6?'#15434a':'#66172e',gold);
+        cab(g,0,-120,3.4,i%6?'#57afa2':'#dc6472');
+        paint(g,'M0 -128 L0 -148',null,cream,.6);
+        for(const side of [-1,1]){
+          g.save();g.scale(side,1);
+          paint(g,'M3 -107 Q13 -111 14 -133 Q23 -111 3 -107Z',m.leaf,gold,.52);
+          coil(g,14,-113,5,1.13,cream);
+          g.restore();
+        }
+      }else{
+        paint(g,'M-3 -109 Q-5 -125 0 -142 Q5 -125 3 -109Z',m.shell,gold,.85);
+        paint(g,'M0 -110 V-134',null,shade,.65);
+        ball(g,0,-146,1.4,cream);
+      }
+    });
+  }
+  function dial(g,m){
+    ball(g,0,0,111,m.leaf,cream);
+    ball(g,0,0,108,m.blue,shade);
+    ring(g,107,m.gold,.93);ring(g,96,m.gold,1.1);
+    around(g,56,i=>{
+      if(i%7===0){
+        paint(g,'M0 -108 L7 -102 L0 -96 L-7 -102Z',m.leaf,gold);
+        cab(g,0,-102,3.75,i%14?'#a43d53':'#338795');
+      }else{
+        const p='M-4.5 -106 L4.5 -106 L3.5 -98 L-3.5 -98Z';
+        paint(g,p,i%7===2||i%7===5?m.shell:m.leaf,shade,.56);
+        if(i%7===3 || i%7===4) ball(g,0,-102,1.2,'#6a3019');
+      }
+    });
+    ring(g,93,shade,5.2);
+    around(g,96,i=>cab(g,0,-92.8,i%4===0?2.19:1.44,cream));
+    ring(g,89.4,m.gold,2.1);ring(g,87.7,cream,.85);
+  }
+  function lattice(g,m){
+    ring(g,151,'#8d6433',.65); ring(g,155,'#d9ae63',.53);
+    around(g,48,i=>{
+      paint(g,'M0 -149 V-154',null,gold,.53);
+      if(i%4===0)ball(g,0,-153,2,m.shell,gold);
+      if(i%4===2)ball(g,0,-153,1.55,gold);
+      if(i%2)ball(g,0,-153,.7,cream);
+      if(i%4===0){
+        arc(g,0,0,159,-pi/2,-pi/2+pi/6,'#a57d49',.64);
+        for(let j=0;j<7;j++){
+          const a=(j+.5)*pi/42;
+          ball(g,158.8*Math.sin(a),-158.8*Math.cos(a),j===3?1.7:.67,gold);
+        }
+      }
+    });
+  }
+  function points(g,m){
+    around(g,8,i=>{
+      const long=i%2===0;
+      g.save();g.translate(0,-153);g.scale(long?1:.7,long?1:.7);
+      paint(g,'M0 -30 Q2 -6 12 0 Q2 4 0 22 Q-2 4 -12 0 Q-2 -6 0 -30Z',m.leaf,cream,.85);
+      paint(g,'M0 -15 L5 0 L0 11 L-5 0Z',m.blue,gold,.8);
+      cab(g,0,0,3.8,cream);
+      g.restore();
+    });
+  }
+
+  let parts, lunar, lastAngle;
+  function jewels(){
+    if(!parts)parts={
+      veil:cut(1160,660,1.55,firmament), leaves:cut(316,316,3,corolla),
+      band:cut(232,232,3,dial), wire:cut(329,329,3,lattice),
+      compass:cut(374,374,2.5,points),
+      shell:root.TSInlay.tile(root.TSInlay.shell,456,456,325,.24,[236,232,206,255],1)
+    };
+    return parts;
+  }
+  // The terminator is the projected half-ellipse. Increasing light is on
+  // the right; the lunar seas themselves never reverse when the Moon wanes.
+  function face(g,m,elong,mat){
+    const angle=elong*pi/180, dx=Math.cos(angle)*R;
+    const side=elong<180?1:-1;
+    const limb=new Path2D(), edge=new Path2D();
+    limb.arc(0,0,R,-pi/2,pi/2,side<0);
+    for(const p of [limb,edge]){
+      if(Math.abs(dx)<.001){if(p===edge)p.moveTo(0,R);p.lineTo(0,-R);}
+      else p.ellipse(0,0,Math.abs(dx),R,0,pi/2,-pi/2,side*dx>0);
+    }
+    limb.closePath();
+    const c=K.circle(0,0,R);
+    g.save();g.clip(c);
+    g.fillStyle=m.blue;g.fillRect(-R,-R,2*R,2*R);
+    const night=g.createRadialGradient(-20,-34,1,0,0,R);
+    night.addColorStop(0,'#35467370');night.addColorStop(.82,'#11132c65');night.addColorStop(1,'#06071baa');
+    paint(g,c,night);
+    for(let j=0;j<132;j++){
+      const x=R*(2*rand(2*j)-1),y=R*(2*rand(2*j+1)-1);
+      ball(g,x,y,.16+rand(j+12)*.55,'#ecd499ab');
+    }
+    // The pearl grain and transparent, irregular basalt basins are only
+    // visible on the lit side. The foil around them catches grazing light.
+    if(Math.abs(dx-R)>.001){
+      g.save();g.clip(limb);
+      g.drawImage(mat.shell,-R,-R,2*R,2*R);
+      g.globalAlpha=.32;paint(g,c,m.shell);
+      g.globalAlpha=.87;
+      const light=g.createRadialGradient(side*33,-29,6,0,0,R);
+      light.addColorStop(0,'#fff8dfd7');light.addColorStop(.54,'#ffefd1ab');
+      light.addColorStop(.91,'#f6c9884f');light.addColorStop(1,'#8a663caf');
+      paint(g,c,light);
+      // Overlapping washes break up the near-side maria, leaving a
+      // soft mineral edge instead of a row of outlined spots.
+      const seas=[[-33,-31,30,25],[-58,-5,23,37],[-37,7,17,12],[-5,-46,29,9],
+        [9,-24,19,18],[28,-9,17,18],[48,8,17,22],[24,16,11,10],[60,-24,11,10],
+        [-52,35,9,10],[-21,31,8,6]];
+      g.save();g.globalCompositeOperation='multiply';
+      seas.forEach(([cx,cy,rx,ry],i)=>{
+        for(let layer=0;layer<7;layer++){
+          const p=new Path2D();
+          for(let k=0;k<133;k++){
+            const a=k*tau/133, grain=rand(k+137*i+1559*layer);
+            const f=.56+layer*.076+.12*Math.sin(3*a+i)+.085*Math.sin(7*a-i)+.24*grain;
+            p.lineTo(cx+rx*Math.cos(a)*f,cy+ry*Math.sin(a)*f);
+          }
+          p.closePath();g.globalAlpha=.022;paint(g,p,m.blue);
+        }
+      });
+      g.restore();g.save();g.translate(-12,54);
+      for(let i=0;i<31;i++){
+        g.rotate(2.4);
+        const len=8+Math.pow(rand(i+2),3)*61;
+        paint(g,'M-1 0 L0 -'+len+' L1.3 0Z','#fff7d64d');
+      }
+      ball(g,0,0,3.6,'#ba91695e','#fff6c8');
+      g.restore();g.globalAlpha=.68;
+      for(let i=0;i<194;i++){
+        const x=(rand(i+96)-.5)*178,y=(rand(i+364)-.5)*178;
+        const r=.24+Math.pow(rand(i+37),9)*3.9;
+        arc(g,x,y,r,pi*.68,pi*1.67,'#96723f91',.46);
+        arc(g,x,y,r,pi*1.7,pi*2.62,'#fffce7',.68);
+      }
+      g.restore();
+      if(Math.abs(dx+R)>.001)paint(g,edge,null,'#ffdfa2',.96);
+    }
+    g.restore();ring(g,R,'#fce3a3',.92);
+  }
+  function line(g,text,y,style,spacing,color){
+    if(!text)return;
+    g.save();g.font=style;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
+    if('letterSpacing' in g)g.letterSpacing=spacing+'px';
+    g.fillText(text,spacing*.5,y,346);
+    g.restore();
+  }
+  function divide(g,y,width){
+    for(const side of [-1,1]){
+      g.save();g.translate(0,y);g.scale(side,1);
+      const fade=g.createLinearGradient(width,0,width+64,0);
+      fade.addColorStop(0,gold);fade.addColorStop(1,'#bd793400');
+      g.fillStyle=fade;g.fillRect(width,0,64,.7);star(g,width,0,4.3);g.restore();
+    }
+  }
+  function text(g,d,lang,t,base,foot){
+    const zh=lang!=='en',en=lang!=='zh',alpha=g.globalAlpha;
+    g.globalAlpha=alpha*ease(.27,.78,t);
+    line(g,d.tag,base,'600 11px '+caps,2.25,'#ecc684');
+    divide(g,base,lang==='both'?117:83);
+    const y=base+(zh&&en?44:55);
+    g.globalAlpha=alpha*ease(.48,1.04,t);
+    g.shadowColor='#e2a45060';g.shadowBlur=11;
+    if(zh)line(g,d.moon.zh,y,'600 39px '+serif,6,'#fff2cf');
+    if(en)line(g,d.nameEn,zh?y+36:y,'italic 500 '+(zh?22:34)+'px '+serif,1,zh?'#f8ddac':'#fff2cf');
+    g.shadowBlur=0;
+    const lower=base+(zh&&en?118:100);
+    g.globalAlpha=alpha*ease(.78,1.24,t);
+    line(g,d.post,lower,'500 16px '+serif,.9,'#f2e3c5');
+    if(d.items){
+      const row=(foot+lower)/2;
+      d.items.forEach(([title,value,color],i)=>{
+        const x=106*(i-1);g.save();g.translate(x,row);
+        g.globalAlpha=alpha*ease(.95+i*.09,1.35+i*.09,t);
+        line(g,title,-13,'600 10px '+caps,1.32,'#d4b273');
+        g.font='600 17px '+serif;
+        if('letterSpacing' in g)g.letterSpacing='.7px';
+        const width=g.measureText(value).width;
+        if(color)g.translate(7,0);
+        if(width>(color?81:98))g.scale((color?81:98)/width,1);
+        line(g,value,10,g.font,.7,cream);
+        if(color)cab(g,-width/2-10,10,5,'rgb('+color.join(',')+')');
+        if(i<2)star(g,53,0,4.7);
+        g.restore();
+      });
+    }else{
+      const y=(foot+lower)/2;
+      if(foot-lower>64){star(g,0,y,8,true);divide(g,y,17);}
+    }
+    g.globalAlpha=alpha*ease(1,1.52,t);
+    line(g,d.hint,foot,'600 12px '+caps,1.67,'#f5d698');
+  }
+  function draw(g,L,st){
+    const d=st.duty,still=st.reduced, t=still?2:Math.max(0,st.t-d.t0);
+    const out=still?0:1-ease(0,d.skip==null?exit:.46,end(d,false)-st.t);
+    if(out>=1)return;
+    const art=jewels(), a=d.moon.elong;
+    if(!lunar || lastAngle!==a){
+      lastAngle=a;lunar=cut(182,182,3,(c,m)=>face(c,m,a,art));
+    }
+    const top=Math.max(46,st.controlsBottom || 0);
+    const h=Math.max(0,L.h-top), saved=!!d.items;
+    const u=Math.min(L.w/390,h/(saved?750:700),1.52);
+    if(!u)return;
+    const center=top+h*(saved ? .292 : .326);
+    const foot=(L.h-center)/u-43,base=Math.min(201+Math.max(0,h/u-740)*.16,foot-(saved?220:155));
+    const fade=1-out;
+    g.save();g.globalAlpha=fade;
+    const sky=g.createRadialGradient(L.cx,center,9,L.cx,center,Math.max(L.w*.61,L.h*.85));
+    sky.addColorStop(0,'#28233a');sky.addColorStop(.37,'#101429');sky.addColorStop(.75,'#090916');sky.addColorStop(1,'#070610');
+    g.fillStyle=sky;g.fillRect(0,0,L.w,L.h);
+    g.save();g.translate(L.cx,center);g.scale(u,u);
+    g.globalAlpha=.22*fade;g.fillStyle=texture(g,P.marble('water'),1.22);
+    g.fillRect(-L.cx/u,-center/u,L.w/u,L.h/u);
+    g.globalAlpha=fade;
+    glow(g,0,0,227,'#cd82464d');
+    g.globalAlpha=fade*ease(0,.62,t)*.84;art.veil(g);
+    g.globalAlpha=fade*.73;
+    for(let i=1;i<=240;i++){
+      const x=(rand(7*i)-.5)*L.w/u,y=(rand(3*i+.1)*L.h-center)/u;
+      if(Math.hypot(x,y)<161 || (Math.abs(x)<168&&y>175))continue;
+      if(i%17)ball(g,x,y,.32+rand(3*i),i%5?'#dec18488':'#99cdd6aa');
+      else star(g,x,y,4.2+2*Math.sin(.85*t+i));
+    }
+    g.save();g.scale(1-.36*out,1-.36*out);
+    g.globalAlpha=fade*ease(0,.5,t);
+    g.save();g.rotate(.14*(1-ease(.04,1.02,t))+.009*t);art.wire(g);g.restore();
+    g.save();const spread=.72+.28*ease(.02,.82,t);
+    g.scale(spread,spread);g.rotate(-.1*(1-ease(.06,.95,t)));art.leaves(g);g.restore();
+    g.globalAlpha=fade;
+    g.save();g.rotate(.15*(1-ease(0,.83,t))-.012*t);art.band(g);g.restore();
+    lunar(g);
+    g.globalAlpha=fade*ease(.18,.94,t);art.compass(g);
+    for(let i=0;i<8;i++){
+      const angle=i*pi/4,r=153;
+      star(g,r*Math.cos(angle),r*Math.sin(angle),4+4*Math.pow(.5+.5*Math.cos(i*2-t*2.2),6),true);
+    }
+    if(!still){
+      const p=ease(.16,1.85,t);
+      g.globalAlpha=fade*Math.sin(pi*p);
+      star(g,90*Math.cos(3.36+2.84*p),90*Math.sin(3.36+2.84*p),11,true);
+    }
+    g.restore();
+    g.globalAlpha=1-ease(0,.64,out);
+    text(g,d,st.lang,t,base,foot);
+    g.restore();g.restore();
+  }
+  root.TSMoon={draw,end,duration};
+})(window);
+
+</script>
+<script>
 /* Today's Sign: a row of four cards, and the light that moves over them. Canvas 2D.
    The cards are one painting (see paint.js and card.js). They stand in a row and one is in front: the chart first,
    then where to go, what to eat, what to drink. Those three lie face down until the mood is given, and each turns
@@ -10481,7 +10856,8 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     st.moonShow = reading ? sk.moonLon : sk.moonLon - 300 * (1 - (st.travel === undefined ? 1 : st.travel));
     room(ctx, L, st);
     if (!P.isReady() || (st.boot !== undefined && st.boot < 3)) { // the first frames: the room and its name at once; a face is cut on each before anything moves
-      header(ctx, L, st);
+      if (st.duty && P.isReady()) root.TSMoon.draw(ctx, L, st);
+      else header(ctx, L, st);
       if (P.isReady()) { if (st.boot === 1) faceOf(st, 0, true); else if (st.boot === 2) { faceOf(st, 1, false); if (st.bz && root.TSBazi) { root.TSBazi.bake(st.bz); dissolveField(DM, K.W / 2, K.H / 2); } } } // and the cloth under the leaf is woven now, not in the middle of a long press
       return L;
     }
@@ -10525,7 +10901,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       passage(ctx,L,st);
     }
     ceremony(ctx, L, st);
-    duty(ctx, L, st);
+    if (st.duty && !st.share) root.TSMoon.draw(ctx, L, st);
     return L;
   }
   /* ---------- the guardian behind the inner wheel ---------- */
@@ -10759,71 +11135,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       }
     },st.oracle && st.oracle.emblem);
     return true;
-  }
-  /* ---------- the one on duty, shown as the day begins ----------
-     Each day one of the person's own ten keeps the day (guardianOfDay in the engine), and the whole day is said in her voice. Before the bead says anything
-     she is shown: the room darkens, her own star on the wheel gathers light, a peak one or two frames long, and she is there, thrown large over the card as
-     light (never solid), a glory behind her head, standing in the colour of the day. Under her: who she is, where she lives, her greeting, what to wear.
-     A touch lets it go. With motion reduced she is simply there. One not yet painted is shown as her star. */
-  var DUTY = 5.6;
-  // The Moon as she is today, in the painting's own materials: the dark of her in night enamel, the lit part in pearl, a hair of gold where light ends, a
-  // gold wire and a ring of small pearls round her. elong: how far she stands from the Sun (0 new, 90 first quarter, 180 full, 270 last quarter).
-  function moonFace(ctx, x, y, r, elong, a, u) {
-    var e = ((elong % 360) + 360) % 360, wan = e > 180, ee = wan ? 360 - e : e, tx = r * Math.cos(ee * Math.PI / 180), lit = (1 - Math.cos(ee * Math.PI / 180)) / 2, i, lw = Math.max(0.6, 0.8 * u);
-    ctx.save(); ctx.translate(x, y); if (wan) ctx.scale(-1, 1); ctx.globalAlpha = a;
-    var dk = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r); dk.addColorStop(0, 'rgb(34,40,70)'); dk.addColorStop(1, 'rgb(10,12,28)'); ctx.fillStyle = dk; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-    if (lit > 0.004) {
-      ctx.save(); ctx.beginPath(); ctx.moveTo(0, -r); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.ellipse(0, 0, Math.max(0.01, Math.abs(tx)), r, 0, Math.PI / 2, tx > 0 ? -Math.PI / 2 : Math.PI * 1.5, tx > 0); ctx.closePath(); ctx.clip();
-      var pg = ctx.createLinearGradient(r, -r * 0.3, -r * 0.6, r * 0.4); pg.addColorStop(0, 'rgb(255,253,242)'); pg.addColorStop(0.55, 'rgb(236,230,214)'); pg.addColorStop(1, 'rgb(202,196,184)'); ctx.fillStyle = pg; ctx.fillRect(-r, -r, 2 * r, 2 * r);
-      ctx.globalCompositeOperation = 'lighter'; [[0.3, -0.45, 0.5, [255, 214, 226]], [0.55, 0.3, 0.42, [206, 226, 255]], [-0.1, 0.1, 0.5, [226, 255, 236]]].forEach(function (q) { glow(ctx, q[0] * r, q[1] * r, q[2] * r, q[3], 0.16 * a); }); ctx.globalCompositeOperation = 'source-over'; // mother-of-pearl: faint rose, blue and green in the white
-      ctx.globalAlpha = a; [[0.38, -0.3, 0.17], [0.6, 0.22, 0.11], [0.12, 0.42, 0.2], [0.1, -0.62, 0.09], [-0.3, -0.05, 0.14], [-0.42, 0.5, 0.1], [0.74, -0.2, 0.06]].forEach(function (q) { ctx.fillStyle = 'rgba(150,146,150,0.22)'; ctx.beginPath(); ctx.arc(q[0] * r, q[1] * r, q[2] * r, 0, TAU); ctx.fill(); ctx.strokeStyle = rgb([176, 140, 78], 0.5 * a); ctx.lineWidth = lw * 0.7; ctx.stroke(); }); // her seas, each closed by a wire
-      ctx.restore();
-      if (lit < 0.985) { ctx.strokeStyle = rgb(GILT, 0.9 * a); ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(0, 0, Math.max(0.01, Math.abs(tx)), r, 0, Math.PI / 2, tx > 0 ? -Math.PI / 2 : Math.PI * 1.5, tx > 0); ctx.stroke(); } // where the light ends
-    }
-    ctx.globalAlpha = a; ctx.strokeStyle = rgb(GILT, 1); ctx.lineWidth = Math.max(0.9, 1.3 * u); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.strokeStyle = rgb([120, 84, 30], 0.9); ctx.lineWidth = lw * 0.6; ctx.beginPath(); ctx.arc(0, 0, r + 2.2 * u, 0, TAU); ctx.stroke();
-    for (i = 0; i < 36; i++) { var an = i * TAU / 36, px = (r + 6 * u) * Math.cos(an), py = (r + 6 * u) * Math.sin(an), pr = (i % 3 === 0 ? 1.9 : 1.2) * u; ctx.fillStyle = 'rgb(240,234,220)'; ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(px - pr * 0.3, py - pr * 0.3, pr * 0.35, 0, TAU); ctx.fill(); } // a string of pearls round her
-    ctx.restore();
-  }
-  // As the day begins: the Moon as she is today, and under her the day's three lucky things: its colour, its quarter, its number. (The one on duty is not
-  // shown here: she comes when the bead is turned and the chart opens.) The room darkens, light gathers where the Moon will be, a peak, and when it clears
-  // she is there, a little too large and too bright, and settles; the three land after her, one at a time. A tap sends it all away.
-  function duty(ctx, L, st) {
-    var d = st.duty; if (!d || st.t < d.t0) return; var still = !!st.reduced, c = still ? 9 : st.t - d.t0, out = (d.skip !== null && d.skip !== undefined ? 1 - smooth(0, 0.25, st.t - d.skip) : 1) * (1 - smooth(DUTY - 0.5, DUTY, st.t - d.t0)); if (out <= 0.004) return;
-    var u = L.u, T = root.TSGuardian, rays = T ? T.sheet('fx-rays') : null, G0 = 0.34, gather = smooth(0, G0, c), peak = still ? 0 : Math.max(0, 1 - Math.abs(c - G0 - 0.03) / 0.07), there = c >= G0, set = easeOut(clamp((c - G0) / 0.65, 0, 1)), col = d.rgb || [226, 232, 250];
-    var mx = L.cx, my = L.h * 0.25, mr = Math.min(L.w * 0.185, L.h * 0.095), lit = d.moon ? d.moon.lit : 0.5, i, tt = still ? 0 : st.t;
-    ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = rgb(INK, (0.86 + 0.12 * (there ? set : 0)) * gather * out); ctx.fillRect(0, 0, L.w, L.h); // the room darkens, nearly to black once she is there
-    ctx.globalCompositeOperation = 'lighter';
-    if (!there) { for (i = 0; i < 16; i++) { var an = i * TAU / 16 + 0.2, r1 = (70 - 50 * gather) * u, r0 = r1 + (26 + 20 * h01(i * 3.1)) * u * (1 - gather * 0.5); hair(ctx, mx + r0 * Math.cos(an), my + r0 * Math.sin(an), mx + r1 * Math.cos(an), my + r1 * Math.sin(an), col, 0, 0.85 * gather * out, Math.max(0.6, 0.9 * u)); } glow(ctx, mx, my, (10 + 26 * gather) * u, [255, 250, 230], 0.8 * gather * out); } // light is drawn in to where she will be
-    if (peak > 0.01) { glow(ctx, mx, my, L.w * 0.9, [255, 252, 236], 0.85 * peak * out); ctx.fillStyle = rgb(col, 0.2 * peak * out); ctx.fillRect(0, 0, L.w, L.h); }
-    if (there) {
-      var sc = 1 + 0.08 * (1 - set), hot = 1 - set, br = still ? 0 : Math.sin(tt * 1.1);
-      glow(ctx, mx, my, mr * (2.5 + 0.12 * br), col, (0.16 + 0.34 * lit + 0.25 * hot) * out); glow(ctx, mx, my, mr * 1.5, [255, 250, 236], (0.1 + 0.24 * lit) * out);
-      if (rays) for (i = 0; i < 24; i++) { var a2 = i * TAU / 24 + (still ? 0 : tt * 0.05), long = i % 2 === 1, wv = still ? 0.5 : 0.5 + 0.5 * Math.sin(tt * 1.6 - i * 0.52), len = mr * (long ? 0.95 : 0.6) * (0.84 + 0.16 * wv) * (0.4 + 0.6 * set), rr = mr * 1.16; // a glory round her: the painted rays, turning slowly, a swell running round them
-        piece(ctx, rays, FXC.rays[long ? [0, 2, 4][((i - 1) / 2) % 3] : (i % 4 === 0 ? 1 : 3)], { x: mx + rr * Math.cos(a2), y: my + rr * Math.sin(a2), h: len, rot: a2 + Math.PI / 2, a: (0.5 + 0.4 * lit) * out * set }); }
-      ctx.globalCompositeOperation = 'source-over'; moonFace(ctx, mx, my, mr * sc, d.moon ? d.moon.elong : 90, out, u);
-      if (hot > 0.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, mx, my, mr * 1.3, [255, 252, 240], 0.7 * hot * out); }
-    }
-    ctx.globalCompositeOperation = 'source-over'; // the words under her: each is there at once, none assembled
-    var y = my + mr * 2.12 + 16 * u, wa = function (t0) { return (still ? 1 : smooth(t0, t0 + 0.22, c)) * out; }; // under the reach of her rays
-    var line = function (s, size, weight, colr, a, gap, gl) { if (!s || a <= 0.01) return; y += gap * u; var z = isZh(s), f = (z ? weight + ' ' + size * u : 'italic ' + weight + ' ' + (size + 1) * u) + 'px ' + SERIF; ctx.font = f; ctx.globalAlpha = a; ctx.shadowColor = rgb(col, 0.85); ctx.shadowBlur = (gl || 0) * u * Math.min(2, root.devicePixelRatio || 1); wrap2(ctx, s, L.w - 40 * u).forEach(function (q, j) { if (j) y += (size + 7) * u; txt(ctx, q, L.cx, y, { font: f, color: colr, sp: z ? 0.6 * u : 0 }); }); ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; };
-    ctx.globalAlpha = wa(G0 + 0.12); txt(ctx, d.tag, L.cx, y, { font: capsFont(d.tag, u, 10.5, 9.4, '700'), color: rgb(GILT, 0.95), sp: 2.2 * u });
-    line(d.name, 29, '600', rgb(IVORY), wa(G0 + 0.18), 38, 10); line(d.post, 13, '500', rgb(IVORY, 0.78), wa(G0 + 0.4), 24, 0);
-    var iy = y + 74 * u, gap = Math.min(L.w * 0.3, 112 * u), R0 = 21 * u; // the three lucky things: each in a gold wire, its name over it and what it is under it
-    (d.items || []).forEach(function (it, j) {
-      var t0 = G0 + 0.6 + j * 0.2, a = wa(t0), x = L.cx + (j - 1) * gap, pop = still ? 1 : 1 + 0.16 * (1 - easeOut(clamp((c - t0) / 0.55, 0, 1))), R = R0 * pop, q; if (a <= 0.01) return;
-      ctx.globalAlpha = a; txt(ctx, it.label, x, iy - R0 - 12 * u, { font: capsFont(it.label, u, 9.8, 8.6, '700'), color: rgb(GILT, 0.95), sp: 1.6 * u });
-      if (pop > 1.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, iy, R * 2, it.rgb || [255, 240, 200], 0.5 * (pop - 1) / 0.16 * a); ctx.globalCompositeOperation = 'source-over'; }
-      ctx.globalAlpha = a; ctx.fillStyle = 'rgba(12,12,26,0.86)'; ctx.beginPath(); ctx.arc(x, iy, R, 0, TAU); ctx.fill(); ctx.strokeStyle = rgb(GILT, 1); ctx.lineWidth = Math.max(0.9, 1.2 * u); ctx.stroke(); ctx.strokeStyle = rgb([120, 84, 30], 0.9); ctx.lineWidth = Math.max(0.5, 0.6 * u); ctx.beginPath(); ctx.arc(x, iy, R + 2.4 * u, 0, TAU); ctx.stroke();
-      if (it.kind === 'colour') { var qd = R * 0.6; inkFill(ctx, [x, iy - qd, x + qd, iy, x, iy + qd, x - qd, iy], it.rgb, a, GILT, Math.max(0.7, 0.9 * u)); hair(ctx, x - qd * 0.45, iy - qd * 0.1, x - qd * 0.05, iy - qd * 0.5, [255, 255, 255], 0.7 * a, 0, Math.max(0.6, 0.8 * u)); } // a lozenge of enamel in the colour itself
-      else if (it.kind === 'dir') { for (q = 0; q < 8; q++) { var aq = q * TAU / 8, r0 = R * (q % 2 ? 0.8 : 0.68); hair(ctx, x + r0 * Math.cos(aq), iy + r0 * Math.sin(aq), x + R * 0.94 * Math.cos(aq), iy + R * 0.94 * Math.sin(aq), GILT, 0.8 * a, 0, Math.max(0.5, 0.7 * u)); }
-        if (it.angle === null || it.angle === undefined) { ctx.strokeStyle = rgb(GILT, a); ctx.lineWidth = Math.max(0.6, 0.8 * u); ctx.beginPath(); ctx.arc(x, iy, R * 0.34, 0, TAU); ctx.stroke(); } // the middle: no needle, a ring round the pearl
-        else { var na = it.angle * Math.PI / 180, cs = Math.cos(na), sn = Math.sin(na), nl = R * 0.62, nw = R * 0.16; inkFill(ctx, [x + nl * cs, iy + nl * sn, x - nw * sn, iy + nw * cs, x - nl * 0.34 * cs, iy - nl * 0.34 * sn, x + nw * sn, iy - nw * cs], [214, 66, 46], a, GILT, Math.max(0.6, 0.8 * u)); } // a needle of red enamel, north at the top
-        ctx.fillStyle = rgb([240, 234, 220], a); ctx.beginPath(); ctx.arc(x, iy, 2.4 * u, 0, TAU); ctx.fill(); }
-      else { ctx.shadowColor = rgb([255, 214, 120], 0.8); ctx.shadowBlur = 6 * u; txt(ctx, it.value, x, iy + 7.5 * u, { font: '700 ' + 22 * u + 'px ' + SERIF, color: rgb([255, 236, 184], a) }); ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; }
-      if (it.kind !== 'num') { var zv = isZh(it.value); ctx.globalAlpha = a; txt(ctx, it.value, x, iy + R0 + 22 * u, { font: (zv ? '600 ' + 15.5 * u : 'italic 600 ' + 15 * u) + 'px ' + SERIF, color: rgb(IVORY, 0.96), sp: zv ? 0.6 * u : 0 }); if (it.note) txt(ctx, it.note, x, iy + R0 + 39 * u, { font: (isZh(it.note) ? '500 ' + 11.5 * u : 'italic 500 ' + 12 * u) + 'px ' + SERIF, color: rgb(IVORY, 0.7) }); }
-    });
-    if (d.hint && !still) { ctx.globalAlpha = wa(G0 + 2.0) * (0.45 + 0.35 * Math.sin(st.t * 2.1)); txt(ctx, d.hint, L.cx, L.h - 34 * u, { font: capsFont(d.hint, u, 9.6, 8.4, '700'), color: rgb(GILT), sp: 1.8 * u }); }
-    ctx.restore();
   }
   /* ---------- the firefly bead: a small light threaded on the rim of the chart ----------
      It rests in the house of today's Moon and lights the sign it rests on. Taken hold of, it goes round the rim with the finger; the card
@@ -11131,7 +11442,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       else if (i === 0 && beadHit(st, px, py, tr)) z = { zone: 'bead' };
       else if (tr >= 0) z = { zone: 'transit', index: tr };
       else if (i > 0 && st.beadUp && st.beadUp[i] && Math.hypot(px - beadXY(BEAD_PERCH)[0], py - beadXY(BEAD_PERCH)[1]) < 9.5 * K.U) z = { zone: 'bead' }; // on a picture card it can only be touched
-      else if (i === 0 && st.moon !== undefined && Math.hypot(px - K.ringPoint(st.moon, K.ROUT + 1.2 * K.U)[0], py - K.ringPoint(st.moon, K.ROUT + 1.2 * K.U)[1]) < 5.2 * K.U) z = { zone: 'core' }; // the Moon on the rim answers for itself
+      else if (i === 0 && st.moon !== undefined && Math.hypot(px - K.ringPoint(st.moon, K.ROUT + 1.2 * K.U)[0], py - K.ringPoint(st.moon, K.ROUT + 1.2 * K.U)[1]) < 5.2 * K.U) z = { zone: 'phase' }; // the Moon on the rim answers for itself
       else if (i === 0) {
         var ci = K.charmAt(px, py), pi = ci < 0 && st.planets ? K.planetAt(st.planets, px, py) : -1;
         if (st.castPhase != null) {
@@ -11141,13 +11452,14 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
         if (ci >= 0) z = { zone: 'el', index: ci }; else if (pi >= 0) z = { zone: 'planet', index: pi }; else if (r > K.RCORE && r < K.ROUT + 5 * K.U) z = { zone: 'sign', index: P.signAt(Math.atan2(dy, dx)) }; }
       else if (st.asp && Math.abs(px - K.PEND.sky.x) < K.PEND.sky.dx + K.PEND.sky.r * 1.6 && Math.abs(py - K.PEND.sky.y) < K.PEND.sky.r * 2) z = { zone: 'asp' }; // the sky of the day, hung on the right
       else if (Math.hypot(px - (st.asp ? K.PEND.el.x : K.PEND.one.x), py - K.PEND.el.y) < 7 * K.U) z = { zone: 'el', index: -1 };
-      if (!z) z = { zone: r <= K.RIN ? (i === 0 ? 'core' : 'pic') : 'win' };
+      if (!z && i === 0 && r <= 6 * K.U) z = { zone: 'phase' };
+      if (!z) z = { zone: r <= K.RIN && i > 0 ? 'pic' : 'win' };
       z.win = i; z.px = px; z.py = py; return z;
     }
     return { zone: 'sky' };
   }
 
-  root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, DUTY: DUTY, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, readyEnergy: readyEnergy, sunSpin: sunSpin, flowRate: flowRate, gearTurn: gearTurn, beadXY: beadXY, beadRest: beadRest, cardPoint: function (L, st, x, y) { var sl = slot(L, st, 0); return [(x - sl.x) / (sl.w / K.W), (y - sl.y) / (sl.h / K.H)]; }, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
+  root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, DUTY: root.TSMoon.duration, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, readyEnergy: readyEnergy, sunSpin: sunSpin, flowRate: flowRate, gearTurn: gearTurn, beadXY: beadXY, beadRest: beadRest, cardPoint: function (L, st, x, y) { var sl = slot(L, st, 0); return [(x - sl.x) / (sl.w / K.W), (y - sl.y) / (sl.h / K.H)]; }, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
   // ---- [she asks: begin] ----
   /* The first card carries the calendar, then the dietary enamels. Once
      the seal is pressed the controls retract and the transit rim is shown.
@@ -11589,7 +11901,8 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     // Compute the landing spot now, but leave the rim empty until the transit reveal.
     D.beadHome = Sc.beadRest(c.moonSign, D.transit, E.mod(c.moonLon, 30) < 15 ? 23 : 7, speaker());
     var bday = c.key + '|' + (D.person ? D.person.key + '|' + bj : '');
-    if (!D.open || V.bead.day !== bday) V.duty = null;
+    D.luck = E.todayLuck(D.person, c);
+    D.phase = D.luck ? D.luck.phase : E.todayPhase(c);
     if (V.bead.a === null || V.bead.day !== bday) {
       stopReading();
       if (V.bead.day) clearNote();
@@ -11691,7 +12004,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     return { kick: both(r.lz, r.le), hz: Z() ? r.tz : '', he: N() ? r.te : '', bz: Z() ? (why ? r.rz : r.nz) : '', be: N() ? (why ? r.re : r.ne) : '',
       hint: foot ? ['21+', Z() ? '理性饮酒' : '', N() ? 'ENJOY RESPONSIBLY' : ''].filter(Boolean).join(' · ') : !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : '' };
   }
-  // Tapping a sign, a lancet or the Moon puts its note where the day's words were, until the next tap.
+  // Tapping a sign, a lancet or a planet puts its note where the day's words were, until the next tap.
   var NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
   function signCap(i) {
     var sg = E.SIGNS[i], h = D.person ? E.mod(i - D.person.sunSign, 12) + 1 : 0, bz = [E.EL_ZH[sg.el] + '象星座，' + sg.rulerZh + '主管。'], be = [cap1(sg.el) + ' sign, ruled by ' + sg.ruler + '.'];
@@ -11749,13 +12062,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (!bz.length) { var g = E.ELS[E.mod(i + 1, 5)], k = E.ELS[E.mod(i + 2, 5)]; bz.push(E.EL_ZH[el] + '生' + E.EL_ZH[g] + '，' + E.EL_ZH[el] + '克' + E.EL_ZH[k] + '。'); be.push(E.EL_EN[el] + ' feeds ' + E.EL_EN[g] + ' and keeps ' + E.EL_EN[k] + ' in check.'); }
     return { kick: both(E.EL_ZH[el], E.EL_EN[el].toUpperCase()), hz: Z() ? lk.zh + ' · ' + fl.zh + '味' : '', he: N() ? lk.en + ' · ' + fl.en : '', bz: Z() ? bz.join('') : '', be: N() ? be.join(' ') : '' };
   }
-  function moonCap() {
-    var lit = readingSky() ? (1 - Math.cos(D.ctx.elong * Math.PI / 180)) / 2 : Sc.moonPhase(now()).k;
-    var pn = E.PHASES[D.ctx.phase], sg = E.SIGNS[D.ctx.moonSign], pct = Math.round(lit * 100);
-    return { kick: both('月亮', 'THE MOON'), hz: Z() ? pn.zh + ' · 亮面 ' + pct + '%' : '', he: N() ? cap1(pn.en) + ' · ' + pct + '% lit' : '',
-      bz: Z() ? '今天在' + sg.zh + '座。圈边上那颗珍珠就是它，亮面对应这一天的月相。' : '', be: N() ? 'In ' + sg.en + ' today. The pearl on the rim of the ring shows its phase.' : '' };
-  }
-
   /* ---------- drawing ---------- */
   var canvas = $('sky'), ctx = canvas.getContext('2d'), cw = 0, ch = 0, dpr = 1, last = 0;
   var drag = null, ticks = 0, warmedAt = 0, resized = true, nowTop = -1;
@@ -11805,10 +12111,65 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   function energyTick(m, t, dt) { // what the second question adds up from frame to frame, since a speed that changes cannot be read off the clock: how far the Sun's rays have turned (faster the nearer the star is to it), and the metal's own time (m.flow: it runs slow when little is left and fast when much is). Steps of the star that have died away are dropped
     if (reduced) return; m.sunA = (m.sunA || 0) + dt * Sc.sunSpin(m.e); m.flow = (m.flow || 0) + dt * Sc.flowRate(m.e); while (m.hist && m.hist.length && t - m.hist[0][0] > 3.2) m.hist.shift();
   }
-  function dutyState() { // what is shown as the day begins: the Moon as she is today, and the day's lucky colour, quarter and number
-    var t = E.todayLuck(D.person, D.ctx), z = Z(), pc = Math.round(t.phase.lit * 100), nm = t.phase.en.replace(/^[a-z]/, function (c) { return c.toUpperCase(); });
-    return { t0: V.duty.t0, skip: V.duty.skip, moon: { elong: t.phase.elong, lit: t.phase.lit }, rgb: [226, 232, 250], tag: both('今日月相', 'THE MOON TODAY'), name: both(t.phase.zh, nm), post: z ? '亮面 ' + pc + '%' : pc + '% lit',
-      items: [{ kind: 'colour', label: z ? '幸运色' : 'COLOUR', value: z ? t.colour.zh : t.colour.en, rgb: t.colour.rgb }, { kind: 'dir', label: z ? '幸运方位' : 'DIRECTION', value: z ? t.dir.zh : t.dir.en, note: z ? t.dir.noteZh : t.dir.noteEn, angle: t.dir.angle }, { kind: 'num', label: z ? '幸运数字' : 'NUMBER', value: String(t.num) }], hint: both('点一下继续', 'TAP TO GO ON') };
+  function dutyState() {
+    var p = D.phase, sign = E.SIGNS[D.ctx.moonSign], pct = Math.round(p.lit * 100);
+    var luck = D.luck, z = ui(), en = cap1(p.en);
+    return {
+      t0: V.duty.t0, skip: V.duty.skip, moon: p, name: both(p.zh, en), nameEn: en,
+      tag: both('今日月相', 'THE MOON TODAY'), hint: both('轻点继续', 'TAP TO CONTINUE'),
+      post: z ? '亮面 ' + pct + '%   ·   月亮在' + sign.zh + '座' : pct + '% lit   ·   Moon in ' + sign.en,
+      items: luck && [
+        [z ? '幸运色' : 'COLOUR', z ? luck.colour.zh : luck.colour.en, luck.colour.rgb],
+        [z ? '幸运方位' : 'DIRECTION', z ? luck.dir.zh : luck.dir.en],
+        [z ? '幸运数字' : 'NUMBER', String(luck.num)]
+      ]
+    };
+  }
+  function moonControls() {
+    var open = !!V.duty, button = $('moonContinue');
+    button.hidden = !open;
+    document.body.classList.toggle('moon-open', open);
+    if (open) {
+      var d = dutyState();
+      var words = [d.tag, d.name, d.post];
+      if (d.items) d.items.forEach(function (item) { words.push(item[0] + ' ' + item[1]); });
+      button.setAttribute('aria-label', words.concat(d.hint).join(ui() ? '。' : '. '));
+      canvas.setAttribute('aria-hidden', 'true');
+      $('flipBtn').hidden = $('skyBtn').hidden = $('nowBtn').hidden = true;
+    } else canvas.removeAttribute('aria-hidden');
+    fitHeader();
+  }
+  function showMoon() {
+    V.duty = { t0: performance.now()/1000, skip: null };
+    resized = true;
+    moonControls();
+  }
+  function leaveMoon() {
+    if (V.duty && V.duty.skip == null) {
+      V.duty.skip = performance.now()/1000;
+      resized = true;
+    }
+  }
+  // A tap that opened the overlay on pointerup may send its synthetic
+  // click to this new button. Only accept gestures that began on it.
+  $('moonContinue').addEventListener('pointerdown', function () {
+    if (V.duty) V.duty.pressed = true;
+  });
+  $('moonContinue').addEventListener('click', function (e) {
+    if (!e.detail || (V.duty && V.duty.pressed)) leaveMoon();
+  });
+  function moonTick(t) {
+    var d = V.duty;
+    if (!d) return;
+    if (V.boot === 0 && d.skip == null) {
+      if (!P.isReady() || document.hidden) return;
+      d.t0 = t;
+    }
+    if (V.reading) V.reading.last = t;
+    if (t < window.TSMoon.end(d, reduced)) return;
+    V.duty = null;
+    resized = true;
+    sync();
   }
   function labels() { // the two or three letters at the foot of each picture card
     return SLOTS.map(function (k, i) { var r = D.rows[k], stay = !!(r && r.item.kind === 'stay'); return [Z() ? (stay ? '歇' : SHORT[i][0]) : '', N() ? (stay ? 'STAY IN' : SHORT[i][1]) : '']; });
@@ -11848,7 +12209,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
       wings: D.wings, dm: D.person ? D.person.dm : -1, bead: beadShown(t) && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, flight: V.bead.flight, guide: V.bead.guide, baseAngle: V.bead.to, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null, sky: V.bead.sky || null } : null,
       moodBead: V.mood && D.bead ? window.TSFirefly.read(V.mood.fly, t, S.lang) : null,
-      duty: V.duty && D.bead && D.bead.guard ? dutyState() : null,
+      duty: V.duty ? dutyState() : null,
       single: !!V.ask || inviting() || transitView(), oracle: V.oracle || null,
       transitView: transitView(), transitAt: V.transitAt, castPhase: castPhase(t), invite: inviting(), ask: V.ask, travel: easeOut(V.travel), pos: V.pos, open: D.open, picks: D.picks, labels: labels(), date: asking() || inviting() || transitView() ? '' : D.date, ign: V.ign, t0: V.t0, sheen: sheen(t), fonts: fontsReady, person: !!D.person,
       capA: capAlpha(t), titleRoom: titleRoom, controlsBottom: controlsBottom, brandZh: Z() ? '今日签' : '', brandEn: N() ? 'TODAY’S SIGN' : '', cap: caption(), tagToday: both('今', 'TODAY', ' '), tagYou: both('你', 'YOU', ' '), tagBoth: Z() ? '今 · 你' : 'YOU · TODAY', dateLine: asking() || inviting() || transitView() ? '' : D.dateLine, peek: V.peek, time: tm, mood: moodState(), flash: V.flash, boot: V.boot
@@ -11894,6 +12255,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     else if (V.bz.hold) { V.bz.hold = 0; V.press = null; }
     if (V.kickAt !== null && t >= V.kickAt) { V.kick = { t: V.kickAt, a: 0.11 }; V.kickAt = null; }
     var pn = reduced ? [0, 0] : parNow(t), pk = Math.min(1, dt * 9); V.lean[0] += (pn[0] - V.lean[0]) * pk; V.lean[1] += (pn[1] - V.lean[1]) * pk; if (Math.abs(V.lean[0]) + Math.abs(V.lean[1]) < 0.002 && !pn[0] && !pn[1]) V.lean[0] = V.lean[1] = 0; // the card follows the hand a little behind it
+    moonTick(t);
     askTick(t);
     if (V.multiplayerUntil && (t >= V.multiplayerUntil || V.note || V.bz.on || !transitView())) {
       V.multiplayerUntil = null;
@@ -11920,7 +12282,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     }
     ticks++;
     if (window.__TS_HOLD) { requestAnimationFrame(frame); return; }
-    if (reduced && V.boot >= 3 && !resized && L && !drag && !V.bake.length && V.pos === V.to && V.peek === V.peekTo && !V.homing && !V.mood && t - V.bz.t > 1 && (ticks % 20)) { requestAnimationFrame(frame); return; }
+    if (reduced && V.boot >= 3 && !V.duty && !resized && L && !drag && !V.bake.length && V.pos === V.to && V.peek === V.peekTo && !V.homing && !V.mood && t - V.bz.t > 1 && (ticks % 20)) { requestAnimationFrame(frame); return; }
     resized = false;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var st = state(t);
@@ -11932,7 +12294,9 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (words !== spokenAside) { $('fireflyAside').textContent = words; spokenAside = words; }
     L = Sc.render(ctx, cw, ch, st);
     if (V.peekTo === 1 && nowTop !== Math.round(L.capTop)) { nowTop = Math.round(L.capTop); $('nowBtn').style.setProperty('--now-top', (nowTop - 2) + 'px'); }
-    if (V.boot < 3 && P.isReady() && (fontsReady || t > 3) && ++V.boot === 3) {
+    // Warm the two card faces behind the opening Moon. Start the deal only
+    // after it leaves so the birthday wheel and guide keep their full timing.
+    if (V.boot < 3 && (V.boot < 2 || !V.duty) && P.isReady() && (!V.duty || !document.hidden) && ++V.boot === 3) {
       $('restartBtn').disabled = false;
       dealKinds();
       V.t0 = reduced ? null : t + 0.1;
@@ -12114,7 +12478,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   }
   function finishAsk(a) {
     drag = null;
-    V.dutyKey = V.bead.day;
     if (a.drum) { V.ask = null; V.t0 = null; sync(); return; }
     S.pendingDiet = false; save();
     if (reduced) { showTransits(); return; }
@@ -12274,7 +12637,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     var r = V.reading, b = V.bead;
     if (r) {
       if (!transitView() || V.mood) { V.reading = null; return; }
-      if (document.hidden || V.sheet || V.bz.on || V.peekTo || (drag && drag.kind !== 'bead')) {
+      if (document.hidden || V.duty || V.sheet || V.bz.on || V.peekTo || (drag && drag.kind !== 'bead')) {
         r.last = t; return;
       }
       if ((r.full || t - r.last >= READING_IDLE) && (reduced || t - r.first >= 1.03)) beginOracle(t);
@@ -12352,6 +12715,12 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   $('skyBtn').addEventListener('click', function () { if (V.peekTo === 1) closeSky(); else openSky(); });
   document.addEventListener('keydown', function (e) {
     if (V.sheet) return;
+    if (V.duty) {
+      if (e.key === 'Escape' || (!(e.target.closest && e.target.closest('.top')) && (e.key === 'Enter' || e.key === ' '))) {
+        e.preventDefault(); leaveMoon();
+      }
+      return;
+    }
     if (e.target.closest && e.target.closest('.top') && (e.key === 'Enter' || e.key === ' ')) return;
     if (V.oracle) { e.preventDefault(); return; }
     if (asking()) {
@@ -12382,7 +12751,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   /* ---------- the firefly bead on the rim of the chart: held, it goes round with the finger and says a word in each house ---------- */
   function beadShown(t) {
-    if (!D.bead || S.pendingDiet || V.ask || V.bz.on || V.mood || V.peekTo === 1 || V.boot < 3) return false;
+    if (!D.bead || S.pendingDiet || V.duty || V.ask || V.bz.on || V.mood || V.peekTo === 1 || V.boot < 3) return false;
     var phase = castPhase(t == null ? clock : t);
     return phase == null || phase >= .90;
   }
@@ -12430,7 +12799,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   }
   function beadTick(t, dt) {
     var b = V.bead;
-    if (b.a == null) return;
+    if (b.a == null || V.duty) return;
     var grab = !!(drag && drag.kind === 'bead');
     var tgt = grab ? 1 : 0;
     var flying = !grab && b.guide && flyBead(b, t);
@@ -12440,11 +12809,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (!grab && !flying && b.demo === null && b.a !== b.to) { var da = E.mod(b.to - b.a + Math.PI, 2 * Math.PI) - Math.PI; b.a = reduced || Math.abs(da) < 0.002 ? b.to : b.a + da * Math.min(1, dt * 8); } // let go, it comes to rest in the sign it was left in
     if (!D.bead || V.ask || inviting() || V.oracle) return;
     var say = D.bead.say;
-    if (D.open && D.bead.guard && V.dutyKey !== b.day && !drag && beadShown() && faceUp0(t) && (V.t0 === null || t - V.t0 > 2.7)) { V.dutyKey = b.day; V.duty = { t0: t + 0.05, skip: null }; } // the day begins with the one on duty: once for each day and person, each time the page is opened
-    if (V.duty && (t - V.duty.t0 > Sc.DUTY || (V.duty.skip !== null && t - V.duty.skip > 0.3))) V.duty = null;
-    if (V.duty) return; // while she is shown the bead says nothing
-    var dutyDue = !!(D.bead.guard && V.dutyKey !== b.day); // she has not been shown yet today: the bead's own first words wait for her
-    if (D.open && !b.shown && !dutyDue && !drag && beadShown() && faceUp0(t) && (V.t0 === null || t - V.t0 > 3.4)) { // the first sight of it
+    if (D.open && !b.shown && !drag && beadShown() && faceUp0(t) && (V.t0 === null || t - V.t0 > 3.4)) { // the first sight of it
       b.shown = true; var saidBefore = b.say;
       if (!S.hintBead) { if (reduced) { S.beadSelf = D.person.key; save(); beadSay(beadLine(D.bead.self), 4.4); b.next = { t: t + 5, line: beadLine(say.hello) }; } else b.demo = t; } // it has never been moved: it shows the way it wants to be moved
       else if (S.beadSelf !== D.person.key) { S.beadSelf = D.person.key; save(); beadSay(beadLine(D.bead.self), 4.6); } // it says once, to each person, who it is: their own day master
@@ -12497,7 +12862,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   // Touching the light only wakes it. A reading starts after real movement.
   function beadPress() {
     var b = V.bead;
-    V.dutyKey = b.day;
     b.guide = null; b.flight = 0;
     b.demo = b.next = null; b.shown = true; b.t0 = clock;
     if (!transitView()) b.to = b.a;
@@ -12566,9 +12930,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (!L || V.oracle || drag) return;
     if (asking()) { askDown(e); return; }
     if (inviting()) return;
-    // The moon-phase interlude never consumes a tap meant for the firefly.
-    if (V.duty && hitAt(pos(e)).zone === 'bead') V.duty = null;
-    if (V.duty) { if (V.duty.skip === null && clock - V.duty.t0 > 0.6) V.duty.skip = clock; return; } // a touch lets the one on duty go, and does nothing else
+    if (V.duty) return;
     var p = pos(e), z = hitAt(p), kind = V.mood ? 'mood' : z.zone === 'grab' ? 'peek' : V.peekTo === 1 ? 'scrub' : z.zone === 'bead' && z.win === 0 ? 'bead' : 'row';
     drag = { x: p.x, y: p.y, z: z, moved: false, dx: 0, dy: 0, kind: kind, peek0: V.peek, hour0: V.hour, pos0: V.pos, mpos0: V.mood ? V.mood.pos : 0, t: performance.now() }; if (V.mood && V.mood.step === 'energy' && z.zone === 'bar' && !V.mood.go) setEnergy(V.mood, z.e);
     V.press = !V.reading && kind === 'row' && z.win === 0 && D.bz && z.px !== undefined ? { t: clock, x: z.px, y: z.py } : null; // a finger resting on the chart may be about to lift the leaf
@@ -12644,6 +13006,12 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     }
     V.selSky = false;
     if (z.zone === 'asp') { V.kick = { t: clock, a: 0.2 }; V.selSign = V.selEl = V.selPlanet = null; V.selSky = true; V.note = skyCap(); return; }
+    // The outer Moon replays today's phase. The inner Moon keeps its
+    // degree and sign just like the nine other planetary medals.
+    if (z.zone === 'phase' || (z.zone === 'transit' && D.transit[z.index].name === 'moon')) {
+      if (V.multiplayerUntil) return;
+      clearNote(); showMoon(); return;
+    }
     if (z.zone === 'transit' || z.zone === 'planet') {
       clearNote(); V.selPlanet = z.index;
       V.note = planetCap(z.index, z.zone === 'transit' || readingSky());
@@ -12651,7 +13019,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     }
     if (z.zone === 'sign') { V.selSign = z.index; V.selEl = V.selPlanet = null; V.note = signCap(z.index); return; }
     if (z.zone === 'el') { V.kick = { t: clock, a: 0.2 }; V.selSign = V.selPlanet = null; if (z.win === 0) { V.selEl = z.index; V.note = westCap(z.index); } else { V.selEl = D.todayEl; V.note = elCap(D.todayEl); } return; }
-    if (z.zone === 'core') { V.selSign = V.selEl = V.selPlanet = null; V.note = moonCap(); return; }
     if (z.zone === 'pic') { var key = SLOTS[z.win - 1]; V.why[key] = !V.why[key]; V.note = null; V.selEl = null; if (!S.hintPic) { S.hintPic = true; save(); } return; }
     clearNote();
   }
@@ -12763,7 +13130,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     $('saveBtn').hidden = !D.person || !!V.ask || inviting(); $('saveBtn').setAttribute('aria-label', tr('aSave')); $('setBtn').setAttribute('aria-label', tr('aSet'));
     $('flipBtn').textContent = transitView() ? both('拖动萤火珠', 'Move the firefly') : tr('aNext'); $('skyBtn').textContent = tr('aSky'); $('nowBtn').textContent = both('现在', 'Now');
     if (!asking()) canvas.setAttribute('aria-label', inviting() ? $('openCard').getAttribute('aria-label') : label());
-    fitHeader(); syncSky(); warm();
+    syncSky(); moonControls(); warm();
   }
   // Canvas text only uses a web font once the page has asked for those glyphs, so keep an off-screen copy of the words in play.
   function warm() {
@@ -12799,7 +13166,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     ['birth', 'btime', 'pairName', 'pairBirth'].forEach(function (id) { $(id).value = ''; });
     $('btz').value = 'here';
     S.pair = null; S.pendingDiet = false; delete S.beadSelf;
-    V.castAt = V.ask = V.duty = V.dutyKey = V.multiplayerUntil = null; stopReading();
+    V.castAt = V.ask = V.duty = V.multiplayerUntil = null; stopReading();
     V.bead.day = V.bead.sig = ''; V.bead.demo = V.bead.say = V.bead.niche = V.bead.sky = V.bead.next = V.bead.pending = null;
     S.birth = ''; S.btime = ''; S.btz = 'here'; S.gender = ''; S.R = {}; S.opened = null; S.hintSwipe = S.hintPic = S.hintHold = S.hintBead = false; V.bead.shown = false; V.bead.a = null; save();
     clearNote(); V.why = {}; V.ign = [null, null, null, null]; V.bake = []; V.bz.on = false; V.bz.t = -99; V.bz.hold = 0; V.press = null; V.mood = null; V.flash = null; V.to = 0; V.rebuilt = null;
@@ -12823,7 +13190,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     var c = document.createElement('canvas'); c.width = wPx; c.height = hPx;
     var x = c.getContext('2d', { willReadFrequently: true }), k = wPx / 390, st = state(t);
     if (!transitView()) { st.planets = D.planets; st.readingSky = false; }
-    st.castPhase = null; st.bead = null; st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
+    st.duty = st.castPhase = null; st.bead = null; st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
     var note = V.note; V.note = null; st.cap = caption(true); V.note = note; if (st.cap.hint && !/21\+/.test(st.cap.hint)) st.cap.hint = '';
     x.setTransform(k, 0, 0, k, 0, 0); Sc.render(x, 390, hPx / k, st);
     return { canvas: c, ctx: x };
@@ -12893,6 +13260,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   if (D.card && PX && PX.waiting(pickIds(D.card)).length) { V.picsWait = true; PX.load(pickIds(D.card), function () { V.picsWait = false; ownNow(D.card); }, 2500); } else ownNow(D.card);
   if (!reduced && D.open) { V.ign[1] = V.ign[2] = V.ign[3] = 1e9; V.bake = [1, 2, 3]; }
   P.load(function () { resized = true; });
+  if (!window.__TS_ASK_OFF) showMoon();
   sync();
   setInterval(function () { var was = D.open, key = D.ctx.key + D.ctx.part; compute(); if (was !== D.open || key !== D.ctx.key + D.ctx.part) sync(); else warm(); }, 15000);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(warm);
