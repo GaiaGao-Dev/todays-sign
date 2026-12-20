@@ -3534,8 +3534,12 @@ select option { color: #111; }
     var rg = g.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, r); rg.addColorStop(0, '#FFF8DC'); rg.addColorStop(0.5, '#F6CE74'); rg.addColorStop(1, '#C0832A'); g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
     g.lineWidth = 0.6; g.strokeStyle = 'rgba(60,34,8,0.8)'; g.stroke(circle(x, y, r)); wire(g, circle(x, y, r * 0.62), 0.5, 0.7, true);
   }
+  function moonSeat(lon) {
+    var p = ringPoint(lon, MARK);
+    return { x: p[0], y: p[1], r: 3.15 * U };
+  }
   function moonMark(g, lon, k, waxing, lit) { // k: how much of the face is lit
-    var q = ringPoint(lon, MARK), x = q[0], y = q[1], r = 3.15 * U;
+    var q = moonSeat(lon), x = q.x, y = q.y, r = q.r;
     var gl = g.createRadialGradient(x, y, r * 0.6, x, y, r * 3); gl.addColorStop(0, 'rgba(214,230,255,' + 0.5 * lit + ')'); gl.addColorStop(1, 'rgba(214,230,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 3, 0, TAU); g.fill();
     g.fillStyle = 'rgba(8,5,2,0.5)'; g.beginPath(); g.arc(x + 0.7, y + 1.1, r * 1.04, 0, TAU); g.fill();
     g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip();
@@ -3561,7 +3565,7 @@ select option { color: #111; }
   function charmAt(x, y) { for (var i = 0; i < CHARM.length; i++) { var m = CHARM[i]; if (Math.hypot(x - m.x, y - m.y) < m.r * 1.5) return i; } return -1; }
 
   root.TSCard = { W: W, H: H, U: U, CX: CX, CY: CY, RIN: RIN, ROUT: ROUT, RCORE: RCORE, MED: MED, CORNER: CORNER, CHARM: CHARM, PEND: PEND, ENAMEL: ENAMEL, PLANET: PLANET, ELS: ELS, WEST: WEST, chart: chart, chartCharms: chartCharms, picture: picture, back: back, edgePath: edgePath, finish: finish, shade: shade,
-    sunMark: sunMark, moonMark: moonMark, signPath: signPath, ringPoint: ringPoint, charmAt: charmAt, planetAt: planetAt, planetDisc: planetDisc, spotsOf: spotsOf, charm: charm, disc: disc, glyph: glyph, wire: wire, bead: bead, circle: circle, star4: star4, goldFill: goldFill, halo: halo, spaced: spaced, inlaid: inlaid, wired: wired,
+    sunMark: sunMark, moonMark: moonMark, moonSeat: moonSeat, signPath: signPath, ringPoint: ringPoint, charmAt: charmAt, planetAt: planetAt, planetDisc: planetDisc, spotsOf: spotsOf, charm: charm, disc: disc, glyph: glyph, wire: wire, bead: bead, circle: circle, star4: star4, goldFill: goldFill, halo: halo, spaced: spaced, inlaid: inlaid, wired: wired,
     forget: function () { FACE = {}; kept = 0; } };
 })(typeof window !== 'undefined' ? window : this);
 
@@ -8720,11 +8724,11 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
 (function(root){
   'use strict';
   const P=root.TSPaint, K=root.TSCard, pi=Math.PI, tau=2*pi;
-  const duration=4.7, exit=.62, R=87;
+  const duration=4.7, flight=1.32, quick=.86, landing=.82, R=87;
   const clamp=x=>Math.min(1,Math.max(0,x));
   function ease(l,h,x){ const t=clamp((x-l)/(h-l)); return t*t*(3-2*t); }
   function end(d,still){
-    return Math.min(d.t0+duration,d.skip==null?Infinity:d.skip+(still?0:.46));
+    return Math.min(d.t0+duration,d.skip==null?Infinity:d.skip+(still?0:quick));
   }
   function rand(n){const x=1e4*Math.sin(7.197*n+291.81);return x-Math.floor(x);}
   const cream='#fff4d4', gold='#e7bc72', shade='#381f12', ink='#0a0b19';
@@ -9022,10 +9026,53 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     g.globalAlpha=alpha*ease(1,1.52,t);
     line(g,d.hint,foot,'600 12px '+caps,1.67,'#f5d698');
   }
+  // The automatic and tap paths use the same arc. If the flight has
+  // already started, a second tap must not restart the motion.
+  function progress(d,t,still){
+    if(still)return 0;
+    return clamp(1-(end(d,false)-t)/(d.skip==null?flight:quick));
+  }
+  function arcPoint(from,to,p){
+    const dx=to.x-from.x,dy=to.y-from.y;
+    const bend=.93*p*(1-p);
+    return {x:from.x+p*dx-bend*dy, y:from.y+p*dy+bend*dx};
+  }
+  function flightPose(g,from,to,q){
+    const move=ease(.055,landing,q);
+    const pos=arcPoint(from,to,move);
+    // The frame folds in before the pearl picks up speed.
+    const shrink=ease(0,landing,q);
+    const r=to.r+(from.r-to.r)*Math.pow(1-shrink,1.52);
+    if(q>0 && q<.94){
+      g.save();
+      const glowIn=ease(.17,.54,q)*(1-ease(landing,.94,q));
+      g.globalAlpha=glowIn;
+      glow(g,pos.x,pos.y,3*r,'#e4eaff9c');
+      // A short taper of inlaid gold follows the arc, never ahead of it.
+      for(let j=1;j<=18;j++){
+        const fraction=j/19;
+        const earlier=arcPoint(from,to,ease(.055,landing,q-.25*fraction));
+        g.globalAlpha=glowIn*(1-fraction)*.94;
+        if(j===8)star(g,earlier.x,earlier.y,to.r*.43,true);
+        else ball(g,earlier.x,earlier.y,to.r*(.025+.095*(1-fraction)),j%3?cream:gold);
+      }
+      g.restore();
+    }
+    g.translate(pos.x,pos.y);
+    g.scale(r/R,r/R);
+  }
+  function catchLight(g,to,q){
+    if(q<=.74 || q>=1)return;
+    const arrival=ease(.74,1,q);
+    g.save();g.translate(to.x,to.y);g.scale(to.r,to.r);
+    g.globalAlpha=Math.sin(pi*arrival);
+    ring(g,1.24+arrival*1.15,'#ffe6a0',.075);
+    star(g,1.08,-.71,.86,true);
+    g.restore();
+  }
   function draw(g,L,st){
     const d=st.duty,still=st.reduced, t=still?2:Math.max(0,st.t-d.t0);
-    const out=still?0:1-ease(0,d.skip==null?exit:.46,end(d,false)-st.t);
-    if(out>=1)return;
+    const q=st.moonFlight || 0, to=L.moonSeat;
     const art=jewels(), a=d.moon.elong;
     if(!lunar || lastAngle!==a){
       lastAngle=a;lunar=cut(182,182,3,(c,m)=>face(c,m,a,art));
@@ -9036,7 +9083,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if(!u)return;
     const center=top+h*(saved ? .292 : .326);
     const foot=(L.h-center)/u-43,base=Math.min(201+Math.max(0,h/u-740)*.16,foot-(saved?220:155));
-    const fade=1-out;
+    const fade=1-ease(.05,.73,q);
     g.save();g.globalAlpha=fade;
     const sky=g.createRadialGradient(L.cx,center,9,L.cx,center,Math.max(L.w*.61,L.h*.85));
     sky.addColorStop(0,'#28233a');sky.addColorStop(.37,'#101429');sky.addColorStop(.75,'#090916');sky.addColorStop(1,'#070610');
@@ -9054,30 +9101,41 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       if(i%17)ball(g,x,y,.32+rand(3*i),i%5?'#dec18488':'#99cdd6aa');
       else star(g,x,y,4.2+2*Math.sin(.85*t+i));
     }
-    g.save();g.scale(1-.36*out,1-.36*out);
-    g.globalAlpha=fade*ease(0,.5,t);
+    g.globalAlpha=1-ease(0,.31,q);
+    text(g,d,st.lang,t,base,foot);
+    g.restore();
+
+    g.save();g.globalAlpha=1;
+    if(q && to)flightPose(g,{x:L.cx,y:center,r:R*u},to,q);
+    else {g.translate(L.cx,center);g.scale(u,u);}
+    const fold=ease(.01,.61,q), halo=1-ease(.12,.58,q);
+    g.save();
+    g.scale(1-.34*fold,1-.34*fold);
+    g.rotate(.21*fold);
+    g.globalAlpha=halo*ease(0,.5,t);
     g.save();g.rotate(.14*(1-ease(.04,1.02,t))+.009*t);art.wire(g);g.restore();
     g.save();const spread=.72+.28*ease(.02,.82,t);
     g.scale(spread,spread);g.rotate(-.1*(1-ease(.06,.95,t)));art.leaves(g);g.restore();
-    g.globalAlpha=fade;
-    g.save();g.rotate(.15*(1-ease(0,.83,t))-.012*t);art.band(g);g.restore();
+    g.restore();
+    g.globalAlpha=1-ease(.44,.82,q);
+    g.save();g.rotate(.15*(1-ease(0,.83,t))-.012*t-.37*fold);art.band(g);g.restore();
+    g.globalAlpha=1-ease(landing,.94,q);
     lunar(g);
-    g.globalAlpha=fade*ease(.18,.94,t);art.compass(g);
+    g.globalAlpha=halo*ease(.18,.94,t);art.compass(g);
     for(let i=0;i<8;i++){
       const angle=i*pi/4,r=153;
       star(g,r*Math.cos(angle),r*Math.sin(angle),4+4*Math.pow(.5+.5*Math.cos(i*2-t*2.2),6),true);
     }
     if(!still){
       const p=ease(.16,1.85,t);
-      g.globalAlpha=fade*Math.sin(pi*p);
+      g.globalAlpha=halo*Math.sin(pi*p);
       star(g,90*Math.cos(3.36+2.84*p),90*Math.sin(3.36+2.84*p),11,true);
     }
     g.restore();
-    g.globalAlpha=1-ease(0,.64,out);
-    text(g,d,st.lang,t,base,foot);
-    g.restore();g.restore();
+    if(to)catchLight(g,to,q);
+    g.restore();
   }
-  root.TSMoon={draw,end,duration};
+  root.TSMoon={draw,end,duration,progress,landing};
 })(window);
 
 </script>
@@ -9557,7 +9615,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     ctx.fillStyle = 'rgba(255,214,130,' + (0.1 + 0.05 * pulse) * lit + ')'; ctx.fill(K.signPath(ss));
     ctx.fillStyle = 'rgba(190,214,255,' + (0.12 + 0.05 * pulse) * lit + ')'; ctx.fill(K.signPath(ms));
     if (st.selSign >= 0) { ctx.fillStyle = 'rgba(255,236,180,0.2)'; ctx.fill(K.signPath(st.selSign)); }
-    if (st.todayW >= 0 && !st.ask) {
+    if (st.todayW >= 0 && !st.ask && !(st.duty && st.invite)) {
       if (st.castPhase != null) ctx.globalAlpha = smooth(.68, 1, elementFall(st.castPhase, st.todayW));
       c = K.CHARM[st.todayW]; var col = WLIGHT[st.todayW], gr = ctx.createRadialGradient(c.x, c.y, c.r * 0.5, c.x, c.y, c.r * 2.8); gr.addColorStop(0, rgb(col, (0.3 + 0.2 * pulse) * lit)); gr.addColorStop(1, rgb(col, 0)); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 2.8, 0, TAU); ctx.fill(); }
     ctx.restore();
@@ -9571,7 +9629,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       var sunAbove = inTransit(st) && (who === 'sun' || (who !== 'moon' && selected && selected.name === 'sun'));
       ctx.save(); ctx.globalAlpha = lit * (st.castPhase == null ? 1 : smooth(0,.26,Math.abs(st.castPhase)));
       if (!sunAbove) K.sunMark(ctx, st.sunLon, lit);
-      K.moonMark(ctx, st.moonShow, sk.k, sk.waxing, lit);
+      if (!st.duty || st.moonFlight >= root.TSMoon.landing) K.moonMark(ctx, st.moonShow, sk.k, sk.waxing, lit);
       if (sunAbove) K.sunMark(ctx, st.sunLon, lit);
       ctx.restore();
     }
@@ -9905,6 +9963,18 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     var lw = live && whole ? smooth(0, 0.4, b - OPEN_T[kind]) * smooth(0.6, 1, near) : 0, lx = par[0] * lw, ly = par[1] * lw; // how far it leans
     var cx = sl.x + sl.w / 2, cy = sl.y + sl.h / 2 + dy + bob, k = sl.w / K.W;
     if (deal <= 0.001) return;
+    // Project the actual rim engraving through this frame's card transform.
+    // Its position includes the card's bob, the current row and pointer tilt.
+    if (i === 0 && st.duty) {
+      var mark = K.moonSeat(st.moonShow);
+      var mx = (mark.x - K.W/2) * k * pop * sx, my = (mark.y - K.H/2) * k * pop * sy;
+      var perspective = 1 - (mx*lx + my*ly) * LEAN_A / (LEAN_D * sl.w);
+      L.moonSeat = {
+        x: cx + (mx*Math.cos(rot) - my*Math.sin(rot)) * perspective,
+        y: cy + (mx*Math.sin(rot) + my*Math.cos(rot)) * perspective,
+        r: mark.r * k * pop * perspective
+      };
+    }
     st.lean = [lx, ly];
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
     ctx.globalAlpha = 0.8 * (1 - 0.35 * sl.dim) * deal; ctx.drawImage(shadowSprite(), -sl.w * 0.8 * sx * pop - lx * 9 * L.u, -sl.h * 0.6875 * sy * pop + (9 + 14 * turn) * L.u - ly * 7 * L.u, sl.w * 1.6 * sx * pop, sl.h * 1.375 * sy * pop); ctx.globalAlpha = 1; // its shadow goes the other way
@@ -10855,7 +10925,11 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     L.sk = sk; st.sunLon = sk.sunLon; st.moonLon = sk.moonLon;
     st.moonShow = reading ? sk.moonLon : sk.moonLon - 300 * (1 - (st.travel === undefined ? 1 : st.travel));
     room(ctx, L, st);
-    if (!P.isReady() || (st.boot !== undefined && st.boot < 3)) { // the first frames: the room and its name at once; a face is cut on each before anything moves
+    if (st.duty) {
+      st.moonFlight = root.TSMoon.progress(st.duty, st.t, st.reduced);
+      if (st.transitView && st.transitAt == null) st.transitAt = root.TSMoon.end(st.duty, st.reduced);
+    }
+    if (!P.isReady() || (st.boot < 3 && !st.moonFlight)) {
       if (st.duty && P.isReady()) root.TSMoon.draw(ctx, L, st);
       else header(ctx, L, st);
       if (P.isReady()) { if (st.boot === 1) faceOf(st, 0, true); else if (st.boot === 2) { faceOf(st, 1, false); if (st.bz && root.TSBazi) { root.TSBazi.bake(st.bz); dissolveField(DM, K.W / 2, K.H / 2); } } } // and the cloth under the leaf is woven now, not in the middle of a long press
@@ -11483,7 +11557,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     return smooth(0, .58, elementAge(phase, j));
   }
   function charmDrop(st, j, b) {
-    if (st.ask && !st.share && !st.still) return 0;
+    if ((st.ask || (st.duty && st.invite)) && !st.share && !st.still) return 0;
     if (st.castPhase != null) return elementFall(st.castPhase, j);
     if (st.transitView && st.transitAt != null && !st.share && !st.still && !st.reduced)
       return backOut((st.t - st.transitAt - .1 - j * .07) / .5);
@@ -11956,7 +12030,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   }
   // Keep the painted wheel, hit targets and text on one chart throughout a reading.
   function readingSky() {
-    return transitView() || !!(V.bead.sky && beadShown() && V.hour === null);
+    return transitView() || !!(V.bead.sky && (V.duty || beadShown()) && V.hour === null);
   }
   function guideCaption() {
     var g = D.bead.guard, approx = g.natal === 'moon' && !D.timed;
@@ -12141,12 +12215,14 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   }
   function showMoon() {
     V.duty = { t0: performance.now()/1000, skip: null };
+    V.travel = 1; // The flight replaces the old sweep around the rim.
     resized = true;
     moonControls();
   }
   function leaveMoon() {
-    if (V.duty && V.duty.skip == null) {
-      V.duty.skip = performance.now()/1000;
+    var t = performance.now()/1000;
+    if (V.duty && V.duty.skip == null && !window.TSMoon.progress(V.duty, t, reduced)) {
+      V.duty.skip = t;
       resized = true;
     }
   }
@@ -12166,9 +12242,11 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       d.t0 = t;
     }
     if (V.reading) V.reading.last = t;
-    if (t < window.TSMoon.end(d, reduced)) return;
+    if (!P.isReady() || t < window.TSMoon.end(d, reduced)) return;
     V.duty = null;
     resized = true;
+    // The visible card underneath the landing Moon is already face up.
+    if (V.boot < 3) startCards(true);
     sync();
   }
   function labels() { // the two or three letters at the foot of each picture card
@@ -12182,6 +12260,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     return c > 1 ? 2 : c;
   }
   function capAlpha(t) {
+    if (V.duty) return 0;
     if (V.oracle) return 1 - clamp((t - V.oracle.t0) / .29, 0, 1);
     if (V.mood && !D.open) return 0;
     if (V.multiplayerUntil && !reduced && !V.note) return clamp((V.multiplayerUntil-t)/.32,0,1);
@@ -12294,14 +12373,10 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (words !== spokenAside) { $('fireflyAside').textContent = words; spokenAside = words; }
     L = Sc.render(ctx, cw, ch, st);
     if (V.peekTo === 1 && nowTop !== Math.round(L.capTop)) { nowTop = Math.round(L.capTop); $('nowBtn').style.setProperty('--now-top', (nowTop - 2) + 'px'); }
-    // Warm the two card faces behind the opening Moon. Start the deal only
-    // after it leaves so the birthday wheel and guide keep their full timing.
-    if (V.boot < 3 && (V.boot < 2 || !V.duty) && P.isReady() && (!V.duty || !document.hidden) && ++V.boot === 3) {
-      $('restartBtn').disabled = false;
-      dealKinds();
-      V.t0 = reduced ? null : t + 0.1;
-      V.kickAt = reduced ? null : V.t0 + 0.85 + Sc.REVEAL;
-      beginVisit();
+    // Preheat under the Moon. Only entries that omit it need a separate deal.
+    if (V.boot < 3 && P.isReady() && (!V.duty || !document.hidden)) {
+      if (V.boot < 2) V.boot++;
+      else if (!V.duty) startCards(false);
     }
     if (st.invite && st.boot === 3) {
       var cover = $('openCard');
@@ -12319,12 +12394,21 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   /* ---------- birthday and diet on the first card ---------- */
   var Cal = window.TSCalendar, Ask = Sc.ask;
   function asking() { return !!V.ask; }
+  function startCards(landed) {
+    V.boot = 3;
+    $('restartBtn').disabled = false;
+    dealKinds();
+    V.t0 = landed || reduced ? null : clock + .1;
+    V.kickAt = V.t0 === null ? null : V.t0 + .85 + Sc.REVEAL;
+    beginVisit();
+  }
   function beginVisit() {
+    var ready = V.t0 === null ? clock : V.t0 + 1.3;
     if (inviting()) {
       V.kinds[0] = 5;
-      startAsk(D.person ? 'diet' : 'birth', reduced ? clock : V.t0 + 1.3);
+      startAsk(D.person ? 'diet' : 'birth', ready);
     } else if (transitView()) {
-      V.transitAt = reduced ? clock : V.t0 + 1.3;
+      V.transitAt = ready;
       queueFlight(V.transitAt + 1.4); // restored without the notice: let the rim settle first
     }
   }
