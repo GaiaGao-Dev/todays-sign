@@ -107,15 +107,26 @@ T.KINDS.filter(k => k.google.length).forEach(k => eq(T.googleKindOf([k.google[0]
 ok(T.googleTypes('eat').length > 20 && T.googleTypes('go').length > 20, 'Google includedTypes listed for the slots');
 
 // ---------- radius ----------
+// the owner's distances (12-22): almost empty, stay in; under half, 3 km; about half, 5 km; full, 10 km and the better place leads
 eq(T.radiusFor(0), 0, 'no energy: look nowhere'); eq(T.radiusFor(0.15), 0, 'energy 0.15: stay in');
-eq(T.radiusFor(0.3), 800, 'low energy: walking distance'); eq(T.radiusFor(0.5), 1500, 'some energy'); eq(T.radiusFor(0.95), 3000, 'plenty: a short ride');
-eq(T.radiusFor(null), 1500, 'not asked'); eq(T.radiusFor(7), 3000, 'out of range is clamped');
+eq(T.radiusFor(0.3), 3000, 'under half: within 3 km'); eq(T.radiusFor(0.4), 3000, 'energy 0.4: still under half');
+eq(T.radiusFor(0.5), 5000, 'about half: within 5 km'); eq(T.radiusFor(0.7), 5000, 'energy 0.7: about half');
+eq(T.radiusFor(0.95), 10000, 'full: 10 km'); eq(T.radiusFor(null), 3000, 'not asked: the circle fetched in full'); eq(T.radiusFor(7), 10000, 'out of range is clamped');
+eq(T.travel(1500).walk, true, 'up to 2 km a place is a walk'); eq(T.travel(1500).min, 24, 'a walk of 1.5 km is 24 minutes');
+eq(T.travel(6000).walk, false, 'past 2 km it is a ride'); eq(T.travel(6000).min, 25, 'a ride of 6 km is about 25 minutes (rough)'); eq(T.rideMinutes(10000), 40, 'a ride of 10 km is about 40 minutes');
 
 // ---------- the request ----------
 const q = T.overpassQuery(37.787961234, -122.407549876, 1500);
 ok(/around:1500,37\.788,-122\.408\)/.test(q), 'coordinates leave rounded to three decimals');
 ok(!/37\.78796|122\.40754/.test(q), 'the unrounded position is not in the request');
-ok(/\[timeout:15\]/.test(q) && /\[out:json\]/.test(q), 'timeout and JSON');
+ok(/\[timeout:25\]/.test(q) && /\[out:json\]/.test(q), 'timeout and JSON');
+ok(!/->\.ring/.test(q) && !/wikidata/.test(q), 'within 3 km there is no far ring');
+const q10 = T.overpassQuery(37.787961234, -122.407549876, 10000);
+ok(/nwr\["amenity"[^\n]*\["name"\]\(around:3000,37\.788,-122\.408\)/.test(q10), 'at 10 km every kind is still asked only within 3 km');
+ok(/\["wikidata"\]\(around:10000,37\.788,-122\.408\)/.test(q10) && /\["wikipedia"\]\(around:10000,/.test(q10), 'the far ring asks only for notable places (wikidata or wikipedia) out to 10 km');
+ok(/nwr\["tourism"~"\^\(museum\|gallery\|viewpoint\|aquarium\)\$"\]\["name"\]\["wikidata"\]/.test(q10) && !/\["shop"[^\n]*\["wikidata"\]/.test(q10), 'the far ring is only the kinds worth a trip');
+ok(/\(\.trip; - \.all;\)->\.ring;\n\.ring out center tags 200;/.test(q10), 'the far ring leaves out what the circle has, and is bounded');
+ok((q10.match(/\[out:json\]/g) || []).length === 1, 'still one request');
 ok(/out center tags 300;[\s\S]*out center tags 300;/.test(q), 'two bounded outputs: near ring and the rest');
 ok(/nwr\["amenity"~"\^\(/.test(q) && /nwr\["leisure"/.test(q) && /\["name"\]/.test(q), 'one request names every key, named places only');
 ok((q.match(/\[out:json\]/g) || []).length === 1, 'one request for all kinds');
@@ -136,6 +147,14 @@ ok(city.every((p, i) => i === 0 || p.dist >= city[i - 1].dist), 'places come nea
 ok(city.every(p => p.bearing >= 0 && p.bearing < 360 && p.dist >= 0), 'every place has a distance and a bearing');
 const lr = byName('Lantern Ramen')[0]; ok(Math.abs(lr.dist - 220) < 3 && Math.abs(lr.bearing - 30) < 2, 'distance and bearing worked out right (220 m, 30 degrees)');
 eq(places('rural').length, 4, 'the rural spot keeps four places');
+// how good a place is: OpenStreetMap has no ratings, so a stand-in (and said to be one)
+const mus = byName('Museum of Small Things')[0], nb = byName('Number Seven Kitchen')[0];
+ok(mus.notable && mus.quality >= 0.85 && mus.qualityFrom === 'osm-stand-in', 'a notable museum with a website and hours counts as good (' + mus.quality + ')');
+ok(!nb.notable && nb.quality <= 0.2, 'a restaurant with no cuisine and nothing else counts as little (' + nb.quality + ')');
+eq(T.osmQuality({ wikidata: 'Q1', website: 'x', opening_hours: 'x', phone: 'x', cuisine: 'x', 'name:zh': 'x' }, T.kind('ramen')), 1, 'every sign present: 1');
+eq(T.osmQuality({}, T.kind('restaurant')), 0, 'no sign: 0');
+eq(T.providers.overpass.quality(mus), mus.quality, 'the provider gives the place\'s quality');
+ok(T.providers.google.quality({ rating: 4.8, userRatingCount: 1200 }) > 0.8 && T.providers.google.quality({ rating: 3, userRatingCount: 900 }) === 0 && T.providers.google.quality({}) === 0.3, 'real ratings map to 0..1 the same way (written down, not used)');
 eq(T.parse({ elements: [] }, 0, 0).length, 0, 'an empty answer gives nothing');
 
 // ---------- gates ----------
@@ -177,14 +196,28 @@ eq(T.blocked(T.kind('bar'), { tags: {} }, { alcohol: true }), true, 'a bar is ou
 { const now = at(DAYS[3], 19); const { c, r } = pickFor(BDAYS[3], 'calm', 0, now, city);
   ok(r.stayIn && !r.go && !r.eat && !r.drink && r.radius === 0, 'energy zero: stay in, no place in any slot');
   ok(c.picks.go && c.picks.go.kind === 'stay', 'and the engine\'s own card says stay in'); }
-{ let far = 0; DAYS.forEach((day, i) => { const r = pickFor(BDAYS[i % 6], MOODS[i % 6], 0.3, at(day, 13), city).r; SLOTS().forEach(s => { if (r[s] && r[s].dist > 800) far++; }); if (r.go && T.kind(r.go.kind).effort > 2) far++; });
-  eq(far, 0, 'little energy: nothing past 800 m, no outing that takes more than two'); }
+{ let far = 0; DAYS.forEach((day, i) => { const r = pickFor(BDAYS[i % 6], MOODS[i % 6], 0.3, at(day, 13), city).r; SLOTS().forEach(s => { if (r[s] && r[s].dist > 3000) far++; }); if (r.go && T.kind(r.go.kind).effort > 2) far++; });
+  eq(far, 0, 'under half: nothing past 3 km, no outing that takes more than two'); }
+{ let far = 0; DAYS.forEach((day, i) => { const r = pickFor(BDAYS[i % 6], MOODS[i % 6], 0.55, at(day, 13), city).r; SLOTS().forEach(s => { if (r[s] && r[s].dist > 5000) far++; }); });
+  eq(far, 0, 'about half: nothing past 5 km'); }
+// full: how good the place is leads, distance hardly counts. Two places alike but for that: a notable one 6 km off, a bare one 1 km off.
+{ const mk = (id, dist, q, notable) => ({ id: id, name: id, nameZh: '', nameEn: '', kind: 'museum', lat: 0, lon: 0, dist: dist, bearing: 90, hours: '24/7', tags: {}, quality: q, notable: notable });
+  let fullWins = 0, halfNear = 0, n = 0, said = 0;
+  DAYS.forEach((day, i) => BDAYS.forEach(b => { n++;
+    let r = pickFor(b, 'great', 0.95, at(day, 13), [mk('famous', 6000, 0.9, true), mk('plain', 1000, 0.15, false)]).r;
+    if (r.go && r.go.id === 'famous') { fullWins++; if (/有名的地方/.test(r.go.why.zh) && /坐车约 \d+ 分钟/.test(r.go.why.zh) && /粗估/.test(r.go.why.zh) && /well-known place/.test(r.go.why.en) && /by car or train/.test(r.go.why.en)) said++; }
+    const sea = (id, dist, q, notable) => Object.assign(mk(id, dist, q, notable), { kind: 'seafood' });
+    r = pickFor(b, 'great', 0.3, at(day, 13), [sea('famous', 2500, 0.9, true), sea('plain', 500, 0.15, false)]).r; if (r.eat && r.eat.id === 'plain') halfNear++;
+  }));
+  ok(fullWins / n > 0.8, 'full: the notable place 6 km off wins over a bare one 1 km off on most days (' + fullWins + ' of ' + n + ')');
+  ok(said === fullWins, 'and its reason says it is well known, with a rough ride time, in both languages (' + said + ' of ' + fullWins + ')');
+  ok(halfNear / n > 0.7, 'under half: distance counts as effort, the nearer dinner wins over a famous one 2.5 km off (' + halfNear + ' of ' + n + ')'); }
 function SLOTS() { return ['go', 'eat', 'drink']; }
 
 // closed places are never picked, and nothing is picked at an hour its kind is shut to, or outside the radius
 { let bad = 0, picks = 0; ['city', 'suburb', 'rural'].forEach(k => { const pl = places(k); DAYS.forEach((day, i) => [7, 9, 12, 15, 18, 21, 23, 1].forEach(h => {
     const now = at(day, h, 20), { c, r } = pickFor(BDAYS[(i + h) % 6], MOODS[(i + h) % 6], ((i * 7 + h) % 10) / 10 + 0.05, now, pl);
-    SLOTS().forEach(s => { const p = r[s]; if (!p) return; picks++; const place = pl.find(x => x.id === p.id), arrive = new Date(now.getTime() + p.walk * 60000);
+    SLOTS().forEach(s => { const p = r[s]; if (!p) return; picks++; const place = pl.find(x => x.id === p.id), arrive = new Date(now.getTime() + (p.walk || p.ride) * 60000);
       if (T.openAt(place.hours, arrive) === false || T.openAt(place.hours, new Date(arrive.getTime() + 30 * 60000)) === false) bad++;
       if (!(T.kind(p.kind).parts[c.ctx.part] > 0)) bad++; if (p.dist > r.radius) bad++; if (T.kind(p.kind).slot !== s) bad++; });
   })); });
@@ -233,7 +266,7 @@ function SLOTS() { return ['go', 'eat', 'drink']; }
 { const now = at(DAYS[9], 19, 15), c = card(BDAYS[0], 'great', 0.8, now), r = T.pick({ card: c }, city, { at: now, engine: E });
   SLOTS().forEach(s => { const p = r[s]; ok(!!p, 'a dense block fills ' + s); if (!p) return;
     ok(/[\u4e00-\u9fff]/.test(p.why.zh) && /[a-z]/.test(p.why.en) && /[\u4e00-\u9fff]/.test(p.note.zh) && /[a-z]/i.test(p.note.en), 'reason and note in both languages: ' + s);
-    ok(p.walk >= 1 && /分钟|公里/.test(p.note.zh), 'note says how far: ' + s); ok(/[东南西北]/.test(p.dir.zh) && /north|south|east|west/.test(p.dir.en), 'which way, in words: ' + s); });
+    ok((p.walk >= 1 || p.ride >= 5) && /分钟/.test(p.note.zh) && /minutes/.test(p.note.en), 'note says how far: ' + s); ok(/[东南西北]/.test(p.dir.zh) && /north|south|east|west/.test(p.dir.en), 'which way, in words: ' + s); });
   const kept = T.keep(r), txt = JSON.stringify(kept);
   ok(txt.indexOf(String(FIX.city.centre.lat)) < 0 && txt.indexOf(String(FIX.city.centre.lon)) < 0, 'what is kept does not hold the person\'s position');
   ok(!/"lat"|"lon"/.test(txt), 'what is kept holds no coordinates at all');
@@ -250,8 +283,34 @@ function SLOTS() { return ['go', 'eat', 'drink']; }
   const r0 = T.pick({ card: c }, [], { at: now, engine: E }); ok(!r0.go && !r0.eat && !r0.drink, 'no places: every slot keeps the card\'s own pick');
   const r1 = T.pick({ card: c }, null, { at: now, engine: E }); ok(!r1.go && !r1.eat && !r1.drink, 'no answer at all: the same');
   const r2 = T.pick({}, city, { at: now, engine: E }); ok(!r2.go && !r2.eat && !r2.drink, 'no card: nothing');
-  const rr = T.pick({ card: c }, places('rural'), { at: now, engine: E }); ok(!rr.eat, 'the rural spot: the diner 2.6 km off is past a calm day\'s 1.5 km, so the card keeps its dish');
-  ok(rr.go && rr.go.kind === 'worship', 'the rural spot: the chapel is the outing'); }
+  const rr = T.pick({ card: c }, places('rural'), { at: now, engine: E }); ok(rr.eat && rr.eat.kind === 'brunch' && rr.eat.ride > 0, 'the rural spot: the diner 2.6 km off is within a calm day\'s 5 km, by car');
+  ok(rr.go && rr.go.kind === 'worship', 'the rural spot: the chapel is the outing');
+  const rt = T.pick({ card: card(BDAYS[1], 'calm', 0.3, now) }, places('rural'), { at: now, engine: E }); ok(rt.eat && rt.eat.dist <= 3000, 'the rural spot, under half: the diner is still within 3 km');
+  const rz = T.pick({ card: card(BDAYS[1], 'calm', 0.6, at(DAYS[2], 20)) }, places('rural'), { at: at(DAYS[2], 20), engine: E }); ok(!rz.eat, 'the rural spot at night: the diner is shut, the card keeps its dish'); }
+
+// ---------- asking for the position: the phone's own dialog, no gesture, not where it is refused ----------
+function fakeNav(state, answer) {
+  const calls = [];
+  return { calls: calls, geolocation: { getCurrentPosition: (ok, err, opt) => { calls.push(opt); if (answer === 'fix') setTimeout(() => ok({ coords: { latitude: 1.23456, longitude: 4.56789 } }), 1); else if (answer) setTimeout(() => err({ code: answer }), 1); } },
+    permissions: state === undefined ? undefined : { query: q => { calls.query = q; return state === 'throws' ? Promise.reject(new Error('no')) : Promise.resolve({ state: state }); } } };
+}
+const ASKS = [];
+function asked(state, answer, want, msg) { ASKS.push(new Promise(res => { const nav = fakeNav(state, answer); let n = 0; T.ask(nav, (err, fix) => { n++; setTimeout(() => { want(nav, err, fix, n); res(); }, 5); }); })); }
+asked('denied', 'fix', (nav, err) => { eq(err, 'denied', 'refused in the browser: no dialog is asked for'); eq(nav.calls.length, 0, 'and getCurrentPosition is never called'); });
+asked('granted', 'fix', (nav, err, fix, n) => { eq(err, null, 'already allowed: the position comes'); ok(fix && fix.lat === 1.23456, 'the fix is handed over as it is, to be used at once'); eq(n, 1, 'the answer comes once');
+  ok(nav.calls.length === 1 && nav.calls[0].enableHighAccuracy === false && nav.calls[0].timeout === 8000 && nav.calls[0].maximumAge === 600000, 'asked once, coarse, 8 s, a fix up to 10 minutes old'); eq(nav.calls.query && nav.calls.query.name, 'geolocation', 'the Permissions API is asked about geolocation'); });
+asked('prompt', 1, (nav, err) => { eq(nav.calls.length, 1, 'not yet decided: the dialog is asked for'); eq(err, 'denied', 'and "Don\'t Allow" is told as denied'); });
+asked(undefined, 3, (nav, err) => { eq(nav.calls.length, 1, 'no Permissions API (older Safari): the dialog is asked for'); eq(err, 'timeout', 'no fix in time is told as timeout'); });
+asked('throws', 2, (nav, err) => { eq(nav.calls.length, 1, 'a Permissions API that fails: the dialog is still asked for'); eq(err, 'unavailable', 'no position is told as unavailable'); });
+T.ask({}, err => eq(err, 'none', 'no geolocation at all: nothing asked'));
+// the page hooks ask by the system dialog, on load, with no line to tap; keep nothing of the position; credit OpenStreetMap on the card
+{ const patch = fs.readFileSync(path.join(__dirname, '..', 'lab8', 'nearby', 'page.patch'), 'utf8'), added = patch.split('\n').filter(l => /^\+[^+]/.test(l)).join('\n');
+  ok(/NB\.ask\(/.test(added) && /nearStart\(\)/.test(added), 'the page asks through TSNearby.ask, from nearStart()');
+  ok(/ticks > 2/.test(added), 'only after its first frames are drawn');
+  ok(!/nearBtn|addEventListener\('click'/.test(added), 'no line to tap, no gesture: the system dialog comes by itself');
+  ok(!/localStorage|sessionStorage/.test(added), 'nothing of the position or the places goes into storage');
+  ok(/© OpenStreetMap/.test(added) && /nearCredit/.test(added), 'OpenStreetMap is credited on a card that shows a real place');
+  ok(/NB\.radiusFor\(1\)/.test(added), 'the places are fetched at once, with the largest radius'); }
 
 // ---------- the provider, without the network ----------
 { let sent = null; const fake = (url, o) => { sent = { url: url, body: decodeURIComponent(o.body.slice(5)), method: o.method }; return Promise.resolve({ ok: true, json: () => Promise.resolve(FIX.suburb) }); };
@@ -260,7 +319,7 @@ function SLOTS() { return ['go', 'eat', 'drink']; }
     ok(!/42\.4494123|71\.2305123/.test(sent.body), 'and never the unrounded one');
     ok(list.length === 23 && list[0].dist < 200, 'its answer is read and measured from the unrounded position (' + list.length + ')');
     return T.providers.google.search().then(() => ok(false, 'Google must not run'), () => ok(true, 'Google is not enabled'));
-  }).then(done, err => { ok(false, 'provider threw ' + err); done(); });
+  }).then(() => Promise.all(ASKS)).then(done, err => { ok(false, 'provider threw ' + err); done(); });
 }
 function done() {
   console.log('\n' + passes + ' passed, ' + fails + ' failed');

@@ -30,7 +30,7 @@ def at(lat, lon, bearing, metres):  # a point at a bearing (degrees from north) 
 CITY = [
     ('Lantern Ramen', 30, 220, {'amenity': 'restaurant', 'cuisine': 'ramen', 'opening_hours': 'Mo-Su 11:30-15:00,17:00-23:00'}),
     ('Midnight Noodle Bar', 200, 640, {'amenity': 'restaurant', 'cuisine': 'noodle', 'opening_hours': 'Mo-Su 18:00-03:00', 'name:zh': '深夜面馆'}),
-    ('Twelve Pleats Dumplings', 95, 410, {'amenity': 'restaurant', 'cuisine': 'dumplings', 'opening_hours': 'Mo-Fr 11:00-21:00; Sa-Su 10:00-22:00'}),
+    ('Twelve Pleats Dumplings', 95, 410, {'amenity': 'restaurant', 'cuisine': 'dumplings', 'opening_hours': 'Mo-Fr 11:00-21:00; Sa-Su 10:00-22:00', 'website': 'https://example.invalid/pleats', 'phone': '+1 555 0102', 'name:zh': '十二褶饺子'}),
     ('Jade Teapot Dim Sum', 120, 900, {'amenity': 'restaurant', 'cuisine': 'dim_sum', 'opening_hours': 'Mo-Su 08:00-15:00', 'name:zh': '玉壶点心'}),
     ('Red Cauldron Hot Pot', 160, 1300, {'amenity': 'restaurant', 'cuisine': 'hot_pot', 'opening_hours': 'Mo-Su 11:30-23:30'}),
     ('Nine Lamps Wok', 250, 350, {'amenity': 'restaurant', 'cuisine': 'chinese', 'opening_hours': 'Mo-Su 11:00-22:00', 'name:zh': '九灯镬'}),
@@ -62,7 +62,7 @@ CITY = [
     ('Pearl Cloud Boba', 50, 260, {'amenity': 'cafe', 'cuisine': 'bubble_tea', 'opening_hours': 'Mo-Su 11:00-22:00', 'name:zh': '珍珠云'}),
     ('Owlgate Pressed Juice', 130, 640, {'amenity': 'cafe', 'cuisine': 'juice', 'opening_hours': 'Mo-Fr 07:00-17:00; Sa 08:00-15:00'}),
     ('Still Water Tea House', 350, 900, {'amenity': 'cafe', 'cuisine': 'tea', 'opening_hours': 'We-Mo 10:00-19:00'}),
-    ('North Light Coffee', 20, 120, {'amenity': 'cafe', 'cuisine': 'coffee_shop', 'opening_hours': 'Mo-Fr 07:00-17:00; Sa-Su 08:00-16:00'}),
+    ('North Light Coffee', 20, 120, {'amenity': 'cafe', 'cuisine': 'coffee_shop', 'opening_hours': 'Mo-Fr 07:00-17:00; Sa-Su 08:00-16:00', 'website': 'https://example.invalid/northlight'}),
     ('Blue Hour Café', 190, 1400, {'amenity': 'cafe', 'opening_hours': 'Mo-Su 08:00-20:00'}),
     ('Lantern Izakaya', 240, 1000, {'amenity': 'restaurant', 'cuisine': 'japanese;izakaya', 'opening_hours': 'Mo-Su 17:00-01:00'}),
     ('The Glass Owl', 100, 520, {'amenity': 'bar', 'drink:cocktail': 'served', 'opening_hours': 'Tu-Su 17:00-02:00'}),
@@ -76,7 +76,7 @@ CITY = [
     ('Pier 41 Walk', 20, 2400, {'man_made': 'pier'}, True),
     ('Telegraph Lookout', 345, 2100, {'tourism': 'viewpoint'}),
     ('Harbour Ferry Landing', 45, 2700, {'amenity': 'ferry_terminal', 'opening_hours': 'Mo-Su 06:00-22:00'}),
-    ('Museum of Small Things', 205, 1150, {'tourism': 'museum', 'opening_hours': 'Tu-Su 10:00-17:00'}, True),
+    ('Museum of Small Things', 205, 1150, {'tourism': 'museum', 'opening_hours': 'Tu-Su 10:00-17:00', 'wikidata': 'Q999999900', 'website': 'https://example.invalid/small-things', 'name:zh': '小物博物馆'}, True),
     ('Whitewall Gallery', 135, 420, {'tourism': 'gallery', 'opening_hours': 'We-Sa 11:00-18:00'}),
     ('Tidepool Aquarium', 25, 2900, {'tourism': 'aquarium', 'opening_hours': 'Mo-Su 10:00-17:00'}, True),
     ('Moonlight Cinema', 90, 600, {'amenity': 'cinema', 'opening_hours': 'Mo-Su 11:00-24:00'}),
@@ -108,7 +108,15 @@ CITY = [
     ('Lanternmere Mart', 120, 150, {'shop': 'convenience', 'opening_hours': '24/7'}),                  # not a kind
     ('Lantern Ramen', 32, 225, {'amenity': 'restaurant', 'cuisine': 'ramen', 'opening_hours': 'Mo-Su 11:30-15:00,17:00-23:00'}, True),  # the same place mapped twice
     ('Shut Door Bistro', 0, 640, {'amenity': 'restaurant', 'cuisine': 'french', 'opening_hours': 'closed'}),  # closed for good
-    ('Far Horizon Tavern', 90, 4200, {'amenity': 'pub', 'opening_hours': 'Mo-Su 12:00-24:00'}),  # outside every radius
+    ('Far Horizon Tavern', 90, 12500, {'amenity': 'pub', 'opening_hours': 'Mo-Su 12:00-24:00', 'wikidata': 'Q999999909'}),  # outside every radius
+    # the 3 to 10 km ring: only notable places worth a trip come back from it (wikidata or wikipedia); ids and links are made up too
+    ('Northpoint Park', 340, 3600, {'leisure': 'park', 'wikidata': 'Q999999903', 'opening_hours': '06:00-23:00'}, True),
+    ('Hall of Clocks Museum', 300, 4500, {'tourism': 'museum', 'opening_hours': 'Tu-Su 10:00-18:00', 'wikidata': 'Q999999901', 'website': 'https://example.invalid/clocks', 'name:zh': '钟表馆'}, True),
+    ('The Gilded Cellar', 60, 4800, {'amenity': 'bar', 'drink:wine': 'served', 'wikidata': 'Q999999905', 'opening_hours': 'Mo-Sa 17:00-01:00', 'phone': '+1 555 0100'}),
+    ('Saltmarsh Oyster House', 350, 6200, {'amenity': 'restaurant', 'cuisine': 'seafood', 'opening_hours': 'Mo-Su 11:30-22:00', 'wikidata': 'Q999999902', 'website': 'https://example.invalid/saltmarsh', 'phone': '+1 555 0101'}),
+    ('Old Mint Theatre', 210, 7800, {'amenity': 'theatre', 'opening_hours': 'Tu-Su 18:00-23:30', 'wikipedia': 'en:Made-up Old Mint Theatre'}, True),
+    ('Lantern Hill Lookout', 100, 9200, {'tourism': 'viewpoint', 'wikidata': 'Q999999904'}),
+    ('Copper Kettle Noodle Hall', 160, 5600, {'amenity': 'restaurant', 'cuisine': 'noodle', 'opening_hours': 'Mo-Su 11:00-23:00', 'wikidata': 'Q999999906', 'website': 'https://example.invalid/kettle'}),
 ]
 
 SUBURB = [

@@ -16,10 +16,12 @@
  *   pick(input, places, ctx)         one place for each slot, or null where the card keeps its own pick
  *   providers.overpass.search(...)   the network, behind an adapter (providers.google is written down, not used)
  *   overlay(card, kept, E, have)     lays kept places over a drawn card, for the page
+ *   ask(nav, cb)                     the phone's own location dialog, once, no gesture needed (not where it is refused)
+ *   quality: place.quality, 0 to 1   how good a place is; from OSM a stand-in (osmQuality), from a paid source its ratings
  *
- * Privacy. The position is used on the device. Only the place provider is told where the person is, and only to three
- * decimals (about a hundred metres). Nothing here stores or logs the position; what the page keeps is the chosen place
- * itself, with the turned card, for the card day (keep()).
+ * Privacy. The position is used on the device, at once, and not kept. Only the place provider is told where the person
+ * is, and only to three decimals (about a hundred metres). Nothing here stores or logs the position; what the page keeps
+ * is the chosen place itself, with the turned card, for the card day (keep()). The places found stay in memory only.
  *
  * Every result is a pure function of its arguments, as in the engine: the same person, day, half-day, mood and places
  * give the same three places. */
@@ -218,17 +220,20 @@
   var BY_ID = {}; KINDS.forEach(function (k) { BY_ID[k.id] = k; });
 
   /* ---------- how far ----------
-     What is left in them (0 to 1, the engine's energy) says how far to look. The thresholds are the engine's own
-     (ENERGY.stay 0.15, ENERGY.near 0.4). Distances are straight lines from where they stand; a walk is taken as 1.3
-     times the straight line at 80 metres a minute (4.8 km an hour), so 800 m is about 13 minutes on foot. */
+     What is left in them (0 to 1, the engine's energy) says how far to look; the owner set the distances (12-22): under half, within
+     3 km; about half, 5 km; full, 10 km and more, "只要好就行" (as long as it is good: distance hardly counts, how good the place is
+     leads). The thresholds are the engine's own (ENERGY.stay 0.15, ENERGY.near 0.4). Distances are straight lines from where they
+     stand. Up to 2 km a place is given in minutes on foot (1.3 times the straight line, at 80 metres a minute); beyond that in rough
+     minutes by car or train (a guess: 8 minutes of getting going, then 3 minutes a kilometre, about 20 km an hour door to door). */
   var RADIUS = [ // [most energy for this row, metres, what it means]
-    [0.15, 0, 'nothing left: stay in, look nowhere'],
-    [0.40, 800, 'little left: walking distance, ten minutes or so'],
-    [0.70, 1500, 'some left: a twenty-minute walk'],
-    [1.00, 3000, 'plenty left: a short ride']
+    [0.15, 0, 'almost empty: stay in, look nowhere'],
+    [0.40, 3000, 'under half: within 3 km, and distance counts as effort'],
+    [0.70, 5000, 'about half: within 5 km, distance still counts as effort'],
+    [1.00, 10000, 'full: 10 km, distance hardly counts, the better place leads']
   ];
-  var RADIUS_UNASKED = 1500; // energy not asked: as for some left
-  var WALK = { detour: 1.3, perMin: 80 };
+  var RADIUS_UNASKED = 3000; // energy not asked: the circle fetched in full
+  var FULL = 0.7; // above this, energy is "full"
+  var WALK = { detour: 1.3, perMin: 80, most: 2000 }, RIDE = { start: 8, perKm: 3 };
   function radiusFor(energy) {
     var e = typeof energy === 'number' && isFinite(energy) ? (energy < 0 ? 0 : energy > 1 ? 1 : energy) : null;
     if (e === null) return RADIUS_UNASKED;
@@ -236,6 +241,8 @@
     return RADIUS[RADIUS.length - 1][1];
   }
   function walkMinutes(m) { return Math.max(1, Math.round(m * WALK.detour / WALK.perMin)); }
+  function rideMinutes(m) { return Math.round((RIDE.start + RIDE.perKm * m / 1000) / 5) * 5; } // rough, to five minutes
+  function travel(m) { return m <= WALK.most ? { walk: true, min: walkMinutes(m) } : { walk: false, min: rideMinutes(m) }; }
 
   /* ---------- geometry ---------- */
   var RAD = Math.PI / 180;
@@ -263,13 +270,21 @@
     for (var key in out) { var seen = {}; out[key] = out[key].join('|').split('|').filter(function (v) { if (seen[v]) return false; seen[v] = 1; return true; }); }
     return out;
   }
-  var NEAR_RING = 500, NEAR_MOST = 300, FAR_MOST = 300; // everything within half a kilometre (at most 300), and at most 300 more from the rest of the circle
+  /* One request, three bounded parts: (1) every kind, named, within CIRCLE (3 km): all of the first half kilometre (at most 300) and at most
+     300 more from the rest of the circle; (2) beyond the circle and out to the radius asked (10 km at most), only places worth a trip and
+     notable enough to have a Wikidata or Wikipedia entry (TRIP), at most 200. The public Overpass asks an app to stay under about 10,000
+     requests and 1 GB a day in all, so the far ring is kept to what a full day would travel for. */
+  var NEAR_RING = 500, NEAR_MOST = 300, FAR_MOST = 300, CIRCLE = 3000, TRIP_MOST = 200, TIMEOUT = 25;
+  var TRIP = { tourism: 'museum|gallery|viewpoint|aquarium', leisure: 'park|garden', amenity: 'theatre|music_venue|arts_centre|marketplace|restaurant|cafe|bar|pub' };
   function overpassQuery(lat, lon, radius, kinds) {
-    var la = round3(lat), lo = round3(lon), r = Math.round(radius), w = wanted(kinds), near = Math.min(r, NEAR_RING), lines = [];
-    for (var key in w) lines.push('  nwr["' + key + '"~"^(' + w[key].join('|') + ')$"]["name"](around:' + r + ',' + la + ',' + lo + ');');
-    return '/* todays-sign: places near a card */\n[out:json][timeout:15];\n(\n' + lines.join('\n') + '\n)->.all;\n' +
+    var la = round3(lat), lo = round3(lon), r = Math.round(radius), c = Math.min(r, CIRCLE), w = wanted(kinds), near = Math.min(c, NEAR_RING), lines = [], trip = [], key;
+    for (key in w) lines.push('  nwr["' + key + '"~"^(' + w[key].join('|') + ')$"]["name"](around:' + c + ',' + la + ',' + lo + ');');
+    var q = '/* todays-sign: places near a card */\n[out:json][timeout:' + TIMEOUT + '];\n(\n' + lines.join('\n') + '\n)->.all;\n' +
       'nwr.all(around:' + near + ',' + la + ',' + lo + ')->.near;\n.near out center tags ' + NEAR_MOST + ';\n' +
       '(.all; - .near;)->.far;\n.far out center tags ' + FAR_MOST + ';\n';
+    if (r <= c) return q;
+    for (key in TRIP) ['wikidata', 'wikipedia'].forEach(function (n) { trip.push('  nwr["' + key + '"~"^(' + TRIP[key] + ')$"]["name"]["' + n + '"](around:' + r + ',' + la + ',' + lo + ');'); });
+    return q + '(\n' + trip.join('\n') + '\n)->.trip;\n(.trip; - .all;)->.ring;\n.ring out center tags ' + TRIP_MOST + ';\n';
   }
 
   /* ---------- reading the answer ---------- */
@@ -295,7 +310,23 @@
     for (var i = 0; i < KINDS.length; i++) for (var j = 0; j < KINDS[i].osm.length; j++) if (altMatch(tags, name, KINDS[i].osm[j])) return KINDS[i];
     return null;
   }
-  var KEEP_TAGS = ['cuisine', 'diet:vegetarian', 'diet:vegan', 'diet:halal', 'diet:kosher', 'diet:gluten_free', 'diet:lactose_free', 'opening_hours', 'website', 'amenity', 'shop', 'leisure', 'tourism', 'sport', 'access', 'fee', 'wheelchair'];
+  var KEEP_TAGS = ['cuisine', 'diet:vegetarian', 'diet:vegan', 'diet:halal', 'diet:kosher', 'diet:gluten_free', 'diet:lactose_free', 'opening_hours', 'website', 'contact:website', 'phone', 'contact:phone', 'wikidata', 'wikipedia', 'amenity', 'shop', 'leisure', 'tourism', 'sport', 'access', 'fee', 'wheelchair'];
+  /* How good a place is, 0 to 1. OpenStreetMap has no ratings, so this is a STAND-IN, not a rating: a place counts as better the more of
+     these it has: an entry in Wikidata or Wikipedia (it is notable), a website, its opening hours, a phone, its cuisine or a kind more
+     particular than "restaurant", "café" or "bar", and its name in more than one language. A paid source with real ratings supplies its own
+     (providers.google.quality) and the scoring does not change. */
+  var GENERAL = { restaurant: 1, cafe: 1, bar: 1 };
+  function osmQuality(t, k) {
+    var q = 0, langs = 0, key;
+    for (key in t) if (/^name:[a-z]{2,3}(-[A-Za-z]+)?$/.test(key)) langs++;
+    if (t.wikidata || t.wikipedia) q += 0.35;
+    if (t.website || t['contact:website']) q += 0.15;
+    if (t.opening_hours) q += 0.15;
+    if (t.phone || t['contact:phone']) q += 0.1;
+    if (t.cuisine || (k && !GENERAL[k.id])) q += 0.15;
+    if (langs >= 1) q += 0.1;
+    return Math.round(q * 100) / 100;
+  }
   function parse(json, lat, lon) {
     var els = json && json.elements || [], out = [], seenId = {}, seenNear = {};
     for (var i = 0; i < els.length; i++) {
@@ -311,7 +342,8 @@
       var tags = {}; KEEP_TAGS.forEach(function (key) { if (t[key] !== undefined) tags[key] = t[key]; });
       var d = typeof lat === 'number' ? distance(lat, lon, plat, plon) : null;
       out.push({ id: id, name: name, nameZh: t['name:zh'] || t['name:zh-Hans'] || t['name:zh-Hant'] || '', nameEn: t['name:en'] || '', kind: k.id, lat: plat, lon: plon,
-        dist: d === null ? null : Math.round(d), bearing: d === null ? null : Math.round(bearing(lat, lon, plat, plon)), hours: t.opening_hours || '', tags: tags });
+        dist: d === null ? null : Math.round(d), bearing: d === null ? null : Math.round(bearing(lat, lon, plat, plon)), hours: t.opening_hours || '', tags: tags,
+        quality: osmQuality(t, k), qualityFrom: 'osm-stand-in', notable: !!(t.wikidata || t.wikipedia) });
     }
     out.sort(function (a, b) { return (a.dist - b.dist) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
     return out;
@@ -491,7 +523,8 @@
     return most ? got / most : 0.5;
   }
   function effortOfKind(k) { if (k.effort) return k.effort; var s = 3; k.styles.forEach(function (x) { s += EFFORT_STYLE[x] || 0; }); return s < 1 ? 1 : s > 5 ? 5 : s; }
-  function travelEffort(dist) { return Math.min(2, walkMinutes(dist) / 15); } // fifteen minutes on foot is one more point of effort, two at most
+  function travelEffort(dist, radius, full) { var f = Math.min(1, dist / Math.max(radius, 1)); return full ? 0.3 * f : 2 * f; } // the edge of the circle is two more points of effort; with a full tank, hardly any
+  var QUALITY = { prior: 4, full: 0.85 }; // how much how good a place is weighs: four points of a hundred at any energy; with a full tank it is most of what energy means (85%, the rest is nearness)
 
   /* ---------- the pick ----------
      input: { card: the engine's drawn card (drawCard), restrictions: the diet (as given to the engine), natal: planets (optional) }
@@ -513,7 +546,7 @@
     var lean = leanOfDay(E, card, input.natal), lucky = luckyDir(E, card), person = card.person ? card.person.key : '', seed = [person, card.ctx.key, halfOf(part), mood].join('|');
     var hash = E.hash || function (s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; } return h >>> 0; };
     out.lucky = lucky;
-    var low = e !== null && e <= 0.4; // with little left, nothing that takes more than two (the engine's ENERGY.easy)
+    var low = e !== null && e <= 0.4, full = e !== null && e > FULL; // with little left, nothing that takes more than two (the engine's ENERGY.easy); with a full tank, the better place leads
     var goByEngine = card.picks && card.picks.go;
     var scored = { go: [], eat: [], drink: [] }, left = ctx.debug ? [] : null;
     function out_(pl, why) { if (left) left.push({ id: pl.id, name: pl.name, kind: pl.kind, dist: pl.dist, gate: why }); }
@@ -526,7 +559,7 @@
       if (k.alcohol && noAlc) return out_(pl, 'alcohol: ' + noAlc);
       if (blocked(k, pl, R)) return out_(pl, 'diet');
       if (low && slot === 'go' && effortOfKind(k) > 2) return out_(pl, 'energy');
-      var walk = walkMinutes(pl.dist), arrive = new Date(at.getTime() + walk * 60000), stay = new Date(arrive.getTime() + 30 * 60000);
+      var tv = travel(pl.dist), arrive = new Date(at.getTime() + tv.min * 60000), stay = new Date(arrive.getTime() + 30 * 60000);
       var o1 = openAt(pl.hours, arrive), o2 = openAt(pl.hours, stay);
       if (o1 === false || o2 === false) return out_(pl, 'shut'); // shut when they would get there, or soon after
       var open = o1 === true && o2 === true ? true : null;
@@ -534,8 +567,9 @@
       var fit = moodStyles.length ? carried(k.styles, moodStyles) / Math.min(2, moodStyles.length) : 0.5;
       if (k.share) fit += share < 0 ? -0.5 : 0.25;
       fit = clamp01(fit);
-      var effort = Math.min(5, effortOfKind(k) + travelEffort(pl.dist)), efit = 0.5;
-      if (target !== null) efit = slot === 'go' ? 1 - Math.abs(effort - target) / 4 : 1 - (Math.max(0, effort - target) + 0.25 * Math.max(0, target - effort)) / 4;
+      var effort = Math.min(5, effortOfKind(k) + travelEffort(pl.dist, radius, full)), efit = 0.5, qual = typeof pl.quality === 'number' ? clamp01(pl.quality) : 0.3, near = 1 - Math.min(1, pl.dist / Math.max(radius, 1));
+      if (full) efit = QUALITY.full * qual + (1 - QUALITY.full) * near; // "只要好就行": with a full tank, how good the place is leads and distance hardly counts
+      else if (target !== null) efit = slot === 'go' ? 1 - Math.abs(effort - target) / 4 : 1 - (Math.max(0, effort - target) + 0.25 * Math.max(0, target - effort)) / 4;
       efit = clamp01(efit);
       var user = target === null ? fit : (1 - es) * fit + es * efit;
       // the chart they were born with: fifteen
@@ -546,18 +580,19 @@
       var today = TODAY_SPLIT.lever * lv + TODAY_SPLIT.dir * ds + TODAY_SPLIT.lean * ln;
       var taste = WEIGHT.user * user + WEIGHT.natal * natal + WEIGHT.today * today;
       var hourW = k.alcohol && (part === 'dinner' || part === 'late') ? pw * (COCKTAIL[mood] === undefined ? 3 : COCKTAIL[mood]) / 3 : pw;
-      var priors = PRIOR * hourW - (open === null ? UNKNOWN_HOURS : 0);
+      var priors = PRIOR * hourW - (open === null ? UNKNOWN_HOURS : 0) + (full ? 0 : QUALITY.prior * qual);
       var tie = MARGIN[slot] * (hash(seed + '|' + pl.id) / 4294967296); // the day's own choice among near equals: a number of the place's own, so a place that does not win never moves the one that does
-      scored[slot].push({ pl: pl, k: k, open: open, walk: walk, total: taste + priors + tie,
-        parts: { mood: WEIGHT.user * (target === null ? fit : (1 - es) * fit), energy: target === null ? 0 : WEIGHT.user * es * efit, natal: WEIGHT.natal * natal, lever: WEIGHT.today * TODAY_SPLIT.lever * lv, dir: WEIGHT.today * TODAY_SPLIT.dir * ds, lean: WEIGHT.today * TODAY_SPLIT.lean * ln },
+      scored[slot].push({ pl: pl, k: k, open: open, tv: tv, total: taste + priors + tie,
+        parts: { mood: WEIGHT.user * (target === null ? fit : (1 - es) * fit), energy: target === null ? 0 : WEIGHT.user * es * (full ? (1 - QUALITY.full) * near : efit),
+          quality: full ? WEIGHT.user * es * QUALITY.full * qual : QUALITY.prior * qual, natal: WEIGHT.natal * natal, lever: WEIGHT.today * TODAY_SPLIT.lever * lv, dir: WEIGHT.today * TODAY_SPLIT.dir * ds, lean: WEIGHT.today * TODAY_SPLIT.lean * ln },
         score: { user: user, natal: natal, today: today, taste: taste, priors: priors, tie: tie } });
     });
-    if (left) { out.left = left; out.ranked = {}; SLOTS.forEach(function (s) { out.ranked[s] = scored[s].slice().sort(function (a, b) { return b.total - a.total; }).map(function (c) { return { id: c.pl.id, name: c.pl.name, kind: c.k.id, dist: c.pl.dist, bearing: c.pl.bearing, open: c.open, total: Math.round(c.total * 10) / 10, parts: c.parts, score: c.score }; }); }); }
+    if (left) { out.left = left; out.ranked = {}; SLOTS.forEach(function (s) { out.ranked[s] = scored[s].slice().sort(function (a, b) { return b.total - a.total; }).map(function (c) { return { id: c.pl.id, name: c.pl.name, kind: c.k.id, dist: c.pl.dist, bearing: c.pl.bearing, open: c.open, quality: c.pl.quality, notable: !!c.pl.notable, total: Math.round(c.total * 10) / 10, parts: c.parts, score: c.score }; }); }); }
     SLOTS.forEach(function (slot) {
       var list = scored[slot]; out.counts[slot] = list.length; if (!list.length) return;
       var best = list[0];
       for (var i = 1; i < list.length; i++) { var c = list[i]; if (c.total > best.total + 1e-9 || Math.abs(c.total - best.total) <= 1e-9 && c.pl.id < best.pl.id) best = c; }
-      out[slot] = slotOf(best, list, card, lucky, low, ctx.have, E);
+      out[slot] = slotOf(best, list, card, lucky, low, ctx.have, full);
     });
     return out;
   }
@@ -569,13 +604,17 @@
   var FLAVOR_WORD = { sour: ['sour', '酸'], bitter: ['bitter', '苦'], sweet: ['sweet', '甜'], spicy: ['spicy', '辣'], salty: ['salty', '咸'] };
   var COLOR_WORD = { green: ['green', '青绿'], red: ['red', '朱红'], yellow: ['ochre', '赭黄'], white: ['moon white', '月白'], dark: ['ink blue', '墨蓝'] };
   var EL_WORD = { wood: ['Wood', '木'], fire: ['Fire', '火'], earth: ['Earth', '土'], metal: ['Metal', '金'], water: ['Water', '水'], air: ['Air', '风'] };
-  function howFar(walk, dist) { return walk <= 25 ? [walk + ' minutes’ walk', '走 ' + walk + ' 分钟'] : [(Math.round(dist / 100) / 10) + ' km away', '约 ' + (Math.round(dist / 100) / 10) + ' 公里']; }
-  function why(best, list, card, lucky, low) { // the one reason that set this place apart from the others in its slot, in both languages
-    var keys = ['dir', 'lever', 'mood', 'energy', 'natal'], mean = {}, adv = {}, top = null;
+  function howFar(tv) { return tv.walk ? [tv.min + ' minutes’ walk', '走 ' + tv.min + ' 分钟'] : ['about ' + tv.min + ' minutes by car or train', '坐车约 ' + tv.min + ' 分钟']; } // a ride is a rough guess (RIDE), and is said with "about"
+  function why(best, list, card, lucky, low, full) { // the one reason that set this place apart from the others in its slot, in both languages
+    var keys = ['dir', 'lever', 'mood', 'energy', 'natal', 'quality'], mean = {}, adv = {}, top = null;
     keys.forEach(function (k) { var s = 0; list.forEach(function (c) { s += c.parts[k]; }); mean[k] = s / list.length; adv[k] = best.parts[k] - mean[k]; if (adv[k] > 0.5 && (top === null || adv[k] > adv[top])) top = k; });
-    var k = best.k, at = card.attrs, far = howFar(best.walk, best.pl.dist), dw = dirWords(best.pl.bearing), m = MOOD_WORD[card.mood] || MOOD_WORD.calm;
+    var k = best.k, at = card.attrs, far = howFar(best.tv), m = MOOD_WORD[card.mood] || MOOD_WORD.calm, rough = best.tv.walk ? ['', ''] : [' (a rough guess)', '（粗估）'];
     if (low && best.k.slot === 'go' || low && top === 'energy') return { en: 'Not much left in you: this one is ' + far[0] + '.', zh: '劲不多，挑了近的：' + far[1] + '就到。' };
-    if (top === 'dir' && lucky && !lucky.centre && dirScore(lucky, best.pl, 1) >= 1) return { en: far[0][0].toUpperCase() + far[0].slice(1) + ' toward today’s lucky direction, ' + lucky.en + '.', zh: '往今天的幸运方位' + lucky.zh + far[1] + '。' };
+    if (top === 'quality' || full && best.pl.notable && top !== 'dir') {
+      if (best.pl.notable) return { en: 'A well-known place, ' + far[0] + rough[0] + '.', zh: '有名的地方，' + far[1] + rough[1] + '。' };
+      return { en: 'The best-documented of its kind near you (hours, website and all): ' + far[0] + rough[0] + '.', zh: '这一类里资料最全、看着最靠谱的一家：' + far[1] + rough[1] + '。' };
+    }
+    if (top === 'dir' && lucky && !lucky.centre && dirScore(lucky, best.pl, 1) >= 1) return { en: far[0][0].toUpperCase() + far[0].slice(1) + rough[0] + ' toward today’s lucky direction, ' + lucky.en + '.', zh: '往今天的幸运方位' + lucky.zh + (best.tv.walk ? '' : '，') + far[1] + rough[1] + '。' };
     if (top === 'dir' && lucky && lucky.centre) return { en: 'Today favours staying close: ' + far[0] + '.', zh: '今天宜就近：' + far[1] + '就到。' };
     if (top === 'lever') {
       if (k.slot === 'eat' && at.flavor && k.flavor.indexOf(at.flavor) >= 0) return { en: 'Today’s flavour is ' + FLAVOR_WORD[at.flavor][0] + ': ' + k.en.toLowerCase() + ', ' + far[0] + '.', zh: '今天宜吃' + FLAVOR_WORD[at.flavor][1] + '的：' + k.zh + '，' + far[1] + '。' };
@@ -590,12 +629,13 @@
   }
   var MOOD_STYLES = { great: ['signature', 'playful'], calm: ['quiet', 'clean'], tired: ['comforting', 'quiet'], low: ['comforting'], restless: ['bold', 'adventurous'], celebrating: ['playful', 'share', 'indulgent'] }; // the engine's MOODS styles, for the words when no engine is at hand
   function iconOf(k, have) { return !have || have[k.icon] ? k.icon : k.stand; }
-  function slotOf(best, list, card, lucky, low, have) {
-    var pl = best.pl, k = best.k, dw = dirWords(pl.bearing), far = howFar(best.walk, pl.dist);
+  function slotOf(best, list, card, lucky, low, have, full) {
+    var pl = best.pl, k = best.k, dw = dirWords(pl.bearing), far = howFar(best.tv);
     return { id: pl.id, name: pl.name, nameZh: pl.nameZh || '', nameEn: pl.nameEn || '', kind: k.id, kindZh: k.zh, kindEn: k.en, lat: pl.lat, lon: pl.lon,
-      dist: pl.dist, walk: best.walk, bearing: pl.bearing, dir: dw, lucky: lucky && !lucky.centre ? dirScore(lucky, pl, 1) >= 1 : false, open: best.open, icon: iconOf(k, have), alcohol: k.alcohol,
+      dist: pl.dist, walk: best.tv.walk ? best.tv.min : null, ride: best.tv.walk ? null : best.tv.min, bearing: pl.bearing, dir: dw, lucky: lucky && !lucky.centre ? dirScore(lucky, pl, 1) >= 1 : false, open: best.open,
+      quality: pl.quality, qualityFrom: pl.qualityFrom || '', notable: !!pl.notable, icon: iconOf(k, have), alcohol: k.alcohol,
       note: { zh: k.zh + ' · ' + far[1] + ' · ' + dw.zh, en: k.en + ' · ' + far[0] + ' · ' + dw.en },
-      why: why(best, list, card, lucky, low), score: best.score };
+      why: why(best, list, card, lucky, low, full), score: best.score };
   }
   function title(slotPick, lang) { if (!slotPick) return ''; return lang === 'zh' ? slotPick.nameZh || slotPick.name : slotPick.nameEn || slotPick.name; }
 
@@ -604,7 +644,7 @@
      way, and the words. Never the person's own position. */
   function keep(res) {
     if (!res) return null; var out = { v: 1 }, any = false;
-    SLOTS.forEach(function (s) { var p = res[s]; if (!p) return; any = true; out[s] = { id: p.id, name: p.name, nameZh: p.nameZh, nameEn: p.nameEn, kind: p.kind, dist: p.dist, walk: p.walk, bearing: p.bearing, dir: p.dir, lucky: p.lucky, icon: p.icon, alcohol: p.alcohol, note: p.note, why: p.why }; });
+    SLOTS.forEach(function (s) { var p = res[s]; if (!p) return; any = true; out[s] = { id: p.id, name: p.name, nameZh: p.nameZh, nameEn: p.nameEn, kind: p.kind, dist: p.dist, walk: p.walk, ride: p.ride, bearing: p.bearing, dir: p.dir, lucky: p.lucky, icon: p.icon, alcohol: p.alcohol, note: p.note, why: p.why, from: 'OpenStreetMap' }; });
     return any ? out : null;
   }
   /* The kept places laid over a drawn card, for the page: each kept slot's pick becomes the picture that stands for its kind (one of hers),
@@ -657,18 +697,42 @@
     for (var i = 0; i < KINDS.length; i++) for (var j = 0; j < KINDS[i].google.length; j++) if ((types || []).indexOf(KINDS[i].google[j]) >= 0) return KINDS[i];
     return null;
   }
+  /* ---------- asking for the position ----------
+     ask(nav, cb): the phone's own dialog, once, with no gesture needed. Where the browser says the location is refused (Permissions API:
+     'denied') nothing is asked, as no dialog could come; where it is already allowed, the position comes with no dialog. cb(err, fix): err is
+     'none' (no geolocation here), 'denied', 'timeout' or 'unavailable'; fix is { lat, lon }, to be used at once and not kept. */
+  var GEO = { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }; // a rough fix is enough; eight seconds; one up to ten minutes old will do
+  function ask(nav, cb) {
+    nav = nav || (typeof navigator !== 'undefined' ? navigator : null);
+    var said = false, say = function (err, fix) { if (!said) { said = true; cb(err, fix); } };
+    if (!nav || !nav.geolocation || typeof nav.geolocation.getCurrentPosition !== 'function') return say('none');
+    function call() {
+      try {
+        nav.geolocation.getCurrentPosition(function (p) { say(null, { lat: p.coords.latitude, lon: p.coords.longitude }); },
+          function (e) { say(e && e.code === 1 ? 'denied' : e && e.code === 3 ? 'timeout' : 'unavailable'); }, GEO);
+      } catch (err) { say('unavailable'); }
+    }
+    var perm = null;
+    try { perm = nav.permissions && typeof nav.permissions.query === 'function' ? nav.permissions.query({ name: 'geolocation' }) : null; } catch (err) { perm = null; }
+    if (perm && typeof perm.then === 'function') perm.then(function (s) { if (s && s.state === 'denied') say('denied'); else call(); }, call);
+    else call();
+  }
+
   var providers = {
-    overpass: { name: 'OpenStreetMap (Overpass)', search: overpassSearch, query: overpassQuery },
+    overpass: { name: 'OpenStreetMap (Overpass)', search: overpassSearch, query: overpassQuery, quality: function (place) { return place && typeof place.quality === 'number' ? place.quality : osmQuality(place && place.tags || {}, place && BY_ID[place.kind]); } }, // set by parse(), from all the tags
     google: { name: 'Google Places (New), not enabled', types: googleTypes, kindOf: googleKindOf,
+      // real ratings, where a paid source is used: rating (1 to 5) and userRatingCount (both Nearby Search Enterprise fields): a good mark
+      // from many people counts for most. Written down, not used.
+      quality: function (place) { var r = place && place.rating, n = place && place.userRatingCount || 0; if (typeof r !== 'number') return 0.3; return Math.round(clamp01((r - 3) / 2) * clamp01(Math.log(n + 1) / Math.log(500)) * 100) / 100; },
       search: function () { return Promise.reject(new Error('Google Places is not enabled: it needs a key and is paid')); } }
   };
 
   var api = {
     KINDS: KINDS, kind: function (id) { return BY_ID[id] || null; }, SLOTS: SLOTS, RADIUS: RADIUS, RADIUS_UNASKED: RADIUS_UNASKED, WALK: WALK, TODAY_SPLIT: TODAY_SPLIT, MARGIN: MARGIN,
-    radiusFor: radiusFor, walkMinutes: walkMinutes, round3: round3, distance: distance, bearing: bearing, dirWords: dirWords,
+    radiusFor: radiusFor, walkMinutes: walkMinutes, rideMinutes: rideMinutes, travel: travel, FULL: FULL, CIRCLE: CIRCLE, TRIP: TRIP, QUALITY: QUALITY, osmQuality: osmQuality, round3: round3, distance: distance, bearing: bearing, dirWords: dirWords,
     overpassQuery: overpassQuery, wanted: wanted, kindOf: kindOf, parse: parse, openAt: openAt,
     blocked: blocked, dirScore: dirScore, luckyDir: luckyDir, pick: pick, title: title, keep: keep, overlay: overlay, iconOf: iconOf,
-    providers: providers, googleTypes: googleTypes, googleKindOf: googleKindOf, halfOf: halfOf
+    providers: providers, googleTypes: googleTypes, googleKindOf: googleKindOf, halfOf: halfOf, ask: ask, GEO: GEO
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSNearby = api;
 })(typeof window !== 'undefined' ? window : this);

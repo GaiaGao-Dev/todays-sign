@@ -48,6 +48,9 @@
     "amenity": "restaurant",
     "cuisine": "dumplings",
     "opening_hours": "Mo-Fr 11:00-21:00; Sa-Su 10:00-22:00",
+    "website": "https://example.invalid/pleats",
+    "phone": "+1 555 0102",
+    "name:zh": "十二褶饺子",
     "name": "Twelve Pleats Dumplings",
     "note": "made up"
    }
@@ -452,6 +455,7 @@
     "amenity": "cafe",
     "cuisine": "coffee_shop",
     "opening_hours": "Mo-Fr 07:00-17:00; Sa-Su 08:00-16:00",
+    "website": "https://example.invalid/northlight",
     "name": "North Light Coffee",
     "note": "made up"
    }
@@ -618,6 +622,9 @@
    "tags": {
     "tourism": "museum",
     "opening_hours": "Tu-Su 10:00-17:00",
+    "wikidata": "Q999999900",
+    "website": "https://example.invalid/small-things",
+    "name:zh": "小物博物馆",
     "name": "Museum of Small Things",
     "note": "made up"
    }
@@ -1008,12 +1015,118 @@
   {
    "type": "node",
    "id": 9000000077,
-   "lat": 37.7879903,
-   "lon": -122.3597052,
+   "lat": 37.7879145,
+   "lon": -122.2652536,
    "tags": {
     "amenity": "pub",
     "opening_hours": "Mo-Su 12:00-24:00",
+    "wikidata": "Q999999909",
     "name": "Far Horizon Tavern",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9000000078,
+   "center": {
+    "lat": 37.8184222,
+    "lon": -122.4215173
+   },
+   "tags": {
+    "leisure": "park",
+    "wikidata": "Q999999903",
+    "opening_hours": "06:00-23:00",
+    "name": "Northpoint Park",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9000000079,
+   "center": {
+    "lat": 37.8082264,
+    "lon": -122.4518602
+   },
+   "tags": {
+    "tourism": "museum",
+    "opening_hours": "Tu-Su 10:00-18:00",
+    "wikidata": "Q999999901",
+    "website": "https://example.invalid/clocks",
+    "name:zh": "钟表馆",
+    "name": "Hall of Clocks Museum",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000000080,
+   "lat": 37.8095742,
+   "lon": -122.3601816,
+   "tags": {
+    "amenity": "bar",
+    "drink:wine": "served",
+    "wikidata": "Q999999905",
+    "opening_hours": "Mo-Sa 17:00-01:00",
+    "phone": "+1 555 0100",
+    "name": "The Gilded Cellar",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000000081,
+   "lat": 37.8429101,
+   "lon": -122.4197607,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "seafood",
+    "opening_hours": "Mo-Su 11:30-22:00",
+    "wikidata": "Q999999902",
+    "website": "https://example.invalid/saltmarsh",
+    "phone": "+1 555 0101",
+    "name": "Saltmarsh Oyster House",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9000000082,
+   "center": {
+    "lat": 37.7272426,
+    "lon": -122.4518445
+   },
+   "tags": {
+    "amenity": "theatre",
+    "opening_hours": "Tu-Su 18:00-23:30",
+    "wikipedia": "en:Made-up Old Mint Theatre",
+    "name": "Old Mint Theatre",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000000083,
+   "lat": 37.7735879,
+   "lon": -122.3044172,
+   "tags": {
+    "tourism": "viewpoint",
+    "wikidata": "Q999999904",
+    "name": "Lantern Hill Lookout",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000000084,
+   "lat": 37.7406733,
+   "lon": -122.3857182,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "noodle",
+    "opening_hours": "Mo-Su 11:00-23:00",
+    "wikidata": "Q999999906",
+    "website": "https://example.invalid/kettle",
+    "name": "Copper Kettle Noodle Hall",
     "note": "made up"
    }
   }

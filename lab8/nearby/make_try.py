@@ -2,8 +2,9 @@
 """make_try.py: writes lab8/nearby/try.html, one self-contained page to try the nearby picks on a phone (python3 -I lab8/nearby/make_try.py).
 
 The page carries in itself the demo's engine (engine-26a6015.js), src/nearby.js and the made-up city (test/fixtures), so it needs no build
-and no other file: host it anywhere over https (geolocation needs a secure page) and open it. It asks for the location only on a tap, asks
-OpenStreetMap's Overpass for real (once per position and radius; nothing else is sent anywhere), and lists what the card would pick for the
+and no other file: host it anywhere over https (geolocation needs a secure page) and open it. As the demo page does, it asks the phone's own
+location dialog as soon as it has opened (TSNearby.ask: not where the browser says it is refused), asks OpenStreetMap's Overpass for real
+(once: 3 km of everything, notable places out to 10 km; nothing else is sent anywhere), and lists what the card would pick for the
 mood, energy, hour and diet chosen, with every place found under it and why each was set aside. Nothing is stored. The pictures are her
 icons, read from the public demo's folder (https://gaiagao-dev.github.io/todays-sign/demo/pic/). Run this again after src/nearby.js changes."""
 import json, pathlib
@@ -43,7 +44,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
 <body>
 <h1>附近真实去处 · 试一下</h1>
 <p class="small">Real places near you, as the card would pick them. Try it on a phone.</p>
-<p class="small">定位只在轻点下面的按钮时才问；位置只用来向 OpenStreetMap 查附近的店（送出去的是约百米精度的位置），不保存、不记录。<br>Your location is asked for only when you tap the button; it is used only to ask OpenStreetMap what is nearby (rounded to about 100 m), and is never kept or logged.</p>
+<p class="small">一打开就会弹出手机自己的定位询问；位置只用来向 OpenStreetMap 查附近的店（送出去的是约百米精度的位置），不保存、不记录。<br>The phone asks for your location as soon as the page opens; it is used only to ask OpenStreetMap what is nearby (rounded to about 100 m), and is never kept or logged.</p>
 
 <label for="birth">生日（虚构的示例生日 · a made-up sample birthday）</label>
 <input id="birth" type="date" value="1995-06-15" min="1900-01-01">
@@ -58,7 +59,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
 <label>忌口 · Diet</label>
 <div class="chips" id="diet"></div>
 
-<button id="locate" class="main" type="button">用我的位置 · Use my location</button><button id="madeup" type="button">用虚构街区试 · Try the made-up block</button>
+<button id="madeup" type="button">用虚构街区试 · Try the made-up block</button>
 <p id="status" class="small"></p>
 
 <h2>牌上会出 · What the card would say</h2>
@@ -103,7 +104,7 @@ __NEARBY__
       var p = r[s], lab = { go: ['去哪', 'GO'], eat: ['吃', 'EAT'], drink: ['喝', 'DRINK'] }[s];
       if (!p) { var it = card.picks[s]; html += '<div class="card"><img alt="" src="' + PIC + (it ? it.id : 's-earth') + '.webp"><div><div class="k">' + esc(L(lab[0], lab[1])) + '</div><div class="t">' + esc(it ? L(it.zh, it.en) : '') + '</div><div class="w">' + esc(L('附近没有合适的，照旧用牌上原来的推荐', 'Nothing near fits: the card keeps its own pick')) + '</div></div></div>'; return; }
       var title = zh && en && p.nameZh && p.nameZh !== p.name ? p.nameZh + ' · ' + p.name : zh ? p.nameZh || p.name : p.nameEn || p.name;
-      html += '<div class="card"><img alt="" src="' + PIC + p.icon + '.webp"><div><div class="k">' + esc(L(lab[0], lab[1])) + '</div><div class="t">' + esc(title) + '</div><div class="n">' + esc(L(p.note.zh, p.note.en)) + (p.open === null ? esc(L(' · 营业时间不明', ' · hours unknown')) : '') + '</div><div class="w">' + esc(L(p.why.zh, p.why.en)) + '</div></div></div>';
+      html += '<div class="card"><img alt="" src="' + PIC + p.icon + '.webp"><div><div class="k">' + esc(L(lab[0], lab[1])) + '</div><div class="t">' + esc(title) + '</div><div class="n">' + esc(L(p.note.zh, p.note.en)) + (p.open === null ? esc(L(' · 营业时间不明', ' · hours unknown')) : '') + '</div><div class="w">' + esc(L(p.why.zh, p.why.en)) + '</div><div class="n">' + esc(L('好不好（OSM 替代分，不是评分）', 'how good (an OSM stand-in, not a rating)')) + ' ' + p.quality + (p.notable ? L(' · 有名', ' · notable') : '') + ' · © OpenStreetMap</div></div></div>';
     });
     $('picks').innerHTML = html;
     var rows = ['<table><tr><th>' + L('排名', 'rank') + '</th><th>' + L('地方', 'place') + '</th><th>' + L('类', 'kind') + '</th><th class="num">m</th><th class="num">' + L('分', 'score') + '</th></tr>'];
@@ -112,16 +113,17 @@ __NEARBY__
     rows.push('</table>'); $('all').innerHTML = '<p class="small">' + places.length + L(' 处有名字、能归类的地方', ' named places of a kind we know') + '</p><div style="overflow-x:auto">' + rows.join('') + '</div>';
     status('');
   }
-  $('locate').addEventListener('click', function () {
-    if (!navigator.geolocation) { status(L('这个浏览器不给定位', 'This browser gives no location')); return; }
-    status(L('在问位置……', 'Asking for the location…'));
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      here = { lat: pos.coords.latitude, lon: pos.coords.longitude }; status(L('在向 OpenStreetMap 查附近（最多十几秒）……', 'Asking OpenStreetMap what is near (up to a few seconds)…'));
+  function locate() { // as the demo page does: the phone's own dialog, once, as soon as the page is up; nothing asked where it is refused
+    status(L('在问位置（手机会弹出询问）……', 'Asking for the location (the phone will ask you)…'));
+    T.ask(null, function (err, fix) {
+      if (err) { status(L('没拿到位置（', 'No location (') + err + L('）。牌上会照旧推荐；可以点“用虚构街区试”。', '). The card would keep its own picks; try the made-up block.')); return; }
+      here = fix; status(L('在向 OpenStreetMap 查附近（3 公里内全部，10 公里内有名的）……', 'Asking OpenStreetMap what is near (everything within 3 km, notable places within 10 km)…'));
       var t0 = Date.now();
       T.providers.overpass.search(here.lat, here.lon, T.radiusFor(1), null, { day: new Date().toDateString() }).then(function (list) { places = list; source = L('OpenStreetMap 实时 ', 'OpenStreetMap, live ') + ((Date.now() - t0) / 1000).toFixed(1) + ' s'; render(); },
-        function (err) { status(L('没查到：', 'Could not ask: ') + (err && err.message || err) + L('。牌上会照旧推荐。', '. The card would keep its own picks.')); });
-    }, function (err) { status(L('没拿到位置：', 'No location: ') + (err && err.message || err) + L('。牌上会照旧推荐。', '. The card would keep its own picks.')); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
-  });
+        function (e2) { status(L('没查到：', 'Could not ask: ') + (e2 && e2.message || e2) + L('。牌上会照旧推荐。', '. The card would keep its own picks.')); });
+    });
+  }
+  requestAnimationFrame(function () { setTimeout(locate, 300); });
   $('madeup').addEventListener('click', function () { here = { lat: CITY.centre.lat, lon: CITY.centre.lon }; places = T.parse(CITY, here.lat, here.lon); source = L('虚构街区（不是真的店）', 'the made-up block (not real shops)'); render(); });
   ['birth', 'mood', 'energy', 'when', 'lang'].forEach(function (id) { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
   $('diet').addEventListener('change', render);

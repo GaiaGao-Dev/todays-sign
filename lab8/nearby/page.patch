@@ -1,25 +1,8 @@
 diff --git a/demo/index.html b/demo/index.html
-index 2428e89..9141687 100644
+index 2428e89..e9cc8f3 100644
 --- a/demo/index.html
 +++ b/demo/index.html
-@@ -118,6 +118,8 @@ select option { color: #111; }
- 
- .later { position: fixed; white-space: nowrap; width: max-content; left: 50%; transform: translateX(-50%); bottom: max(1.8vh, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--gold); font: 14px "Cormorant Garamond", "Noto Serif SC", "Songti SC", serif; letter-spacing: .08em; cursor: pointer; }
- .later:hover { color: var(--ivory); }
-+#nearBtn { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(2.2vh, calc(env(safe-area-inset-bottom) + 6px)); z-index: 2; width: min(88vw, 360px); min-height: 44px; padding: 4px 10px; border: 0; background: transparent; color: var(--gold); font: 12.5px/1.45 "Cormorant Garamond", "Noto Serif SC", "Songti SC", serif; letter-spacing: .02em; text-align: center; white-space: pre-line; cursor: pointer; touch-action: manipulation; opacity: .82; }
-+#nearBtn[hidden] { display: none; } #nearBtn:disabled { cursor: default; opacity: .55; } #nearBtn:hover { color: var(--ivory); }
- @media (max-height: 640px) { .later { bottom: env(safe-area-inset-bottom, 0); font-size: 12px; } }
- </style>
- </head>
-@@ -128,6 +130,7 @@ select option { color: #111; }
- <button id="flipBtn" class="sr" type="button"></button>
- <button id="skyBtn" class="sr second" type="button" aria-pressed="false"></button>
- <button id="nowBtn" class="now" type="button" hidden></button>
-+<button id="nearBtn" type="button" hidden></button>
- 
- <div id="askTools" hidden>
-   <div id="askChoices" role="group"></div>
-@@ -220,6 +223,7 @@ select option { color: #111; }
+@@ -220,6 +220,7 @@ select option { color: #111; }
  
  <div id="fontwarm" aria-hidden="true"><span class="a4"></span><span class="a6"></span><span class="a7"></span><span class="i5"></span><span class="i6"></span><span class="c4"></span><span class="c6"></span><span class="c7"></span><span class="b"></span></div>
  
@@ -27,7 +10,7 @@ index 2428e89..9141687 100644
  <script>
  /* Today's Sign — deterministic card engine.
   * No randomness, no network. Same person + same day + same inputs = same card.
-@@ -12289,8 +12293,9 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -12289,8 +12290,9 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
      // Use the same instant as the natal wheel, including its noon estimate
      // on days when the Moon changes sign and the birth time is unknown.
      D.wings = D.person ? { sun: D.person.sunSign, moon: Math.floor(D.person.moonLon / 30) } : null;
@@ -38,7 +21,7 @@ index 2428e89..9141687 100644
      D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
      D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: D.planets, sky: D.transit, guard: previewGuardian() }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
      D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, D.planets), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
-@@ -12342,6 +12347,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -12342,6 +12344,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
          var e2 = we.rows[i], stay = r.item.kind === 'stay', tag = r.item.color && r.item.color[0] || 'yellow', at = SLOTS.indexOf(r.key);
          D.rows[r.key] = { key: r.key, item: r.item, lz: stay ? (/今天/.test(r.label) ? '今天歇着' : '今晚歇着') : r.label, le: stay ? 'STAY IN' : e2.label.toUpperCase(), tz: r.title, te: e2.title, nz: r.note || '', ne: e2.note || '', rz: wz.reasons[r.key] || '', re: we.reasons[r.key] || '' };
          if (at >= 0) D.picks[at] = { item: r.item, ramp: TAG_RAMP[tag] || 'gold', fx: TAG_FX[tag] === undefined ? 2 : TAG_FX[tag] };
@@ -46,45 +29,51 @@ index 2428e89..9141687 100644
        });
        D.lucky = { zh: wz.lucky.name, en: we.lucky.name };
      }
-@@ -12664,6 +12670,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
-     var pn = reduced ? [0, 0] : parNow(t), pk = Math.min(1, dt * 9); V.lean[0] += (pn[0] - V.lean[0]) * pk; V.lean[1] += (pn[1] - V.lean[1]) * pk; if (Math.abs(V.lean[0]) + Math.abs(V.lean[1]) < 0.002 && !pn[0] && !pn[1]) V.lean[0] = V.lean[1] = 0; // the card follows the hand a little behind it
-     moonTick(t);
-     askTick(t);
-+    nearTick();
-     if (V.multiplayerUntil && (t >= V.multiplayerUntil || V.note || V.bz.on || !transitView())) {
-       V.multiplayerUntil = null;
-       if (!V.ask) { canvas.setAttribute('aria-label', label()); warm(); }
-@@ -13090,6 +13097,29 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -12399,7 +12402,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (!r) return { kick: both('今日宜', 'TODAY'), hz: Z() ? '先说说今天的心情' : '', he: N() ? 'First, how are you today?' : '', bz: Z() ? '说了，这张牌才会翻开。明天的要到明天才给。' : '', be: N() ? 'This card turns over once you say. Tomorrow’s waits for tomorrow.' : '', hint: both('轻点翻牌', 'TAP TO TURN') };
+     var why = V.why[r.key] && (r.rz || r.re), foot = i === 3 && D.alc;
+     return { kick: both(r.lz, r.le), hz: Z() ? r.tz : '', he: N() ? r.te : '', bz: Z() ? (why ? r.rz : r.nz) : '', be: N() ? (why ? r.re : r.ne) : '',
+-      hint: foot ? ['21+', Z() ? '理性饮酒' : '', N() ? 'ENJOY RESPONSIBLY' : ''].filter(Boolean).join(' · ') : !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : '' };
++      hint: nearCredit(r, foot ? ['21+', Z() ? '理性饮酒' : '', N() ? 'ENJOY RESPONSIBLY' : ''].filter(Boolean).join(' · ') : !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : '') };
+   }
+   // Tapping a sign, a lancet or a planet puts its note where the day's words were, until the next tap.
+   var NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+@@ -12649,6 +12652,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   function turning(t) { for (var i = 1; i < 4; i++) { var g = V.ign[i]; if (g !== null && g < 1e8 && t - g < 0.95) return true; } return V.t0 !== null && t - V.t0 < 1.8; }
+   function frame(ts) {
+     var t = ts / 1000, dt = Math.min(Math.max(t - last, 0), 0.05), i; last = t; clock = t;
++    if (!NEAR.asked && ticks > 2) nearStart(); /* the phone's own location dialog, once the first frames are drawn (nearby.js) */
+     if (!(drag && drag.kind === 'row') && V.pos !== V.to) V.pos = reduced || Math.abs(V.to - V.pos) < 0.002 ? V.to : V.pos + (V.to - V.pos) * Math.min(1, dt * 9);
+     if (V.t0 !== null && t - V.t0 > 1.5 && V.travel < 1) V.travel = Math.min(1, V.travel + dt / 2.2);
+     for (i = 1; i < 4; i++) if (D.open && V.ign[i] !== null && V.ign[i] > 1e8 && V.bake.indexOf(i) < 0 && V.boot >= 3 && Math.abs(V.pos - i) < 0.08 && !(V.mood && V.mood.a > 0.5)) { V.ign[i] = V.flash && !V.flash.skip ? Math.max(t + 0.12, V.flash.t0 + Sc.CEREMONY - 0.4) : t + 0.12; V.kickAt = V.ign[i] + Sc.REVEAL; } // a card turns over the first time it is brought forward: after the ceremony, if there is one
+@@ -13090,6 +13094,26 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
    }
    // The mood is given. The button answers at once; the cards are made in the pause after it (their ground, their faces,
    // where their gold lies), and only then does anything move, so that nothing stalls half way through.
 +  /* ---------- real places near the person (nearby.js) ----------
-+     The location is asked for only on a tap on the line at the foot of the mood question, which says why. The position stays in this
-+     page's memory (NEAR.fix) and goes only to the place provider, rounded to about a hundred metres (TSNearby). What is kept is the place
-+     chosen for a turned card, with that card, for its day. Whatever fails, the card keeps its own picks and nothing is said. */
-+  var NB = window.TSNearby || null, NEAR = { state: 'idle', fix: null, places: null, wait: null }, NEAR_WAIT = 2000;
-+  function nearOk() { return !!(NB && navigator.geolocation && window.isSecureContext !== false); }
-+  function nearLine() { var b = $('nearBtn'); if (!b || !NEAR) return; var s = NEAR.state; b.disabled = s !== 'idle';
-+    b.textContent = s === 'looking' ? both('正在看你附近有什么……', 'Looking at what is near you…') : s === 'found' ? both('这次推荐你附近真实的店 · 数据 © OpenStreetMap', 'This time: real places near you · data © OpenStreetMap contributors', '\n')
-+      : both('轻点用定位，换成附近真实的店（只用来找店，不保存）', 'Tap to use your location for real places near you (only to find them; never kept)', '\n'); }
-+  function nearTick() { var b = $('nearBtn'); if (!b || !NEAR) return; var show = nearOk() && NEAR.state !== 'off' && !!V.mood && V.mood.aTo === 1 && V.mood.step !== 'energy' && !V.oracle && !D.open; /* at the foot of the mood question only */ if (b.hidden === show) { b.hidden = !show; if (show) nearLine(); } }
-+  function nearAsk() {
-+    if (!nearOk() || NEAR.state !== 'idle') return; NEAR.state = 'looking'; nearLine();
-+    var fail = function () { NEAR.state = 'off'; NEAR.fix = NEAR.places = null; nearTick(); }; /* quietly: the card keeps its own picks */
++     Once the page has drawn its first frames, the phone's own dialog asks, once, whether the page may use the location (TSNearby.ask: not
++     where the browser says it is refused; no gesture is needed). A position, when it comes, is used at once to fetch the places in the
++     background (3 km of everything, notable places out to 10 km); it is not kept, and the provider is told it only rounded to about a
++     hundred metres. The places stay in this page's memory. When the cards are made they choose from what is in hand within the energy's
++     radius; what is kept is the place chosen for a turned card, with that card, for its day. Whatever fails, the card keeps its own picks and
++     nothing is said. */
++  var NB = window.TSNearby || null, NEAR = { asked: false, state: 'idle', places: null, wait: null }, NEAR_WAIT = 2000;
++  function nearStart() {
++    NEAR.asked = true; if (!NB || !NB.ask) return; NEAR.state = 'looking';
 +    NEAR.wait = new Promise(function (done) {
-+      navigator.geolocation.getCurrentPosition(function (pos) {
-+        NEAR.fix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-+        NB.providers.overpass.search(NEAR.fix.lat, NEAR.fix.lon, NB.radiusFor(1), null, { day: D.ctx.key }).then(function (list) { NEAR.places = list; NEAR.state = 'found'; nearLine(); done(); }, function () { fail(); done(); });
-+      }, function () { fail(); done(); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
++      NB.ask(null, function (err, fix) {
++        if (err) { NEAR.state = 'off'; done(); return; } /* refused, no fix, no answer: quietly, the cards keep their own picks */
++        NB.providers.overpass.search(fix.lat, fix.lon, NB.radiusFor(1), null, { day: E.context(now()).key }).then(function (list) { NEAR.places = list; NEAR.state = 'found'; done(); }, function () { NEAR.state = 'off'; done(); });
++      });
 +    });
 +  }
-+  $('nearBtn').addEventListener('click', nearAsk);
 +  function nearWait() { return Promise.race([NEAR.wait, new Promise(function (r) { setTimeout(r, NEAR_WAIT); })]); }
-+  function nearPick(card) { if (!NB || !NEAR.places || !NEAR.fix || !card) return null; try { return NB.keep(NB.pick({ card: card, restrictions: S.R, natal: D.planets }, NEAR.places, { at: now(), engine: E, have: HAVE })); } catch (err) { return null; } }
++  function nearPick(card) { if (!NB || !NEAR.places || !card) return null; try { return NB.keep(NB.pick({ card: card, restrictions: S.R, natal: D.planets }, NEAR.places, { at: now(), engine: E, have: HAVE })); } catch (err) { return null; } }
++  function nearCredit(r, h) { return r && r.item && r.item.near ? [h, '© OpenStreetMap'].filter(Boolean).join(' · ') : h; } /* its licence asks for the credit where its data is shown */
    function toEnergy(mood) { // the mood is given: the button lights, and the second question takes the place of the first
      var m = V.mood; if (!m || m.go) return; m.go = mood; m.titleOut = clock;
      setTimeout(function () { if (V.mood !== m) return; if (L && P.isReady()) Sc.readyEnergy(L, state(clock), mood); /* its pieces are cut now, in the pause, and its clock starts after */ m.go = null; m.titleOut = null; m.step = 'energy'; m.moodKey = mood; m.e = 0.5; m.touched = false; m.trail = []; m.trailE = null; m.hist = []; m.flow = 0; m.sunA = 0; m.goT = null; m.lv = energyLevel(0.5); m.st0 = m.lvT = reduced ? clock : performance.now() / 1000 + 0.02; }, reduced ? 0 : 190);
-@@ -13099,12 +13129,14 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -13099,12 +13123,14 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
      var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; /* the star answers from this moment */
      requestAnimationFrame(function () { setTimeout(function () { if (V.mood === m && m.aTo === 1) openToday(mood, energy); }, 0); }); // one frame, so the lit button is seen first
    }
@@ -101,12 +90,3 @@ index 2428e89..9141687 100644
      function ready() {
        if (request !== drawVersion) { done(); return; }
        var current = E.context(now());
-@@ -13556,7 +13588,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
-     $('saveBtn').hidden = !D.person || !!V.ask || inviting(); $('saveBtn').setAttribute('aria-label', tr('aSave')); $('setBtn').setAttribute('aria-label', tr('aSet'));
-     $('flipBtn').textContent = transitView() ? both('拖动萤火珠', 'Move the firefly') : tr('aNext'); $('skyBtn').textContent = tr('aSky'); $('nowBtn').textContent = both('现在', 'Now');
-     if (!asking()) canvas.setAttribute('aria-label', inviting() ? $('openCard').getAttribute('aria-label') : label());
--    syncSky(); moonControls(); warm();
-+    syncSky(); moonControls(); warm(); nearLine();
-   }
-   // Canvas text only uses a web font once the page has asked for those glyphs, so keep an off-screen copy of the words in play.
-   function warm() {
