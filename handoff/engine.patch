@@ -63,7 +63,7 @@
          { t: ['If they vex you, don’t fight. Too tiring. Wait to be coaxed.', '对方今天气你？不吵，吵架累。晾一会儿，等人来哄。'], g: ['Want their company today? Say so, darling. Who’d refuse you?', '今天想让人陪就直说嘛。你开口，谁舍得不来。'], m: ['They’re busy today. Just as well. No sharing the good bits.', '今天人家都忙。也好，好吃的不用分人了。'], h: ['Say so, then. Why hold it in? Send three words: I miss you.', '想就说呀，憋着干嘛。发三个字：想你了。'] },
          { t: ['The bill isn’t pretty today. One eye shut, one quick look.', '今天账单不好看。闭一只眼看一下嘛，就一下。'], g: ['Who owes you a dinner? Collect today. Pick the pricey place.', '谁欠你一顿饭？今天去讨。挑贵的那家嘛。'], m: ['Nobody’s prying today. Keep your secret. Mystery suits you.', '今天没人套你话。秘密接着捂，捂着显得你神秘。'], h: ['How tiring. Pay off the smallest one. Then think no more.', '想这个多累呀。先还最小的那笔，还完就不想了。'] },
          { t: ['Travel’s a bother today. Take a cab. Why crease your clothes?', '今天路上不顺。打车吧，衣服挤皱了多不值。'], g: ['Book that trip today. Go on. Window seat, for the photos.', '想去的地方今天订嘛。要靠窗的，拍照好看。'], m: ['No study today, no scolding. Buy a pretty pen. Call it prep.', '今天不学也没人说你。买支好看的笔嘛，算预习。'], h: ['Then take the books out. Find a pretty coffee shop.', '那就出门学嘛。挑家漂亮的咖啡店，带上书。'] },
-@@ -1841,12 +1842,300 @@
+@@ -1845,12 +1846,300 @@
      return { rel: fill(PAIR_REL[pr.rel]), topic: fill(pr.rel === 'apart' ? PAIR_APART[pr.pick] : PAIR_TOPIC[pr.house][pr.rel]), lead: fill(PAIR_LEAD[pr.lead]), sayA: va ? va.house[7][k] : null, sayB: vb ? vb.house[7][k] : null };
    }
  
@@ -358,7 +358,7 @@
    // ---- [exports:transit] ----
    api.transitsOf = transitsOf; api.BEAD_DO = BEAD_DO; api.CONTACT_ADVICE = CONTACT_ADVICE; api.TR_ORB = TR_ORB;
    // ---- [exports:today] ----
-   api.todayLuck = todayLuck; api.LUCK_DIR = LUCK_DIR; api.LUCK_NUM = LUCK_NUM;
+   api.todayPhase = todayPhase; api.todayLuck = todayLuck; api.LUCK_DIR = LUCK_DIR; api.LUCK_NUM = LUCK_NUM;
 +  // ---- [exports:plain] ----
 +  api.plainToday = plainToday; api.plainWhy = plainWhy; api.PL_EVENT = PL_EVENT; api.PL_DO = PL_DO; api.PL_MIND = PL_MIND;
    // ---- [exports:pair] ----

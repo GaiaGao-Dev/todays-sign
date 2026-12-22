@@ -1795,9 +1795,13 @@
   // metal 4 and 9, earth 5 and 10; the odd one on a yang day, the even one on a yin day).
   var LUCK_DIR = { wood: ['East', '东', 0], fire: ['South', '南', 90], earth: ['Centre', '正中', null, 'stay close', '就近'], metal: ['West', '西', 180], water: ['North', '北', -90] };
   var LUCK_NUM = { water: [1, 6], fire: [7, 2], wood: [3, 8], metal: [9, 4], earth: [5, 10] }; // [odd, even]
+  // A sign day has a Moon even before the visitor has entered a birthday.
+  function todayPhase(ctx) {
+    return { idx: ctx.phase, en: PHASES[ctx.phase].en, zh: PHASES[ctx.phase].zh, elong: ctx.elong, lit: (1 - Math.cos(ctx.elong * Math.PI / 180)) / 2 };
+  }
   function todayLuck(p, ctx) {
     if (!p || !ctx) return null; var w = wearOfDay(p, ctx), yang = ctx.pillar.stem % 2 === 0, d = LUCK_DIR[w.el];
-    return { phase: { idx: ctx.phase, en: PHASES[ctx.phase].en, zh: PHASES[ctx.phase].zh, elong: ctx.elong, lit: (1 - Math.cos(ctx.elong * Math.PI / 180)) / 2 }, colour: w, dir: { en: d[0], zh: d[1], angle: d[2], noteEn: d[3] || '', noteZh: d[4] || '' }, num: LUCK_NUM[w.el][yang ? 0 : 1] };
+    return { phase: todayPhase(ctx), colour: w, dir: { en: d[0], zh: d[1], angle: d[2], noteEn: d[3] || '', noteZh: d[4] || '' }, num: LUCK_NUM[w.el][yang ? 0 : 1] };
   }
 
   // ---- [stream:pair] ----
@@ -2133,7 +2137,7 @@
   // ---- [exports:transit] ----
   api.transitsOf = transitsOf; api.BEAD_DO = BEAD_DO; api.CONTACT_ADVICE = CONTACT_ADVICE; api.TR_ORB = TR_ORB;
   // ---- [exports:today] ----
-  api.todayLuck = todayLuck; api.LUCK_DIR = LUCK_DIR; api.LUCK_NUM = LUCK_NUM;
+  api.todayPhase = todayPhase; api.todayLuck = todayLuck; api.LUCK_DIR = LUCK_DIR; api.LUCK_NUM = LUCK_NUM;
   // ---- [exports:plain] ----
   api.plainToday = plainToday; api.plainWhy = plainWhy; api.PL_EVENT = PL_EVENT; api.PL_DO = PL_DO; api.PL_MIND = PL_MIND;
   // ---- [exports:pair] ----
