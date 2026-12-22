@@ -1,16 +1,22 @@
-diff --git a/demo/index.html b/demo/index.html
-index 2428e89..e9cc8f3 100644
 --- a/demo/index.html
 +++ b/demo/index.html
-@@ -220,6 +220,7 @@ select option { color: #111; }
+@@ -220,6 +220,7 @@
  
  <div id="fontwarm" aria-hidden="true"><span class="a4"></span><span class="a6"></span><span class="a7"></span><span class="i5"></span><span class="i6"></span><span class="c4"></span><span class="c6"></span><span class="c7"></span><span class="b"></span></div>
  
-+<script src="nearby.js"></script>
++<script src="nearby.js?v=2463783b"></script>
  <script>
  /* Today's Sign — deterministic card engine.
   * No randomness, no network. Same person + same day + same inputs = same card.
-@@ -12289,8 +12290,9 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -10531,6 +10532,7 @@
+     }
+     ctx.globalAlpha = alpha * smooth(.55, .96, age);
+     if (C.hint) txt(ctx, C.hint, x, y + 9 * u, { font: capsFont(C.hint, u, 9.6, 8.6, '700'), color: rgb(GILT, 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(st.t * 2.1))), sp: 1.8 * u });
++    if (C.near) { var ny = y + (C.hint ? 25 : 10) * u; C.near.forEach(function (l, j) { var zhl = isZh(l), sp = (zhl ? 1.4 : 0.9) * u, fz = fit(ctx, l, '700', CAPS, (zhl ? 11 : 8.8) * u, 6.6 * u, L.w - 36 * u, sp); txt(ctx, l, x, ny + j * 15 * u, { font: '700 ' + fz + 'px ' + CAPS, color: rgb(GILT, C.nearLive ? 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(st.t * 2.1)) : 0.92), sp: sp }); }); L.near = { y: ny + (C.near.length - 1) * 7.5 * u - 3 * u, h: (C.near.length * 7.5 + 11) * u }; } // why this card has no shop of its own, or that one is being looked for (nearby.js)
+     ctx.restore();
+   }
+   // While another hour is being looked at: that hour, and the track it is dragged along.
+@@ -12289,8 +12291,9 @@
      // Use the same instant as the natal wheel, including its noon estimate
      // on days when the Moon changes sign and the birth time is unknown.
      D.wings = D.person ? { sun: D.person.sunSign, moon: Math.floor(D.person.moonLon / 30) } : null;
@@ -21,24 +27,41 @@ index 2428e89..e9cc8f3 100644
      D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
      D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: D.planets, sky: D.transit, guard: previewGuardian() }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
      D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, D.planets), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
-@@ -12342,6 +12344,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -12338,10 +12341,12 @@
+     if (D.card) {
+       var wz = E.words(D.card, 'zh'), we = E.words(D.card, 'en');
+       D.alc = !!(D.card.picks.drink && D.card.picks.drink.has.indexOf('alcohol') >= 0);
++      D.lack = NB ? NB.lacking(D.card, null) : null; /* the cards that want a shop and have none (nearby.js) */
+       wz.rows.forEach(function (r, i) {
          var e2 = we.rows[i], stay = r.item.kind === 'stay', tag = r.item.color && r.item.color[0] || 'yellow', at = SLOTS.indexOf(r.key);
          D.rows[r.key] = { key: r.key, item: r.item, lz: stay ? (/今天/.test(r.label) ? '今天歇着' : '今晚歇着') : r.label, le: stay ? 'STAY IN' : e2.label.toUpperCase(), tz: r.title, te: e2.title, nz: r.note || '', ne: e2.note || '', rz: wz.reasons[r.key] || '', re: we.reasons[r.key] || '' };
          if (at >= 0) D.picks[at] = { item: r.item, ramp: TAG_RAMP[tag] || 'gold', fx: TAG_FX[tag] === undefined ? 2 : TAG_FX[tag] };
-+        if (r.item.near) { D.rows[r.key].rz = r.item.near.why.zh; D.rows[r.key].re = r.item.near.why.en; if (Z() && N() && D.rows[r.key].te === D.rows[r.key].tz) D.rows[r.key].te = ''; } /* a real place says why it was chosen, and its name is said once (nearby.js) */
++        if (r.item.near) { D.rows[r.key].rz = r.item.near.why.zh; D.rows[r.key].re = r.item.near.why.en; D.rows[r.key].name = NB.titles(r.item.near, Z(), N()); } /* a real place says why it was chosen; name: its two lines, the name on its sign always among them (nearby.js) */
        });
        D.lucky = { zh: wz.lucky.name, en: we.lucky.name };
      }
-@@ -12399,7 +12402,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -12397,9 +12402,9 @@
+     var r = D.open ? D.rows[SLOTS[i - 1]] : null, g = V.ign[i];
+     if (r && g !== null && (g > 1e8 || clock - g < 0.4)) return { kick: both(r.lz, r.le), hz: '', he: '', bz: '', be: '', hint: '' }; // not until the card is face up
      if (!r) return { kick: both('今日宜', 'TODAY'), hz: Z() ? '先说说今天的心情' : '', he: N() ? 'First, how are you today?' : '', bz: Z() ? '说了，这张牌才会翻开。明天的要到明天才给。' : '', be: N() ? 'This card turns over once you say. Tomorrow’s waits for tomorrow.' : '', hint: both('轻点翻牌', 'TAP TO TURN') };
-     var why = V.why[r.key] && (r.rz || r.re), foot = i === 3 && D.alc;
-     return { kick: both(r.lz, r.le), hz: Z() ? r.tz : '', he: N() ? r.te : '', bz: Z() ? (why ? r.rz : r.nz) : '', be: N() ? (why ? r.re : r.ne) : '',
+-    var why = V.why[r.key] && (r.rz || r.re), foot = i === 3 && D.alc;
+-    return { kick: both(r.lz, r.le), hz: Z() ? r.tz : '', he: N() ? r.te : '', bz: Z() ? (why ? r.rz : r.nz) : '', be: N() ? (why ? r.re : r.ne) : '',
 -      hint: foot ? ['21+', Z() ? '理性饮酒' : '', N() ? 'ENJOY RESPONSIBLY' : ''].filter(Boolean).join(' · ') : !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : '' };
-+      hint: nearCredit(r, foot ? ['21+', Z() ? '理性饮酒' : '', N() ? 'ENJOY RESPONSIBLY' : ''].filter(Boolean).join(' · ') : !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : '') };
++    var why = V.why[r.key] && (r.rz || r.re), foot = i === 3 && D.alc, nl = forExport ? null : nearLine(r.key);
++    return { kick: both(r.lz, r.le), hz: r.name ? r.name[0] : Z() ? r.tz : '', he: r.name ? r.name[1] : N() ? r.te : '', bz: Z() ? (why ? r.rz : r.nz) : '', be: N() ? (why ? r.re : r.ne) : '',
++      hint: nearCredit(r, foot ? ['21+', Z() ? '理性饮酒' : '', N() ? 'ENJOY RESPONSIBLY' : ''].filter(Boolean).join(' · ') : !forExport && !nl && !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : ''), near: nl && nl.lines, nearLive: !!nl && nl.live };
    }
    // Tapping a sign, a lancet or a planet puts its note where the day's words were, until the next tap.
    var NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
-@@ -12649,6 +12652,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -12491,6 +12496,7 @@
+       var W = ENERGY_WORDS[energyLevel(m.e)];
+       st.step = 'energy'; st.e = m.e; st.moodKey = m.moodKey; st.st0 = m.st0; st.touched = !!m.touched; st.wordT = m.lvT; st.trail = m.trail; st.hist = m.hist; st.flow = m.flow; st.sunA = m.sunA || 0; st.goT = m.goT; st.titleZ = Z() ? '你还剩多少精力' : ''; st.titleE = N() ? 'How much is left in you?' : '';
+       st.wordZ = Z() ? W[0] : ''; st.wordE = N() ? W[1] : ''; st.lowZ = Z() ? '快见底' : ''; st.lowE = N() ? 'low' : ''; st.highZ = Z() ? '很充足' : ''; st.highE = N() ? 'full' : ''; st.hint = both('拖动那颗星', 'DRAG THE STAR');
++      if (NEAR.wait && clock - NEAR.wait.t > 0.35) { st.hint = both('在找你附近的店…', 'LOOKING AROUND YOU…'); st.touched = false; } /* (nearby.js) */
+     }
+     return st;
+   }
+@@ -12649,6 +12655,7 @@
    function turning(t) { for (var i = 1; i < 4; i++) { var g = V.ign[i]; if (g !== null && g < 1e8 && t - g < 0.95) return true; } return V.t0 !== null && t - V.t0 < 1.8; }
    function frame(ts) {
      var t = ts / 1000, dt = Math.min(Math.max(t - last, 0), 0.05), i; last = t; clock = t;
@@ -46,47 +69,142 @@ index 2428e89..e9cc8f3 100644
      if (!(drag && drag.kind === 'row') && V.pos !== V.to) V.pos = reduced || Math.abs(V.to - V.pos) < 0.002 ? V.to : V.pos + (V.to - V.pos) * Math.min(1, dt * 9);
      if (V.t0 !== null && t - V.t0 > 1.5 && V.travel < 1) V.travel = Math.min(1, V.travel + dt / 2.2);
      for (i = 1; i < 4; i++) if (D.open && V.ign[i] !== null && V.ign[i] > 1e8 && V.bake.indexOf(i) < 0 && V.boot >= 3 && Math.abs(V.pos - i) < 0.08 && !(V.mood && V.mood.a > 0.5)) { V.ign[i] = V.flash && !V.flash.skip ? Math.max(t + 0.12, V.flash.t0 + Sc.CEREMONY - 0.4) : t + 0.12; V.kickAt = V.ign[i] + Sc.REVEAL; } // a card turns over the first time it is brought forward: after the ceremony, if there is one
-@@ -13090,6 +13094,26 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -13090,6 +13097,64 @@
    }
    // The mood is given. The button answers at once; the cards are made in the pause after it (their ground, their faces,
    // where their gold lies), and only then does anything move, so that nothing stalls half way through.
 +  /* ---------- real places near the person (nearby.js) ----------
-+     Once the page has drawn its first frames, the phone's own dialog asks, once, whether the page may use the location (TSNearby.ask: not
-+     where the browser says it is refused; no gesture is needed). A position, when it comes, is used at once to fetch the places in the
-+     background (3 km of everything, notable places out to 10 km); it is not kept, and the provider is told it only rounded to about a
-+     hundred metres. The places stay in this page's memory. When the cards are made they choose from what is in hand within the energy's
-+     radius; what is kept is the place chosen for a turned card, with that card, for its day. Whatever fails, the card keeps its own picks and
-+     nothing is said. */
-+  var NB = window.TSNearby || null, NEAR = { asked: false, state: 'idle', places: null, wait: null }, NEAR_WAIT = 2000;
++     Once the page has drawn its first frames, the phone's own dialog asks whether the page may use the location (no gesture is needed), and a position, when it
++     comes, is used at once to fetch what is around it, in the background. NEAR.find is that search (TSNearby.search): it lives as long as the page, holds the
++     position in memory only, and says how it stands. When the cards are made they wait for it up to NEAR_WAIT, or until a tap, and choose; what is kept is the place
++     chosen for a turned card, with that card, for its day. A card that was turned without one is filled in when the places come (nearFill): what was picked stays.
++     Nothing fails without a word: a card that wants a shop and has none says which it was, no position, no answer, or nothing that fits (nearLine), and a tap on
++     that line tries again (nearAgain). */
++  var NB = window.TSNearby && window.TSNearby.search ? window.TSNearby : null, NEAR = { asked: false, find: null, wait: null, filling: false, miss: null, tries: 0 }, NEAR_WAIT = 7000;
++  var NEAR_WORDS = '在找你附近的店没拿到位置轻点再试一次定不出这个浏览器给不了地图服务没回应上公里内有合适找快见底今天宜在家挑去处程序加载刷新等';
++  if (NB) { T.how[0] += ' The places near you: ' + NB.CREDIT_FULL + '. Your location is used on this page only and is not kept; the map’s servers see which squares of the map were fetched (about two kilometres a side) and which shops’ opening hours were asked for.'; T.how[1] += '附近的店来自地图数据：' + NB.CREDIT_FULL + '。你的位置只在这一页里用，不保存；地图服务器看得到取了哪几格地图（每格约两公里见方），和问了哪些店的营业时间。'; }
++  function nearCtx(only) { var c = { at: now(), engine: E, have: HAVE, deal: NEAR.tries }; if (only) c.only = only; return c; } // deal: one question about the opening hours is asked for each, however often it is looked through
++  function nearInput(card) { return { card: card, restrictions: S.R, natal: D.planets }; }
 +  function nearStart() {
-+    NEAR.asked = true; if (!NB || !NB.ask) return; NEAR.state = 'looking';
-+    NEAR.wait = new Promise(function (done) {
-+      NB.ask(null, function (err, fix) {
-+        if (err) { NEAR.state = 'off'; done(); return; } /* refused, no fix, no answer: quietly, the cards keep their own picks */
-+        NB.providers.overpass.search(fix.lat, fix.lon, NB.radiusFor(1), null, { day: E.context(now()).key }).then(function (list) { NEAR.places = list; NEAR.state = 'found'; done(); }, function () { NEAR.state = 'off'; done(); });
-+      });
++    NEAR.asked = true; try { document.fonts.load('700 12px "Noto Serif SC"', NEAR_WORDS); } catch (err) { /* the words come in the phone's own face */ }
++    if (!NB) return; // the module did not come with the page: the cards say so (nearLine)
++    NEAR.find = NB.search({ now: now, tell: function () { resized = true; }, late: nearFill });
++    NEAR.find.start().then(nearFill);
++  }
++  function nearDeal(card, request) { // -> what was found for the cards about to be turned (null: nothing in hand yet), or false where the person has gone back
++    NEAR.tries++; var m = V.mood, go = m && m.go, end, ended = new Promise(function (r) { end = r; }), timer = setTimeout(end, NEAR_WAIT, null), input = nearInput(card), ctx = nearCtx();
++    NEAR.wait = { t: clock, end: end };
++    return Promise.race([NEAR.find.find(input, ctx), ended]).then(function (got) {
++      clearTimeout(timer); NEAR.wait = null; if (!got) ctx.off = true; // what is still on its way is not wanted for this any more
++      if (request !== drawVersion || (go && (V.mood !== m || m.go !== go))) return false;
++      return got || NEAR.find.now(input, ctx);
 +    });
 +  }
-+  function nearWait() { return Promise.race([NEAR.wait, new Promise(function (r) { setTimeout(r, NEAR_WAIT); })]); }
-+  function nearPick(card) { if (!NB || !NEAR.places || !card) return null; try { return NB.keep(NB.pick({ card: card, restrictions: S.R, natal: D.planets }, NEAR.places, { at: now(), engine: E, have: HAVE })); } catch (err) { return null; } }
-+  function nearCredit(r, h) { return r && r.item && r.item.near ? [h, '© OpenStreetMap'].filter(Boolean).join(' · ') : h; } /* its licence asks for the credit where its data is shown */
++  function nearFill() { // a turned card with no shop of its own is given one of the same kind; what was picked stays
++    var op = S.opened, want = D.open && D.card && NB ? NB.lacking(D.card, op.near) : null; if (!want || !NEAR.find || NEAR.filling || NEAR.wait) return;
++    NEAR.filling = true; resized = true; var ctx = nearCtx(want);
++    NEAR.find.find(nearInput(D.card), ctx).then(function (got) {
++      NEAR.filling = false; resized = true; if (S.opened !== op) return;
++      NEAR.miss = got.miss; if (!got.near) { sync(); return; }
++      op.near = op.near || { v: 1 }; SLOTS.forEach(function (k) { if (got.near[k]) op.near[k] = got.near[k]; }); save(); compute(); sync();
++    });
++  }
++  function nearAgain() { // the small line was tapped: ask for the position again, fetch what did not come, and look once more
++    var f = NEAR.find; if (!NB) { location.reload(); return; } if (!f || NEAR.filling || NEAR.wait) return;
++    if (f.why === 'silent') toast(ui() ? '要是没有弹出定位的询问，请用 Safari 或 Chrome 打开这一页。' : 'If nothing asks for your location, open this page in Safari or Chrome.', 6200); // a browser inside another app, most likely
++    NEAR.tries++; NEAR.miss = null; NEAR.filling = true; resized = true; buzz(6);
++    f.start(true).then(function () {
++      NEAR.filling = false; if (f.state === 'no-position' && f.why === 'denied') toast(ui() ? '这一页的定位是关着的。在浏览器或手机设置里允许它用位置，再点一次。' : 'Location is off for this page. Allow it in your browser or phone settings, then tap again.', 6200);
++      nearFill(); resized = true; sync();
++    });
++  }
++  function nearLine(k) { // -> { lines: in the languages that are on, live: still looking, tap: can be tried again }, or null where no shop is owed
++    var f = NEAR.find, none, z, e, live = false, again = true;
++    if (!NB) return D.open && D.rows[k] && D.rows[k].item.kind !== 'stay' ? { lines: [Z() ? '找店的程序没加载到 · 轻点刷新' : '', N() ? 'SHOPS DID NOT LOAD · TAP TO RELOAD' : ''].filter(Boolean), live: false, tap: true } : null;
++    if (!f || !D.open || !D.lack || !D.lack[k]) return null;
++    if (NB.radiusFor(S.opened.energy) <= 0) { z = '快见底：今天宜在家，不挑店'; e = 'RUNNING LOW: STAY IN, NO SHOP TODAY'; again = false; }
++    else if (NEAR.filling || f.state === 'asking' || f.state === 'looking' || f.state === 'idle') { z = '在找你附近的店…'; e = 'LOOKING AROUND YOU…'; live = true; again = false; }
++    else if (f.state === 'no-position') { if (f.why === 'none') { z = '这个浏览器给不了位置'; e = 'THIS BROWSER GIVES NO LOCATION'; again = false; } else { z = f.why === 'denied' ? '没拿到你的位置' : f.why === 'silent' ? '没等到你的位置' : '没定出你的位置'; e = f.why === 'denied' ? 'NO LOCATION GIVEN' : f.why === 'silent' ? 'STILL NO LOCATION' : 'COULD NOT PLACE YOU'; } }
++    else if (f.state === 'no-answer' || (NEAR.miss && NEAR.miss[k] === 'answer')) { z = '地图服务没回应'; e = 'THE MAP DID NOT ANSWER'; }
++    else { none = NB.noneWords(NEAR.miss && NEAR.miss[k], k, NB.radiusFor(S.opened.energy)); z = none[0]; e = none[1].toUpperCase(); }
++    return { lines: [Z() ? z + (again ? ' · 轻点再试' : '') : '', N() ? e + (again ? ' · TAP TO RETRY' : '') : ''].filter(Boolean), live: live, tap: again };
++  }
++  function nearHit(p) { var nl; return !!(L && L.near && !V.mood && !V.flash && !V.duty && V.peekTo !== 1 && here() > 0 && Math.abs(p.y - L.near.y) < L.near.h && (nl = nearLine(SLOTS[here() - 1])) && nl.tap); }
++  function nearCredit(r, h) { return r && r.item && r.item.near ? [h, NB.CREDIT].filter(Boolean).join(' · ') : h; } /* its licence asks for the credit where its data is shown */
    function toEnergy(mood) { // the mood is given: the button lights, and the second question takes the place of the first
      var m = V.mood; if (!m || m.go) return; m.go = mood; m.titleOut = clock;
      setTimeout(function () { if (V.mood !== m) return; if (L && P.isReady()) Sc.readyEnergy(L, state(clock), mood); /* its pieces are cut now, in the pause, and its clock starts after */ m.go = null; m.titleOut = null; m.step = 'energy'; m.moodKey = mood; m.e = 0.5; m.touched = false; m.trail = []; m.trailE = null; m.hist = []; m.flow = 0; m.sunA = 0; m.goT = null; m.lv = energyLevel(0.5); m.st0 = m.lvT = reduced ? clock : performance.now() / 1000 + 0.02; }, reduced ? 0 : 190);
-@@ -13099,12 +13123,14 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+@@ -13099,12 +13164,15 @@
      var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; /* the star answers from this moment */
      requestAnimationFrame(function () { setTimeout(function () { if (V.mood === m && m.aTo === 1) openToday(mood, energy); }, 0); }); // one frame, so the lit button is seen first
    }
 -  function openToday(mood, energy) { // gives back a promise kept once the cards are cut (the page itself does not wait on it; the tools that take frames do)
-+  function openToday(mood, energy, waited) { // gives back a promise kept once the cards are cut (the page itself does not wait on it; the tools that take frames do)
-+    if (!waited && NEAR.state === 'looking' && NEAR.wait) return nearWait().then(function () { return openToday(mood, energy, true); }); /* places nearby on their way: waited for, a moment at most (nearby.js) */
++  function openToday(mood, energy, near) { // gives back a promise kept once the cards are cut (the page itself does not wait on it; the tools that take frames do); near: the places found for these cards, not given until they have been looked for (nearby.js)
      compute(); // the day may have turned while the question was up
      if (!D.person || S.pendingDiet) return Promise.resolve();
      var request = ++drawVersion;
      var op = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }, done, kept = new Promise(function (r) { done = r; }); if (energy !== undefined && energy !== null) op.energy = Math.round(clamp(energy, 0, 1) * 100) / 100;
 -    var ids = PX && D.b ? PX.waiting(pickIds(E.drawCard(cardInput(op), now()))) : []; // her pictures of the three that this mood will bring: fetched now, while the lit button is still up, and only then is the answer taken
-+    var c0 = D.b ? E.drawCard(cardInput(op), now()) : null, nr = nearPick(c0); if (nr) { op.near = nr; NB.overlay(c0, nr, E, HAVE); } /* real places near the person, chosen now and kept with the card (nearby.js) */
++    var c0 = D.b ? E.drawCard(cardInput(op), now()) : null;
++    if (near === undefined && NEAR.find && c0) return nearDeal(c0, request).then(function (got) { return got === false ? undefined : openToday(mood, energy, got); });
++    if (near && near.near && c0) { op.near = near.near; NB.overlay(c0, op.near, E, HAVE); } NEAR.miss = near ? near.miss : null; /* real places near the person, chosen now and kept with the card (nearby.js) */
 +    var ids = PX && c0 ? PX.waiting(pickIds(c0)) : []; // her pictures of the three that this mood will bring: fetched now, while the lit button is still up, and only then is the answer taken
      function ready() {
        if (request !== drawVersion) { done(); return; }
        var current = E.context(now());
+@@ -13116,7 +13184,7 @@
+     return kept;
+   }
+   function opened(op, mood) {
+-    S.opened = op; save(); compute(); ownNow(D.card); V.bead.pending = mood;
++    S.opened = op; save(); compute(); ownNow(D.card); V.bead.pending = mood; if (!NEAR.miss) nearFill(); /* turned while the places were still on their way (nearby.js) */
+     V.why = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
+     goTo(Math.max(1, here())); V.bake = []; var keep = V.kinds[0]; dealKinds(); if (V.kinds.indexOf(keep) < 0) V.kinds[0] = keep; else { V.kinds[V.kinds.indexOf(keep)] = V.kinds[0]; V.kinds[0] = keep; } // the three to come are dealt new ways; the chart keeps the one it came by
+     if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
+@@ -13344,7 +13412,7 @@
+     else if (!S.hintSwipe && !b.told.swipe) { b.told.swipe = true; b.next = { t: clock + 5.2, line: beadLine(say.swipe) }; }
+   }
+ 
+-  function hitAt(p) { var during = readingSky(); return Sc.hit(L, { single: transitView(), castPhase: castPhase(clock), flight: V.bead.flight, guardian: speaker(), pos: V.pos, peek: V.peekTo, mood: V.mood, moon: !during && L && L.sk ? L.sk.moonLon : D.ctx.moonLon, planets: during ? D.transit : D.planets, transit: during ? D.transit : null, bzOn: V.bz.on && !!D.bz, asp: !!D.sky, bead: beadShown() && V.bead.a !== null && faceUp0(clock) ? V.bead.a : null, beadUp: beadShown() && D.open ? [false, 1, 2, 3].map(function (i) { return !!i && (V.ign[i] === null || clock - V.ign[i] > 0.9); }) : null }, p.x, p.y); }
++  function hitAt(p) { if (nearHit(p)) return { zone: 'near' }; var during = readingSky(); return Sc.hit(L, { single: transitView(), castPhase: castPhase(clock), flight: V.bead.flight, guardian: speaker(), pos: V.pos, peek: V.peekTo, mood: V.mood, moon: !during && L && L.sk ? L.sk.moonLon : D.ctx.moonLon, planets: during ? D.transit : D.planets, transit: during ? D.transit : null, bzOn: V.bz.on && !!D.bz, asp: !!D.sky, bead: beadShown() && V.bead.a !== null && faceUp0(clock) ? V.bead.a : null, beadUp: beadShown() && D.open ? [false, 1, 2, 3].map(function (i) { return !!i && (V.ign[i] === null || clock - V.ign[i] > 0.9); }) : null }, p.x, p.y); }
+   function leanTo(p, amount) { // the light on the gold, and the lean of the card, follow the pointer
+     if (!L || reduced) return;
+     if (amount === undefined) amount = 1;
+@@ -13410,8 +13478,9 @@
+     if (z.zone === 'bead') { if (z.win > 0) beadCardTap(z.win); return; }
+     var m = V.mood;
+     if (V.flash) { if (!V.flash.skip) skipCeremony(); return; }
++    if (z.zone === 'near') { nearAgain(); return; }
+     if (m) {
+-      if (m.go) return;
++      if (m.go) { if (NEAR.wait) NEAR.wait.end(null); return; } /* a tap waits no longer (nearby.js) */
+       if (z.zone === 'listen') {
+         window.TSFirefly.listen(m.fly, m, MOOD_ORDER[Math.round(m.to)], clock, reduced); return;
+       }
+@@ -13532,7 +13601,7 @@
+   function label() { // what a screen reader is told the picture says
+     var C = readingSky() && here() === 0 ? caption() : D.capFront;
+     var s = [both('今日签', 'Today’s Sign'), D.date, C.kick, C.hz, C.he, C.bz, C.be, C.hint];
+-    SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) s.push([both(r.lz, r.le), Z() ? r.tz : '', N() ? r.te : ''].filter(Boolean).join(' ') + '. ' + [Z() ? r.nz : '', N() ? r.ne : ''].filter(Boolean).join(' ')); });
++    SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) s.push([both(r.lz, r.le)].concat(r.name || [Z() ? r.tz : '', N() ? r.te : '']).filter(Boolean).join(' ') + '. ' + [Z() ? r.nz : '', N() ? r.ne : ''].concat((nearLine(k) || { lines: [] }).lines).filter(Boolean).join(' ')); });
+     return s.filter(Boolean).join('. ');
+   }
+   function syncDiet() {
+@@ -13625,7 +13694,7 @@
+     var x = c.getContext('2d', { willReadFrequently: true }), k = wPx / 390, st = state(t);
+     if (!transitView()) { st.planets = D.planets; st.readingSky = false; }
+     st.duty = st.castPhase = null; st.bead = null; st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
+-    var note = V.note; V.note = null; st.cap = caption(true); V.note = note; if (st.cap.hint && !/21\+/.test(st.cap.hint)) st.cap.hint = '';
++    var note = V.note; V.note = null; st.cap = caption(true); V.note = note; if (st.cap.hint && !/21\+|OpenStreetMap/.test(st.cap.hint)) st.cap.hint = '';
+     x.setTransform(k, 0, 0, k, 0, 0); Sc.render(x, 390, hPx / k, st);
+     return { canvas: c, ctx: x };
+   }
+@@ -13700,7 +13769,7 @@
+   if (document.fonts && document.fonts.ready) document.fonts.ready.then(warm);
+   requestAnimationFrame(frame);
+   function drawAt(t, over) { var st = state(t); for (var k in over || {}) st[k] = over[k]; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); L = Sc.render(ctx, cw, ch, st); return true; }
+-  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state, setEnergy: setEnergy, energyTick: energyTick, toEnergy: toEnergy, confirmMood: confirmMood, pics: PX, have: HAVE };
++  window.__TS2 = { drawAt: drawAt, S: S, V: V, D: D, compute: compute, sync: sync, openToday: openToday, askMood: askMood, goTo: goTo, openSky: openSky, closeSky: closeSky, layout: function () { return L; }, still: still, tap: tap, hitAt: hitAt, toggleBz: toggleBz, state: state, setEnergy: setEnergy, energyTick: energyTick, toEnergy: toEnergy, confirmMood: confirmMood, pics: PX, have: HAVE, near: function () { return NEAR; } };
+ })();
+ 
+ </script>

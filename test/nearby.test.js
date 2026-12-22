@@ -115,21 +115,98 @@ eq(T.radiusFor(0.95), 10000, 'full: 10 km'); eq(T.radiusFor(null), 3000, 'not as
 eq(T.travel(1500).walk, true, 'up to 2 km a place is a walk'); eq(T.travel(1500).min, 24, 'a walk of 1.5 km is 24 minutes');
 eq(T.travel(6000).walk, false, 'past 2 km it is a ride'); eq(T.travel(6000).min, 25, 'a ride of 6 km is about 25 minutes (rough)'); eq(T.rideMinutes(10000), 40, 'a ride of 10 km is about 40 minutes');
 
-// ---------- the request ----------
-const q = T.overpassQuery(37.787961234, -122.407549876, 1500);
-ok(/around:1500,37\.788,-122\.408\)/.test(q), 'coordinates leave rounded to three decimals');
-ok(!/37\.78796|122\.40754/.test(q), 'the unrounded position is not in the request');
-ok(/\[timeout:25\]/.test(q) && /\[out:json\]/.test(q), 'timeout and JSON');
-ok(!/->\.ring/.test(q) && !/wikidata/.test(q), 'within 3 km there is no far ring');
-const q10 = T.overpassQuery(37.787961234, -122.407549876, 10000);
-ok(/nwr\["amenity"[^\n]*\["name"\]\(around:3000,37\.788,-122\.408\)/.test(q10), 'at 10 km every kind is still asked only within 3 km');
-ok(/\["wikidata"\]\(around:10000,37\.788,-122\.408\)/.test(q10) && /\["wikipedia"\]\(around:10000,/.test(q10), 'the far ring asks only for notable places (wikidata or wikipedia) out to 10 km');
-ok(/nwr\["tourism"~"\^\(museum\|gallery\|viewpoint\|aquarium\)\$"\]\["name"\]\["wikidata"\]/.test(q10) && !/\["shop"[^\n]*\["wikidata"\]/.test(q10), 'the far ring is only the kinds worth a trip');
-ok(/\(\.trip; - \.all;\)->\.ring;\n\.ring out center tags 200;/.test(q10), 'the far ring leaves out what the circle has, and is bounded');
-ok((q10.match(/\[out:json\]/g) || []).length === 1, 'still one request');
-ok(/out center tags 300;[\s\S]*out center tags 300;/.test(q), 'two bounded outputs: near ring and the rest');
-ok(/nwr\["amenity"~"\^\(/.test(q) && /nwr\["leisure"/.test(q) && /\["name"\]/.test(q), 'one request names every key, named places only');
-ok((q.match(/\[out:json\]/g) || []).length === 1, 'one request for all kinds');
+// ---------- map tiles ----------
+// The tiles here are MADE UP and encoded on the spot by tile() below, from invented shops: none is a copy of a downloaded one.
+function pb() { // a very small protobuf writer
+  const out = [];
+  const w = { varint(n) { n = BigInt(n); while (n > 127n) { out.push(Number(n & 127n) | 128); n >>= 7n; } out.push(Number(n)); return w; }, key(f, t) { return w.varint(f * 8 + t); }, bytes(f, b) { w.key(f, 2).varint(b.length); for (const x of b) out.push(x); return w; }, str(f, s) { return w.bytes(f, Buffer.from(s, 'utf8')); }, num(f, n) { return w.key(f, 0).varint(n); }, done: () => Uint8Array.from(out) };
+  return w;
+}
+const zig = n => n < 0 ? -n * 2 - 1 : n * 2;
+function tile(layers, extra) { // { name: [{ id, x, y, t, type }] } -> the bytes of a tile; x and y from 0 to 1 within it
+  const T0 = pb();
+  Object.keys(layers).forEach(name => {
+    const L = pb(), keys = [], vals = [], feats = layers[name].map(f => { const tags = []; Object.keys(f.t).forEach(k => { let i = keys.indexOf(k); if (i < 0) i = keys.push(k) - 1; let j = vals.findIndex(v => v === f.t[k]); if (j < 0) j = vals.push(f.t[k]) - 1; tags.push(i, j); }); return { f, tags }; });
+    L.num(15, 2).str(1, name);
+    feats.forEach(({ f, tags }) => { const F = pb(), t = pb(), g = pb(); if (f.id) F.num(1, f.id); tags.forEach(x => t.varint(x)); F.bytes(2, t.done()).num(3, f.type || 1); g.varint(9).varint(zig(Math.round(f.x * 4096))).varint(zig(Math.round(f.y * 4096))); F.bytes(4, g.done()); L.bytes(2, F.done()); });
+    keys.forEach(k => L.str(3, k));
+    vals.forEach(v => { const V = pb(); if (typeof v === 'string') V.str(1, v); else if (typeof v === 'boolean') V.num(7, v ? 1 : 0); else if (Number.isInteger(v) && v >= 0) V.num(5, v); else if (Number.isInteger(v)) V.num(6, zig(v)); else { const d = Buffer.alloc(8); d.writeDoubleLE(v); V.key(3, 1); const head = V.done(); L.bytes(4, Uint8Array.from([...head, ...d])); return; } L.bytes(4, V.done()); });
+    L.num(5, 4096); T0.bytes(3, L.done());
+  });
+  return Uint8Array.from([...T0.done(), ...(extra || [])]);
+}
+{ const bytes = tile({ streets: [{ id: 5, x: 0.1, y: 0.1, t: { name: 'Lantern Street' } }], poi: [{ id: 123456789011, x: 0.25, y: 0.75, t: { name: 'Café Ämne 灯笼', 'class': 'cafe', subclass: 'cafe', rank: 7, layer: -2, open: true, w: 1.5 } }, { id: 22, x: -0.125, y: 1.125, t: { name: 'Over the Edge', subclass: 'bar' } }, { id: 31, x: 0.5, y: 0.5, t: { subclass: 'bar' } }, { id: 42, x: 0.5, y: 0.5, type: 3, t: { name: 'An area' } }] });
+  const r = T.readTile(bytes, ['poi']), q = r.poi;
+  eq(Object.keys(r).join(), 'poi', 'only the layer asked for is read'); eq(q.length, 2, 'only named points are kept (not a nameless one, not an area)');
+  eq(q[0].id, 123456789011, 'a number past 32 bits is read whole'); eq(q[0].t.name, 'Café Ämne 灯笼', 'names in any script'); eq(q[0].x + ',' + q[0].y, '0.25,0.75', 'where it stands in the square');
+  eq([q[0].t.rank, q[0].t.layer, q[0].t.open, q[0].t.w].join(), '7,-2,true,1.5', 'numbers, negative ones, booleans and fractions'); eq(q[1].x + ',' + q[1].y, '-0.125,1.125', 'a point a little outside its square');
+  eq(Object.keys(T.readTile(new Uint8Array(0), ['poi'])).length, 0, 'an empty tile is no tile of ours, and no error');
+  eq(T.readTile(tile({ poi: [{ id: 11, x: 0, y: 0, t: { name: 'A' } }] }, [40, 1]), ['poi']).poi.length, 1, 'fields it does not know are stepped over');
+  let threw = 0; [bytes.slice(0, bytes.length - 9), Uint8Array.from(Buffer.from('<html>429 Too Many Requests</html>')), Uint8Array.from([26, 200, 1, 2])].forEach(b => { try { T.readTile(b, ['poi']); } catch (e) { threw++; } }); eq(threw, 3, 'a tile cut short, or a page of HTML in its place, is refused and never half believed'); }
+{ const u = [40.7359, -73.9911], t = T.tileAt(u[0], u[1]); eq(Math.floor(t.x) + '/' + Math.floor(t.y), '4824/6158', 'the square Union Square in New York stands in'); ok(Math.abs(T.latAt(t.y) - u[0]) < 1e-9 && Math.abs(T.lonAt(t.x) - u[1]) < 1e-9, 'and back again');
+  eq(JSON.stringify(T.ownSquares(u[0], u[1])), '[[4824,6158],[4825,6158],[4824,6159],[4825,6159]]', 'its own square first, then the three nearest (it stands in the lower right of its square)');
+  eq(T.ringSquares(u[0], u[1], 1).length, 8, 'the ring round it is eight squares'); eq(T.ringSquares(u[0], u[1], 2).length, 16, 'the next is sixteen');
+  const p = T.towards(u[0], u[1], 90, 4000); ok(Math.abs(T.distance(u[0], u[1], p.lat, p.lon) - 4000) < 1 && Math.abs(T.bearing(u[0], u[1], p.lat, p.lon) - 90) < 0.1, 'four kilometres east is four kilometres east');
+  eq(T.luckySquares(u[0], u[1], { b: 0 }, 3000).length, 0, 'within 3 km no square is fetched far out'); eq(T.luckySquares(u[0], u[1], { b: 0 }, 5000).length, 1, 'for 5 km, one along the lucky direction');
+  const far = T.luckySquares(u[0], u[1], { b: 0 }, 10000); eq(far.length, 3, 'for 10 km, three'); ok(far.every(q => q[0] === 4824 && q[1] < 6157), 'all of them to the north when the direction is north');
+  eq(T.luckySquares(u[0], u[1], { centre: true }, 10000).length, 0, 'on a day that says stay close, none'); eq(T.ownSquares(10, 179.9999).map(q => q[0]).join(), '16383,0,16383,0', 'across the date line the squares go on'); }
+// the two sources put together
+const SHOP = (n, x, y, t) => ({ id: n * 10 + 1, x, y, t }), P0 = [4824, 6158], NEARBY = q => { const la = T.latAt(P0[1] + q.y), lo = T.lonAt(P0[0] + q.x); return [la, lo]; };
+{ const st = new T.Store(), at0 = NEARBY({ x: 0.5, y: 0.5 });
+  st.add('openfreemap', P0[0], P0[1], { poi: [
+    SHOP(1, 0.5, 0.52, { name: 'Lantern Table', 'class': 'restaurant', subclass: 'restaurant', name_en: 'Lantern Table', 'name:zh': '灯笼食堂', 'name:latin': 'Lantern Table' }), SHOP(2, 0.52, 0.5, { name: 'Museum of Doors', 'class': 'museum', subclass: 'museum', 'name:fr': 'Musée des portes', 'name:de': 'Türenmuseum', 'name:ja': 'ドアの博物館', 'name:ru': 'Музей дверей', 'name:es': 'Museo de las puertas' }),
+    SHOP(3, 0.51, 0.51, { name: 'A Bank', 'class': 'bank', subclass: 'bank' }), SHOP(4, 0.49, 0.5, { name: 'Lantern Chapel', 'class': 'place_of_worship', subclass: 'christian' }), SHOP(5, 0.5, 0.49, { name: 'Page and Lamp', 'class': 'library', subclass: 'books' }), SHOP(6, 0.48, 0.49, { name: 'Tai Lantern Sichuan Cuisine', 'class': 'restaurant', subclass: 'restaurant' }),
+    SHOP(9, 0.53, 0.5, { name: '7 Lantern Alley', 'class': 'restaurant', subclass: 'restaurant' })], park: [SHOP(7, 0.45, 0.45, { name: 'Lantern Woods', 'class': 'nature_reserve' }), SHOP(8, 0.45, 0.46, { name: 'Lantern Historic District', 'class': 'historic_district' })] });
+  st.add('versatiles', P0[0], P0[1], { pois: [SHOP(1, 0.5, 0.52, { name: 'Lantern Table', name_en: 'Lantern Table', amenity: 'restaurant', cuisine: 'japanese;ramen', housenumber: '12' }), SHOP(50, 0.5, 0.5, { name: 'Closed Since October', amenity: 'cafe' }), SHOP(51, 0.5, 0.5, { name: 'A School', amenity: 'school' })] });
+  const pl = T.parse(st.elements(), at0[0], at0[1]), by = n => pl.find(p => p.name === n);
+  eq(by('Lantern Table').kind, 'ramen', 'the cuisine from the one joins the name from the other, by their OSM number'); eq(by('Lantern Table').id, 'n1', 'and the place keeps that number'); eq(by('Lantern Table').nameZh, '灯笼食堂', 'its Chinese name'); eq(by('Lantern Table').nameEn, '', 'an English name that only repeats the name is not one');
+  ok(!by('Closed Since October'), 'a shop only the older tiles still show has gone'); ok(!by('A Bank') && !by('A School') && !by('Lantern Historic District'), 'what is no kind of ours is left out');
+  eq(by('Lantern Chapel').kind, 'worship', 'a chapel'); eq(by('Page and Lamp').kind, 'bookstore', 'a bookshop'); eq(by('Lantern Woods').kind, 'park', 'a nature reserve is a park'); eq(by('Tai Lantern Sichuan Cuisine').kind, 'chinese', 'a cuisine that is missing is taken from a name that says it outright'); eq(by('7 Lantern Alley').kind, 'restaurant', 'and not from one that does not');
+  ok(by('Museum of Doors').notable && by('Museum of Doors').langs === 5, 'a museum named in five languages is well known'); ok(!by('Lantern Table').notable, 'a restaurant with one Chinese name is not');
+  // what the question about the hours teaches
+  st.learn([{ osm_type: 'node', osm_id: 1, extratags: { opening_hours: 'Mo-Su 11:00-22:00', website: 'https://lantern.example', 'roof:shape': 'flat' } }, { osm_type: 'node', osm_id: 9, extratags: { cuisine: 'pizza' } }], ['n1', 'n9', 'n5']);
+  const p2 = T.parse(st.elements(), at0[0], at0[1]), b2 = n => p2.find(p => p.name === n);
+  eq(b2('Lantern Table').hours, 'Mo-Su 11:00-22:00', 'the hours are learnt'); eq(b2('Lantern Table').tags['roof:shape'], undefined, 'and nothing that is of no use'); eq(b2('7 Lantern Alley').kind, 'pizza', 'a cuisine learnt so gives the place its kind'); ok(!b2('Page and Lamp'), 'a place asked about that the map no longer has is dropped'); ok(b2('Museum of Doors'), 'one that was not asked about stays');
+  // the fallback's points have no number
+  const s3 = new T.Store(); s3.add('openfreemap', P0[0], P0[1], { poi: [SHOP(1, 0.5, 0.52, { name: 'Lantern Table', 'class': 'restaurant', subclass: 'restaurant' })] });
+  s3.add('osmf', P0[0], P0[1], { pois: [{ id: 0, x: 0.5001, y: 0.52, t: { name: 'Lantern Table', amenity: 'restaurant', cuisine: 'korean' } }, { id: 0, x: 0.9, y: 0.9, t: { name: 'Only There', amenity: 'cafe' } }] });
+  const p3 = T.parse(s3.elements(), at0[0], at0[1]); eq(p3.length, 1, 'a square the fresher source has answered for is held to it'); eq(p3[0].kind, 'korean', 'a point with no number gives its cuisine to the place of the same name on the same spot');
+  const s4 = new T.Store(); s4.add('osmf', P0[0], P0[1], { pois: [{ id: 0, x: 0.9, y: 0.9, t: { name: 'Only There', amenity: 'cafe' } }] }); const p4 = T.parse(s4.elements(), at0[0], at0[1]); eq(p4.length, 1, 'and where nothing else answered, it stands for itself'); eq(p4[0].id, 'x1', 'with a number that is not OSM\'s, so that nobody is asked about it');
+}
+// kinds the tiles cannot tell apart by their tags alone
+[[{ shop: 'beauty', name: 'Pearl Nails' }, 'nails'], [{ shop: 'beauty', name: 'Stillwater Day Spa' }, 'spa'], [{ shop: 'beauty', name: 'Lash and Brow Club' }, null], [{ amenity: 'bar', name: 'Five Lantern Karaoke Lounge' }, 'karaoke'], [{ amenity: 'nightclub', name: 'The Lantern Jazz Club' }, 'live_music'], [{ amenity: 'bar', name: 'The Lantern' }, 'bar'],
+ [{ leisure: 'park', name: 'Lantern Green' }, 'park'], [{ leisure: 'park', name: 'Lantern Playground' }, null], [{ leisure: 'park', name: 'Lantern Dog Run' }, null], [{ shop: 'chocolate', name: 'Cacao Lantern' }, 'dessert'], [{ amenity: 'fast_food', name: 'Lantern Express' }, null]]
+  .forEach(([t, k]) => eq(T.kindOf(t) && T.kindOf(t).id, k, 'kind of "' + t.name + '"'));
+// counters behind an airport's gates, and a stadium's bars
+{ const o = NEARBY({ x: 0.5, y: 0.5 }), m = (dx, dy) => ({ lat: o[0] + dy / 111320, lon: o[1] + dx / (111320 * Math.cos(o[0] * Math.PI / 180)) }), el = (id, d, tags) => Object.assign({ type: 'node', id, tags }, d);
+  const list = T.parse({ elements: [el(1, m(3000, 0), { name: 'Lantern International', aeroway: 'aerodrome', iata: 'LNT' }), el(2, m(3400, 0), { name: 'Gate Nine Burger', amenity: 'fast_food', cuisine: 'burger' }), el(3, m(0, 900), { name: 'Lantern Arena', leisure: 'stadium' }), el(4, m(50, 950), { name: 'Section 12 Bar', amenity: 'bar' }), el(5, m(60, 960), { name: 'Arena Diner', amenity: 'restaurant', cuisine: 'diner', opening_hours: '24/7' }), el(6, m(0, 1300), { name: 'Corner Bar', amenity: 'bar' })] }, o[0], o[1]).map(p => p.name).sort().join();
+  eq(list, 'Arena Diner,Corner Bar', 'no counter inside an airport, no bar of a stadium unless it keeps hours of its own'); }
+// names
+eq(JSON.stringify(T.namesOf({ name: '南灯包子铺 Nan Deng Dumplings' })), JSON.stringify({ name: '南灯包子铺 Nan Deng Dumplings', zh: '南灯包子铺', en: 'Nan Deng Dumplings' }), 'a name written in both is taken apart');
+eq(T.namesOf({ name: 'Lantern House', 'name:zh': '灯笼楼' }).zh, '灯笼楼', 'the map\'s own Chinese name comes first'); eq(T.namesOf({ name: '灯笼楼', 'name:latin': 'Deng Long Lou' }).en, 'Deng Long Lou', 'a name with no Latin letters has a Latin form for the English card');
+eq(T.namesOf({ name: '7茶 Seven' }).zh, '', 'one Chinese character is no Chinese name');
+eq(T.namesOf({ name: 'Lantern Playhouse', 'name:zh': '灯笼剧院 (灯笼湖)' }).zh, '灯笼剧院', 'what an encyclopedia puts in brackets behind a name is left out'); eq(T.namesOf({ name: 'M', 'name:zh': '(灯)' }).zh, '(灯)', 'but a name that is all brackets stays');
+{ const el = (id, t) => ({ type: 'node', id, lat: 40.7359, lon: -73.9911 + id / 1e3, tags: t }), got = {}; T.parse({ elements: [el(1, { name: "Lantern Gentlemen's Club", amenity: 'nightclub' }), el(2, { name: 'Museum of Sex', tourism: 'museum' }), el(3, { name: 'Lantern Burial Ground', leisure: 'park' }), el(4, { name: 'Lantern Memorial Park', leisure: 'park' }), el(5, { name: 'Sussex Lantern', amenity: 'pub' }), el(6, { name: 'Lantern Deli;La Linterna', amenity: 'fast_food', cuisine: 'sandwich' }),
+  el(7, { name: 'Lantern Nail & Spa', shop: 'beauty' }), el(8, { name: 'Lantern Day Spa', shop: 'beauty' }), el(9, { name: 'Lantern Concert Hall', amenity: 'arts_centre' }), el(10, { name: 'Lantern Arts House', amenity: 'arts_centre' })] }, 40.7359, -73.9911).forEach(p => { got[p.id] = p.kind + '/' + p.name; });
+  ok(!got.n1 && !got.n2, 'what is for adults only is offered to nobody'); ok(!got.n3 && got.n4, 'and a burial ground is no place for a picnic, though a memorial park is a park'); ok(/^pub/.test(got.n5), 'a county in a name is no harm'); eq(got.n6, 'deli/Lantern Deli', 'of two names in one the first');
+  ok(/^nails/.test(got.n7) && /^spa/.test(got.n8), 'a nail salon that calls itself a spa is a nail salon'); ok(/^theatre/.test(got.n9) && /^gallery/.test(got.n10), 'a concert hall is no gallery, whatever the map calls it'); }
+{ const el = (id, t) => ({ type: 'node', id, lat: 40.7359, lon: -73.9911 + 0.004 + id / 1e5, tags: t }), now = new Date(2026, 11, 2, 13, 0), two = T.parse({ elements: [el(1, { name: 'Taco Bell', amenity: 'fast_food', cuisine: 'mexican' }), el(2, { name: 'Lantern Taqueria', amenity: 'fast_food', cuisine: 'mexican' })] }, 40.7359, -73.9911), one = two.filter(p => p.name === 'Taco Bell'); let own = 0, any = 0, n = 0;
+  BDAYS.forEach(b => ['calm', 'great', 'restless'].forEach(m => { const c = card(b, m, 0.6, now), r = T.pick({ card: c }, two, { at: now, engine: E }), q = T.pick({ card: c }, one, { at: now, engine: E }); n++; if (r.eat && r.eat.name === 'Lantern Taqueria') own++; if (q.eat) any++; }));
+  ok(one[0].chain && one[0].big && !two.find(p => p.id === 'n2').chain, 'a big chain is known by its name, though it has one branch about'); ok(own > n * 0.8, 'and a place of its own goes before it (' + own + ' of ' + n + ')'); eq(any, n, 'but where there is nothing else it is let through'); }
+{ const many = { 'name:de': 'x', 'name:fr': 'x', 'name:ru': 'x', 'name:ja': 'x', 'name:ko': 'x' }, el = (id, t) => ({ type: 'node', id, lat: 40.7359, lon: -73.9911 + id / 1e3, tags: t }), by = {};
+  T.parse({ elements: [el(1, Object.assign({ name: 'The Last Lantern', amenity: 'bar', 'name:zh': '最后一盏灯' }, many)), el(2, { name: 'Lantern Noodles', amenity: 'restaurant', cuisine: 'noodle', 'name:zh': '灯笼面馆', 'name:en': 'Lantern Noodles' }), el(3, Object.assign({ name: 'Museum of Lanterns', tourism: 'museum', 'name:zh': '灯笼博物馆' }, many)), el(4, Object.assign({ name: '灯笼酒家 Lantern Hall', amenity: 'restaurant', 'name:zh': '灯笼酒家' }, many))] }, 40.7359, -73.9911).forEach(p => { by[p.id] = p.nameZh; });
+  eq(by.n1, '', 'a bar named in many languages goes by the name on its sign, not by an encyclopedia\'s'); eq(by.n2, '灯笼面馆', 'the Chinese name a shop has of its own is used'); eq(by.n3, '灯笼博物馆', 'a museum keeps the name it is known by in Chinese'); eq(by.n4, '灯笼酒家', 'and what is on the sign always counts'); }
+ eq(T.namesOf({ name: 'ラーメン 灯 Tomori' }).zh, '', 'a Japanese name is not taken for a Chinese one');
+eq(T.shortName('Lantern Books'), 'Lantern Books', 'a short name is left alone'); eq(T.shortName('Coffee, Tea and Everything In Between - Lanternmere Square'), 'Coffee, Tea and Everything In Between', 'a long one first loses what trails it');
+{ const l = T.shortName('The Metropolitan Conservatory of Botanical Sciences and Horticultural Research'); ok(l.length <= 46 && /[a-z]…$/.test(l) && !/ …$/.test(l), 'then it is cut at a word (' + l + ')'); }
+eq(T.title({ name: 'Orthodox Cathedral of the Holy Lantern of Lanternmere' }, 'en'), 'Orthodox Cathedral of the Holy Lantern of Lanternmere', 'in the guardian\'s sentence a name is never cut');
+{ const t = (p, z, n) => JSON.stringify(T.titles(p, z, n)), one = { name: 'Lantern Books' }, two = { name: 'Lantern Tea', nameZh: '灯笼茶' }, both = { name: '灯笼面馆 Lantern Noodles', nameZh: '灯笼面馆', nameEn: 'Lantern Noodles' }, zh = { name: '灯笼面馆' };
+  eq(t(one, true, true), '["Lantern Books",""]', 'one name is said once'); eq(t(one, true, false), '["Lantern Books",""]', 'in Chinese only'); eq(t(one, false, true), '["","Lantern Books"]', 'and in English only');
+  eq(t(two, true, true), '["灯笼茶","Lantern Tea"]', 'the Chinese name over the one on the sign'); eq(t(two, true, false), '["灯笼茶","Lantern Tea"]', 'in Chinese only too, for the sign is what one looks for'); eq(t(two, false, true), '["","Lantern Tea"]', 'in English only the sign alone');
+  eq(t(both, true, false), '["灯笼面馆","Lantern Noodles"]', 'a sign in two languages gives both its halves'); eq(t(zh, false, true), '["","灯笼面馆"]', 'a sign in Chinese alone is shown as it is, in English too');
+  const long = 'Orthodox Cathedral of the Holy Lantern of Lanternmere', l = T.titles({ name: long }, true, true), e = T.titles({ name: long }, false, true); eq(l.join(' '), long, 'a single long name goes on in the second line, whole'); eq(JSON.stringify(e), JSON.stringify(l), 'in English only too'); ok(l.every(x => x.length <= 46 && x.length > 12), 'and neither line is too long (' + l.join(' / ') + ')');
+  const han = '灯笼湖'.repeat(10), h = T.titles({ name: han }, true, true); eq(h.join(''), han, 'and so does a long Chinese one'); ok(h.every(x => x.length <= 23), 'cut where a line ends');
+  const huge = T.titles({ name: 'Lantern '.repeat(30).trim() }, true, true); ok(huge.every(x => x.length <= 46) && /…$/.test(huge[1]), 'a name longer than two lines is cut at the end of the second'); eq(T.titles({ name: 'The Lantern Lake Coffee Roasting Company of Old Town (Main Street)' }, true, true).join(' '), 'The Lantern Lake Coffee Roasting Company of Old Town', 'what trails it goes first'); }
 
 // ---------- reading ----------
 const city = places('city');
@@ -149,11 +226,11 @@ const lr = byName('Lantern Ramen')[0]; ok(Math.abs(lr.dist - 220) < 3 && Math.ab
 eq(places('rural').length, 4, 'the rural spot keeps four places');
 // how good a place is: OpenStreetMap has no ratings, so a stand-in (and said to be one)
 const mus = byName('Museum of Small Things')[0], nb = byName('Number Seven Kitchen')[0];
-ok(mus.notable && mus.quality >= 0.85 && mus.qualityFrom === 'osm-stand-in', 'a notable museum with a website and hours counts as good (' + mus.quality + ')');
+ok(mus.quality >= 0.4 && mus.qualityFrom === 'osm-stand-in', 'a museum with an entry, a website and hours counts for something (' + mus.quality + ')');
 ok(!nb.notable && nb.quality <= 0.2, 'a restaurant with no cuisine and nothing else counts as little (' + nb.quality + ')');
-eq(T.osmQuality({ wikidata: 'Q1', website: 'x', opening_hours: 'x', phone: 'x', cuisine: 'x', 'name:zh': 'x' }, T.kind('ramen')), 1, 'every sign present: 1');
+{ const all = { wikidata: 'Q1', website: 'x', opening_hours: 'x', phone: 'x', cuisine: 'x' }; 'zh en ja ko fr de es it pt ru ar he nl pl sv'.split(' ').forEach(l => { all['name:' + l] = 'x'; }); eq(T.osmQuality(all, T.kind('ramen')), 1, 'every sign present and a name in fifteen languages: 1'); eq(T.langCount({ 'name:zh': 'x', 'name:zh-Hans': 'x', 'name:zh-Hant': 'x', 'name:en': 'x', 'name:latin': 'x', 'name:etymology': 'x' }), 2, 'the three ways of writing Chinese are one language, and a Latin form is none');
+  ok(T.osmQuality(all, T.kind('ramen'), true) < 0.75, 'a chain is written down fully for being a chain: that half counts less'); ok(T.osmQuality({ 'name:zh': 'x', 'name:ja': 'x', 'name:ko': 'x' }, T.kind('restaurant')) > T.osmQuality({ website: 'x', phone: 'x' }, T.kind('restaurant')), 'a place named in three more languages counts for more than a website and a phone'); }
 eq(T.osmQuality({}, T.kind('restaurant')), 0, 'no sign: 0');
-eq(T.providers.overpass.quality(mus), mus.quality, 'the provider gives the place\'s quality');
 ok(T.providers.google.quality({ rating: 4.8, userRatingCount: 1200 }) > 0.8 && T.providers.google.quality({ rating: 3, userRatingCount: 900 }) === 0 && T.providers.google.quality({}) === 0.3, 'real ratings map to 0..1 the same way (written down, not used)');
 eq(T.parse({ elements: [] }, 0, 0).length, 0, 'an empty answer gives nothing');
 
@@ -266,7 +343,7 @@ function SLOTS() { return ['go', 'eat', 'drink']; }
 { const now = at(DAYS[9], 19, 15), c = card(BDAYS[0], 'great', 0.8, now), r = T.pick({ card: c }, city, { at: now, engine: E });
   SLOTS().forEach(s => { const p = r[s]; ok(!!p, 'a dense block fills ' + s); if (!p) return;
     ok(/[\u4e00-\u9fff]/.test(p.why.zh) && /[a-z]/.test(p.why.en) && /[\u4e00-\u9fff]/.test(p.note.zh) && /[a-z]/i.test(p.note.en), 'reason and note in both languages: ' + s);
-    ok((p.walk >= 1 || p.ride >= 5) && /分钟/.test(p.note.zh) && /minutes/.test(p.note.en), 'note says how far: ' + s); ok(/[东南西北]/.test(p.dir.zh) && /north|south|east|west/.test(p.dir.en), 'which way, in words: ' + s); });
+    ok((p.walk >= 1 || p.ride >= 5) && /分钟/.test(p.note.zh) && /-minute (walk|ride)/.test(p.note.en), 'note says how far: ' + s); ok(/[东南西北]/.test(p.dir.zh) && /north|south|east|west/.test(p.dir.en), 'which way, in words: ' + s); });
   const kept = T.keep(r), txt = JSON.stringify(kept);
   ok(txt.indexOf(String(FIX.city.centre.lat)) < 0 && txt.indexOf(String(FIX.city.centre.lon)) < 0, 'what is kept does not hold the person\'s position');
   ok(!/"lat"|"lon"/.test(txt), 'what is kept holds no coordinates at all');
@@ -288,6 +365,36 @@ function SLOTS() { return ['go', 'eat', 'drink']; }
   const rt = T.pick({ card: card(BDAYS[1], 'calm', 0.3, now) }, places('rural'), { at: now, engine: E }); ok(rt.eat && rt.eat.dist <= 3000, 'the rural spot, under half: the diner is still within 3 km');
   const rz = T.pick({ card: card(BDAYS[1], 'calm', 0.6, at(DAYS[2], 20)) }, places('rural'), { at: at(DAYS[2], 20), engine: E }); ok(!rz.eat, 'the rural spot at night: the diner is shut, the card keeps its dish'); }
 
+// ---------- a card turned before its shop was known ----------
+{ const all = E.GEN.concat(E.DO).filter(i => i.kind !== 'stay'), miss = all.filter(i => !(i.id in T.ITEM_KINDS)), odd = [];
+  eq(miss.map(i => i.id).join(), '', 'every dish, drink and outing of the engine says which kinds of place it is had at (' + all.length + ')');
+  Object.keys(T.ITEM_KINDS).forEach(id => (T.ITEM_KINDS[id] || []).forEach(k => { if (!T.kind(k.split('~')[0])) odd.push(id + ':' + k); })); eq(odd.join(), '', 'and every kind it names is one of ours');
+  const alc = all.filter(i => i.kind === 'drink' && i.has.indexOf('alcohol') < 0 && (T.ITEM_KINDS[i.id] || []).some(k => T.kind(k.split('~')[0]).alcohol)); eq(alc.map(i => i.id).join(), '', 'a drink without alcohol never leads to a drinking place');
+  let filled = 0, kept = 0, wrong = 0, moved = 0, none = 0, home = 0;
+  DAYS.forEach((day, i) => [9, 13, 16, 19, 22].forEach(h => { const now = at(day, h), b = BDAYS[(i + h) % 6], mood = MOODS[(i + h) % 6], c = card(b, mood, 0.6, now), was = JSON.stringify(SLOTS().map(s => c.picks[s] && [c.picks[s].id, c.picks[s].color, c.picks[s].el])), want = T.lacking(c, null);
+    SLOTS().forEach(s => { const it = c.picks[s]; if (it.kind === 'stay' || (T.ITEM_KINDS[it.id] && !T.ITEM_KINDS[it.id].length)) { home++; if (want && want[s]) wrong++; } }); if (!want) return;
+    const r = T.pick({ card: c }, city, { at: now, engine: E, only: want }); SLOTS().forEach(s => { if (!want[s]) { if (r[s]) wrong++; return; } if (!r[s]) { none++; return; } filled++; const pl = city.find(p => p.id === r[s].id); if (!want[s].some(k => T.fits(k, pl))) wrong++; if (r[s].item !== c.picks[s].id) wrong++; });
+    const titles = SLOTS().map(s => c.picks[s] && c.picks[s].zh), k = T.keep(r); T.overlay(c, k, E); if (JSON.stringify(SLOTS().map(s => c.picks[s] && [c.picks[s].id, c.picks[s].color, c.picks[s].el])) !== was) moved++;
+    SLOTS().forEach((s, j) => { if (k && k[s]) { if (c.picks[s].zh === (k[s].nameZh || k[s].name) && c.picks[s].nZh.indexOf(titles[j]) === 0) kept++; else wrong++; } }); }));
+  { const up = n => T.ITEM_KINDS['a-hike'].some(k => T.fits(k, { kind: 'park', name: n })); ok(up('Lantern Hill') && up('Blue Ridge Preserve') && up('灯笼山公园') && !up('Lantern Square Park') && !up('Lantern Bridge Park'), 'a climb to the top of something is not given a flat square'); }
+  ok(filled > 100 && wrong === 0, 'a card turned without its shops gets one of the same kind, and only where a shop is owed (' + filled + ' filled, ' + none + ' with none near, ' + home + ' things of one\'s own home left alone)');
+  eq(moved, 0, 'the picture, its colours and its element stay as they were turned'); eq(kept, filled, 'the name becomes the shop\'s, and the note begins with what was picked');
+  const c = card(BDAYS[3], 'calm', 0.6, at(DAYS[1], 13)); c.picks.eat = Object.assign({}, c.picks.eat, { id: 'g-hot-pot', kind: 'eat' }); const w = T.lacking(c, null); eq(w.eat.join(), 'hotpot', 'hot pot wants a hot pot house');
+  eq(T.lacking(c, { go: {}, eat: {}, drink: {} }), null, 'nothing is wanted where every card has its place'); c.picks.eat = Object.assign({}, c.picks.eat, { id: 'g-toast-jam' }); ok(!(T.lacking(c, null) || {}).eat, 'toast with jam is had at home');
+  const v = T.pick({ card: c, restrictions: { vegetarian: true } }, city, { at: at(DAYS[1], 19), engine: E, only: { eat: ['grill'] } }); ok(!v.eat, 'the diet still shuts the door in a late filling');
+  const y = T.pick({ card: Object.assign({}, c, { noAlcohol: 'age' }) }, city, { at: at(DAYS[1], 19), engine: E, only: { drink: ['pub', 'bar'] } }); ok(!y.drink, 'and so does the alcohol rule');
+  eq(T.noneWords('none:garden~', 'go', 5000).join(' / '), '地图上 5 公里内没有合适的植物园 / no botanical garden found within 5 km', 'where only some of a kind will do, it is called by its own name'); eq(T.noneWords('none:garden', 'go', 5000)[1], 'no ' + T.kind('garden').en.toLowerCase() + ' found within 5 km', 'and the kind by the kind\'s');
+  { const f = (id, kind, n) => T.ITEM_KINDS[id].some(k => T.fits(k, { kind, name: n })); ok(f('a-botanical', 'garden', 'Lantern Botanic Garden') && !f('a-botanical', 'garden', 'Lantern Street Community Garden'), 'a botanical garden is not the garden round the corner'); ok(!f('a-flea', 'market', 'Lantern Square Greenmarket') && f('a-flea', 'market', 'Lantern Flea') && !f('a-night-market', 'market', 'Lantern Square Greenmarket'), 'nor a flea market or a night market the farmers\' one'); }
+  eq(T.noneWords('none:ramen', 'eat', 3000).join(' / '), '地图上 3 公里内没有合适的拉面店 / no ramen shop found within 3 km', 'and where there is none, the words say of what'); eq(T.noneWords('none', 'drink', 5000)[1], 'nothing to drink found within 5 km', 'or of anything'); eq(T.noneWords('none:thai', 'eat', 10000)[1], 'no thai place found within 10 km', 'in English that can be read'); }
+// hours that nobody has written down, and great holidays
+{ const now = at(DAYS[7], 12, 30), c = card(BDAYS[3], 'calm', 0.6, now), mk = (id, hours, dist) => ({ id, name: id, nameZh: '', nameEn: '', kind: 'cafe', lat: 0, lon: 0, dist: dist || 400, bearing: 90, hours, tags: {}, quality: 0.2 });
+  let r = T.pick({ card: c }, [mk('n1', '')], { at: now, engine: E }); eq(r.drink.open, null, 'no hours: not said to be open'); ok(/营业时间没查到/.test(r.drink.note.zh) && /hours not found/.test(r.drink.note.en), 'and the card says so in both languages');
+  r = T.pick({ card: c }, [mk('n1', 'Mo-Su 08:00-18:00')], { at: now, engine: E }); eq(r.drink.open, true, 'open when they get there'); ok(!/没查到/.test(r.drink.note.zh), 'then nothing is said');
+  let sure = 0; for (let i = 0; i < 40; i++) { const t = at(DAYS[i % 24], 12, 30), cc = card(BDAYS[i % 6], 'calm', 0.6, t); r = T.pick({ card: cc }, [mk('n' + (100 + i), ''), mk('n' + (200 + i), 'Mo-Su 08:00-18:00')], { at: t, engine: E }); if (r.drink.open) sure++; } ok(sure >= 30, 'of two alike, the one known to be open nearly always comes first (' + sure + ' of 40)');
+  const xmas = new Date(2026, 11, 25, 12, 30), cx = card(BDAYS[3], 'calm', 0.6, xmas); r = T.pick({ card: cx }, [mk('n1', 'Mo-Su 08:00-18:00')], { at: xmas, engine: E }); eq(r.drink.open, null, 'on Christmas Day the usual hours are not taken for granted'); ok(/节日/.test(r.drink.note.zh) && /holiday/.test(r.drink.note.en), 'and the card says so');
+  r = T.pick({ card: cx }, [mk('n1', 'Mo-Su 08:00-18:00; Dec 25 off')], { at: xmas, engine: E }); ok(!r.drink, 'a place that says it is shut that day is out'); r = T.pick({ card: cx }, [mk('n1', 'Mo-Su 08:00-18:00; Dec 25 10:00-16:00')], { at: xmas, engine: E }); eq(r.drink.open, true, 'one that says it is open that day is open');
+  eq(T.openAt('Mo-Fr 07:00-18:00; Sa-Su 08:30-17:00; Jan 01 off; Nov Th[4] off; Dec 25 off', d(22, 12)), true, 'a rule that cannot be read, about another month, does not spoil the rest'); eq(T.openAt('Mo-Fr 07:00-18:00; Nov Th[4] off', new Date(2026, 10, 24, 12)), null, 'in its own month it does'); }
+
 // ---------- asking for the position: the phone's own dialog, no gesture, not where it is refused ----------
 function fakeNav(state, answer) {
   const calls = [];
@@ -301,26 +408,72 @@ asked('granted', 'fix', (nav, err, fix, n) => { eq(err, null, 'already allowed: 
   ok(nav.calls.length === 1 && nav.calls[0].enableHighAccuracy === false && nav.calls[0].timeout === 8000 && nav.calls[0].maximumAge === 600000, 'asked once, coarse, 8 s, a fix up to 10 minutes old'); eq(nav.calls.query && nav.calls.query.name, 'geolocation', 'the Permissions API is asked about geolocation'); });
 asked('prompt', 1, (nav, err) => { eq(nav.calls.length, 1, 'not yet decided: the dialog is asked for'); eq(err, 'denied', 'and "Don\'t Allow" is told as denied'); });
 asked(undefined, 3, (nav, err) => { eq(nav.calls.length, 1, 'no Permissions API (older Safari): the dialog is asked for'); eq(err, 'timeout', 'no fix in time is told as timeout'); });
+{ const nav = fakeNav('denied', 1); ASKS.push(new Promise(res => T.ask(nav, err => { eq(nav.calls.length, 1, 'refused before, and the person taps to try again: the phone is asked once more'); eq(err, 'denied', 'and its answer is told'); res(); }, true))); }
 asked('throws', 2, (nav, err) => { eq(nav.calls.length, 1, 'a Permissions API that fails: the dialog is still asked for'); eq(err, 'unavailable', 'no position is told as unavailable'); });
 T.ask({}, err => eq(err, 'none', 'no geolocation at all: nothing asked'));
-// the page hooks ask by the system dialog, on load, with no line to tap; keep nothing of the position; credit OpenStreetMap on the card
+{ const c = card(BDAYS[0], 'calm', 0.6, at(DAYS[1], 13)), city = places('city'), pk = () => T.pick({ card: c }, city, { at: at(DAYS[1], 13), engine: E, debug: true }), a = pk(); c.person.houseSign = c.person.sunSign; const b = pk(); eq(JSON.stringify(b.ranked), JSON.stringify(a.ranked), 'houses counted from the Sun sign: as before'); c.person.houseSign = (c.person.sunSign + 5) % 12; ok(SLOTS().every(s => !a[s] === !pk()[s]), 'and from another sign, the three cards are still filled'); }
+// the page hooks: the system dialog on load, nothing of the position kept, the credit shown, nothing failing without a word
 { const patch = fs.readFileSync(path.join(__dirname, '..', 'lab8', 'nearby', 'page.patch'), 'utf8'), added = patch.split('\n').filter(l => /^\+[^+]/.test(l)).join('\n');
-  ok(/NB\.ask\(/.test(added) && /nearStart\(\)/.test(added), 'the page asks through TSNearby.ask, from nearStart()');
-  ok(/ticks > 2/.test(added), 'only after its first frames are drawn');
-  ok(!/nearBtn|addEventListener\('click'/.test(added), 'no line to tap, no gesture: the system dialog comes by itself');
-  ok(!/localStorage|sessionStorage/.test(added), 'nothing of the position or the places goes into storage');
-  ok(/© OpenStreetMap/.test(added) && /nearCredit/.test(added), 'OpenStreetMap is credited on a card that shows a real place');
-  ok(/NB\.radiusFor\(1\)/.test(added), 'the places are fetched at once, with the largest radius'); }
+  ok(/NB\.search\(/.test(added) && /nearStart\(\)/.test(added), 'the page looks through TSNearby.search, from nearStart()'); ok(/ticks > 2/.test(added), 'only after its first frames are drawn');
+  ok(!/localStorage|sessionStorage/.test(added), 'nothing of the position or the places goes into storage by itself'); ok(/NB\.CREDIT/.test(added) && T.CREDIT === '© OpenStreetMap', 'OpenStreetMap is credited on a card that shows a real place');
+  ok(/在找你附近的店…/.test(added) && /LOOKING AROUND YOU…/.test(added), 'the wait is said, in both languages'); ok(/没拿到你的位置/.test(added) && /地图服务没回应/.test(added) && /noneWords/.test(added), 'no position, no answer, nothing suitable: each is said'); ok(/nearAgain\(\)/.test(added), 'and a tap tries again');
+  { const mark = (/nearby\.js\?v=([0-9a-f]{8})"/.exec(added) || [])[1], is = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(__dirname, '..', 'src', 'nearby.js'))).digest('hex').slice(0, 8); eq(mark, is, 'the page asks for this very module, so a phone never runs a new page with an old one (module changed: lay the hooks again)'); }
+  ok(/没等到你的位置/.test(added) && /late: nearFill/.test(added), 'a phone that never answers: said, and a late answer still fills the cards');
+  ok(/找店的程序没加载到/.test(added) && /window\.TSNearby\.search \?/.test(added), 'and where the module itself did not come, that is said too');
+  ok(/NB\.titles\(r\.item\.near, Z\(\), N\(\)\)/.test(added) && !/\.te = ''/.test(added), 'the name under a card is made by titles(), and the card keeps its title in both languages for the guardian\'s line');
+  ok(/NEAR_WAIT = 7000/.test(added), 'the cards wait seven seconds at most'); ok(!/overpass/i.test(added) && !/overpass-api|OVERPASS/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'nearby.js'), 'utf8')), 'the overloaded server is not asked any more'); }
 
-// ---------- the provider, without the network ----------
-{ let sent = null; const fake = (url, o) => { sent = { url: url, body: decodeURIComponent(o.body.slice(5)), method: o.method }; return Promise.resolve({ ok: true, json: () => Promise.resolve(FIX.suburb) }); };
-  T.providers.overpass.search(42.449412345, -71.230512345, 1500, null, { fetch: fake, day: 'test' }).then(list => {
-    eq(sent.method, 'POST', 'Overpass is asked by POST'); ok(/around:1500,42\.449,-71\.231/.test(sent.body), 'the provider sends the position rounded');
-    ok(!/42\.4494123|71\.2305123/.test(sent.body), 'and never the unrounded one');
-    ok(list.length === 23 && list[0].dist < 200, 'its answer is read and measured from the unrounded position (' + list.length + ')');
-    return T.providers.google.search().then(() => ok(false, 'Google must not run'), () => ok(true, 'Google is not enabled'));
-  }).then(() => Promise.all(ASKS)).then(done, err => { ok(false, 'provider threw ' + err); done(); });
+// ---------- one person's search, with a made-up network ----------
+// a made-up town round Lanternmere Square (the square of the map is a real one, everything on it is invented): in each square the same few shops, numbered by the square
+const TOWN = [['restaurant', 'Lantern Table'], ['restaurant', 'Brass Whistle Kitchen'], ['cafe', 'Small Hours Coffee'], ['cafe', 'Paper Boat Café'], ['bar', 'The Lantern'], ['park', 'Lantern Green'], ['museum', 'Museum of Doors'], ['library', 'Lantern Library'], ['bakery', 'Quiet Loaf'], ['florist', 'Stem and Root'], ['cinema', 'The Little Screen'], ['fast_food', 'Lantern Pizza']];
+function townTile(x, y, n, kind) { const base = ((x % 1000) * 1000 + (y % 1000)) * 100; return tile(kind === 'pois' ? { pois: TOWN.slice(0, n).map(([sub, name], i) => ({ id: (base + i + 1) * 10 + 1, x: 0.1 + 0.07 * i, y: 0.15 + 0.06 * i, t: Object.assign({ name: name + ' ' + (x % 100) + (y % 100) }, sub === 'park' ? { leisure: 'park' } : sub === 'bakery' || sub === 'florist' ? { shop: sub } : { amenity: sub }, sub === 'restaurant' ? { cuisine: i ? 'italian' : 'ramen' } : {}) })) }
+  : { poi: TOWN.slice(0, n).map(([sub, name], i) => ({ id: (base + i + 1) * 10 + 1, x: 0.1 + 0.07 * i, y: 0.15 + 0.06 * i, t: { name: name + ' ' + (x % 100) + (y % 100), 'class': sub, subclass: sub } })) }); }
+function network(o) { // o: what each source does: 'ok', 'fail' (an error page), 'never'; n: shops a square; hours: (ids) -> rows, or 'fail', 'never'
+  const log = []; const ans = (buf, json) => ({ ok: true, status: 200, json: () => Promise.resolve(json), arrayBuffer: () => Promise.resolve(buf && buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)) });
+  const f = (url, opt) => { log.push(url); f.opts.push(opt); const src = /openfreemap/.test(url) ? 'ofm' : /versatiles/.test(url) ? 'versa' : /vector\.openstreetmap/.test(url) ? 'osmf' : /nominatim/.test(url) ? 'hours' : '?', does = o[src] === undefined ? 'ok' : o[src];
+    if (does === 'never') return new Promise((_, no) => { if (opt && opt.signal) opt.signal.addEventListener('abort', () => no(new Error('aborted'))); }); if (does === 'fail') return Promise.resolve({ ok: false, status: 429 }); if (does === 'html') return Promise.resolve(ans(Uint8Array.from(Buffer.from('<html>sorry</html>'))));
+    if (/\/planet$/.test(url)) return Promise.resolve(ans(null, { tiles: ['https://tiles.openfreemap.org/planet/week/{z}/{x}/{y}.pbf'] }));
+    if (src === 'hours') { const ids = new URL(url).searchParams.get('osm_ids').split(','); return Promise.resolve(ans(null, typeof o.hours === 'function' ? o.hours(ids) : ids.map(k => ({ osm_type: 'node', osm_id: +k.slice(1), extratags: { opening_hours: 'Mo-Su 00:00-24:00' } })))); }
+    const m = /\/14\/(\d+)\/(\d+)/.exec(url); return Promise.resolve(ans(townTile(+m[1], +m[2], o.n === undefined ? 12 : typeof o.n === 'function' ? o.n(+m[1], +m[2]) : o.n, src === 'ofm' ? 'poi' : 'pois'))); };
+  f.opts = []; f.log = log; f.count = r => log.filter(u => r.test(u)).length; return f;
 }
+const SQ = [40.7359, -73.9911], QUICK = { tile: 60, list: 60, hours: 60, second: 10, other: 15 };
+function person(net, o) { o = o || {}; let n = 0; return Object.assign(T.search({ fetch: net, wait: o.wait || QUICK, now: () => o.at || at(DAYS[1], 13), ask: (again, cb) => { n++; const e = o.err && (typeof o.err === 'function' ? o.err(n) : o.err); setTimeout(() => e ? cb(e) : cb(null, { lat: SQ[0], lon: SQ[1] }), 1); } }), { asks: () => n }); }
+const thirteen = at(DAYS[1], 13), dealt = (e, mood, bd) => ({ card: card(bd || BDAYS[3], mood || 'calm', e, thirteen), restrictions: {} }), CTX = more => Object.assign({ at: thirteen, engine: E }, more);
+async function searches() {
+  { const net = network({}), S = person(net), seen = []; eq(await S.start(), 'ready', 'a position and an answer: ready'); ok(net.count(/openfreemap.*pbf/) === 4 && net.count(/versatiles/) === 4, 'four squares from each of the two sources (own, and the three nearest)'); eq(net.count(/nominatim/), 0, 'nobody is asked about opening hours before the person asks for cards'); eq(net.count(/vector\.openstreetmap/), 0, 'the fallback is left alone while it is not needed');
+    ok(/\/14\/4824\/6158/.test(net.log.find(u => /14\//.test(u))), 'the square stood in comes first');
+    const r = await S.find(dealt(0.6), CTX({ deal: 1 })); ok(r.near && r.near.go && r.near.eat && r.near.drink && !Object.keys(r.miss).length, 'three real places for three cards'); eq(net.count(/nominatim/), 1, 'one question about the hours'); eq(S.hours, 'checked', 'and it was answered');
+    const q = net.log.find(u => /nominatim/.test(u)), ids = new URL(q).searchParams.get('osm_ids').split(','); ok(ids.length > 5 && ids.length <= 50 && ids.every(k => /^[NWR]\d+$/.test(k)), 'with at most fifty numbers in it (' + ids.length + ')'); ok(/extratags=1/.test(q), 'for the opening hours');
+    ok(SLOTS().every(s => r.near[s].open === true || !T.kind(r.near[s].kind).inside), 'so the shops on the cards are known to be open');
+    await S.find(dealt(0.6), CTX({ deal: 1, only: { drink: ['cafe'] } })); eq(net.count(/nominatim/), 1, 'the same deal asks no second time');
+    ok(net.log.every(u => !/40\.7|73\.99/.test(u)) && !/40\.73|73\.99/.test(JSON.stringify(r.near)), 'the position is in no address, and in nothing that is kept'); ok(net.opts.every(x => x.credentials === 'omit' && !x.body && !x.headers), 'nothing about the person goes with a request');
+    ok(S.places().every((p, i, a) => i === 0 || p.dist >= a[i - 1].dist), 'what is in hand is given nearest first'); }
+  { const net = network({ hours: 'fail' }), S = person(net), r = await S.find(dealt(0.6), CTX({ deal: 1 })); ok(r.near && r.near.eat && r.near.eat.open === null && /没查到/.test(r.near.eat.note.zh), 'the question about the hours refused: the cards still have their shops, and say the hours were not found'); eq(net.count(/nominatim/), 1, 'and it is not asked again'); eq(S.hours, 'not checked', 'the search knows it'); }
+  { const net = network({ hours: 'never' }), S = person(net), t = Date.now(), r = await S.find(dealt(0.6), CTX()); ok(r.near && r.near.eat && Date.now() - t < 2000, 'no answer about the hours in time: the cards go on without it'); }
+  { const first = {}, net = network({ hours: ids => ids.filter((k, i) => i % 3).map((k, i) => ({ osm_type: 'node', osm_id: +k.slice(1), extratags: { opening_hours: i % 2 ? 'Mo-Su 22:00-23:00' : '24/7' } })) }), S = person(net), r = await S.find(dealt(0.6), CTX()); const asked = new URL(net.log.find(u => /nominatim/.test(u))).searchParams.get('osm_ids').split(','), gone = asked.filter((k, i) => !(i % 3)).map(k => k.toLowerCase());
+    ok(SLOTS().every(s => !r.near[s] || gone.indexOf(r.near[s].id) < 0), 'a place the map no longer has is not picked'); ok(SLOTS().every(s => !r.near[s] || r.near[s].open !== false), 'nor one that is shut'); }
+  { const net = network({ ofm: 'fail' }), S = person(net); eq(await S.start(), 'ready', 'the first source down: the second carries it'); ok(S.places().some(p => p.kind === 'ramen'), 'with its cuisines'); }
+  { const net = network({ versa: 'fail' }), S = person(net); await S.start(); eq(net.count(/vector\.openstreetmap/), 4, 'the second source down: OpenStreetMap\'s own tiles stand in for it'); ok(S.failed.versatiles === 4 && S.answered.osmf === 4, 'and the search says who answered'); }
+  { const net = network({ versa: 'html' }), S = person(net); await S.start(); eq(S.answered.osmf, 4, 'a page of HTML in place of a tile counts as no answer'); }
+  { const net = network({ versa: 'never', osmf: 'never' }), S = person(net, { wait: Object.assign({}, QUICK, { tile: 5000 }) }), t = Date.now(); eq(await S.start(), 'ready', 'the second source hanging'); ok(Date.now() - t < 1500, 'does not hold up the names'); }
+  { const net = network({ ofm: 'fail', versa: 'fail', osmf: 'fail' }), S = person(net), r = await S.find(dealt(0.6), CTX()); eq(S.state, 'no-answer', 'no source answers: that is what it says'); eq(JSON.stringify(r.miss), JSON.stringify({ go: 'answer', eat: 'answer', drink: 'answer' }), 'for each of the three cards'); eq(r.near, null, 'and nothing is made up'); eq(net.count(/nominatim/), 0, 'nor is anyone asked about hours'); }
+  { const net = network({}), S = person(net, { err: 'denied' }), r = await S.find(dealt(0.6), CTX()); eq(S.state + ' ' + S.why, 'no-position denied', 'the location refused: that is what it says'); eq(r.miss.eat, 'position', 'for the cards too'); eq(net.count(/14\//), 0, 'and no square of any map is fetched'); await S.find(dealt(0.6), CTX()); eq(S.asks(), 1, 'a deal does not ask again where it was refused'); await S.start(true); eq(S.asks(), 2, 'a tap does'); }
+  { const net = network({}); let answer, n = 0, came = 0; const S = T.search({ fetch: net, wait: Object.assign({ dialog: 25 }, QUICK), now: () => thirteen, ask: (again, cb) => { n++; answer = cb; }, late: () => { came++; } });
+    eq(await S.start(), 'no-position', 'a phone that says nothing at all is not waited for for ever'); eq(S.why, 'silent', 'and that is told apart from a refusal'); eq(net.count(/14\//), 0, 'no map is fetched meanwhile');
+    answer(null, { lat: SQ[0], lon: SQ[1] }); await new Promise(r => setTimeout(r, 200)); eq(S.state + ' ' + came, 'ready 1', 'the dialog answered after all: the places come, and the page is told'); eq(n, 1, 'without asking a second time'); const r = await S.find(dealt(0.6), CTX()); ok(r.near && r.near.eat, 'and the cards can be filled'); }
+  { let answer; const S = T.search({ fetch: network({}), wait: Object.assign({ dialog: 25 }, QUICK), ask: (again, cb) => { answer = cb; } }); await S.start(); answer('denied'); eq(S.why, 'denied', 'a refusal that comes late is a refusal'); }
+  { const net = network({}), S = person(net, { err: n => n === 1 ? 'timeout' : null }); await S.start(); eq(S.why, 'timeout', 'no fix in time'); const r = await S.find(dealt(0.6), CTX()); ok(r.near && S.asks() === 2, 'asked for once more when the person asks for cards, and then it comes'); }
+  { const net = network({}), S = person(net); T.SOURCES.nominatim.on = false; const r = await S.find(dealt(0.6), CTX()); T.SOURCES.nominatim.on = true; ok(r.near && net.count(/nominatim/) === 0, 'the question about the hours can be switched off'); T.SOURCES.versatiles.on = false; const n2 = network({}), S2 = person(n2); await S2.start(); T.SOURCES.versatiles.on = true; eq(n2.count(/versatiles/), 0, 'and so can each source'); }
+  { const net = network({ n: 1 }), S = person(net); await S.start(); ok(net.count(/openfreemap.*pbf/) === 25, 'where there is little about it looks one ring wider, and one more (' + net.count(/openfreemap.*pbf/) + ' squares)'); ok(net.count(/versatiles/) <= 9, 'the far ring for its names only (' + net.count(/versatiles/) + ')'); }
+  { const net = network({ n: 0 }), S = person(net), r = await S.find(dealt(0.6), CTX()); eq(S.state, 'ready', 'an empty country: the map did answer'); eq(JSON.stringify(r.miss), JSON.stringify({ go: 'none', eat: 'none', drink: 'none' }), 'there is just nothing there, and that is what it says'); const l = await S.find(dealt(0.6), CTX({ only: { eat: ['ramen'] } })); eq(JSON.stringify(l.miss), '{"eat":"none:ramen"}', 'of the very kind that was wanted'); }
+  { const net = network({}), S = person(net), r = await S.find(dealt(0), CTX()); ok(r.stay && !r.near && net.count(/14\//) === 0, 'nothing left in them: nothing is looked up'); }
+  { const net = network({}), S = person(net); await S.start(); const c = dealt(0.95, 'calm', BDAYS[1]), L = T.luckyDir(E, c.card), n = net.count(/openfreemap.*pbf/); await S.find(c, CTX()); const far = net.count(/openfreemap.*pbf/) - n; ok(L.centre ? far === 0 || far === 5 : far >= 1 && far <= 3, 'a full tank: a few squares along the lucky direction (' + L.en + ', ' + far + ' more)'); }
+  { const net = network({}), S = person(net); eq(S.now(dealt(0.6), CTX()), null, 'nothing in hand yet: nothing to choose from'); await S.start(); const r = S.now(dealt(0.6), CTX()); ok(r && r.near && r.near.eat, 'what is in hand can be chosen from at once'); eq(net.count(/nominatim/), 0, 'asking nobody'); }
+  { const net = network({}), S = person(net), a = S.start(), b = S.start(); ok(a === b, 'asked twice at once, it looks once'); await a; const c = CTX({ off: true }); await S.find(dealt(0.6), c); eq(net.count(/nominatim/), 0, 'a deal that is no longer wanted asks nobody'); }
+  { const net = network({}), S = person(net), one = JSON.stringify((await S.find(dealt(0.6), CTX())).near), S2 = person(network({})), two = JSON.stringify((await S2.find(dealt(0.6), CTX())).near); eq(one, two, 'the same person, day, mood and town: the same three places'); }
+}
+T.providers.google.search().then(() => ok(false, 'Google must not run'), () => ok(true, 'Google is not enabled')).then(searches).then(() => Promise.all(ASKS)).then(done, err => { ok(false, 'a search threw ' + (err && err.stack || err)); done(); });
 function done() {
   console.log('\n' + passes + ' passed, ' + fails + ' failed');
   process.exit(fails ? 1 : 0);
