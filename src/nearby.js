@@ -496,7 +496,8 @@
   /* ---------- the pick ----------
      input: { card: the engine's drawn card (drawCard), restrictions: the diet (as given to the engine), natal: planets (optional) }
      places: from parse() (each with dist and bearing from the person)
-     ctx: { at: Date of the turn, radius (optional: radiusFor(card.energy)), engine (optional: TSEngine), have (optional: ids that have a picture) }
+     ctx: { at: Date of the turn, radius (optional: radiusFor(card.energy)), engine (optional: TSEngine), have (optional: ids that have a picture),
+            debug (optional: also give back every candidate ranked, and every place set aside with the gate that did it) }
      Gives back { go, eat, drink, radius, stayIn, lucky, counts }. A slot is null where nothing near passes the gates: the card then keeps its own
      pick for that slot, as it is today. */
   function pick(input, places, ctx) {
@@ -514,19 +515,20 @@
     out.lucky = lucky;
     var low = e !== null && e <= 0.4; // with little left, nothing that takes more than two (the engine's ENERGY.easy)
     var goByEngine = card.picks && card.picks.go;
-    var scored = { go: [], eat: [], drink: [] };
+    var scored = { go: [], eat: [], drink: [] }, left = ctx.debug ? [] : null;
+    function out_(pl, why) { if (left) left.push({ id: pl.id, name: pl.name, kind: pl.kind, dist: pl.dist, gate: why }); }
     places.forEach(function (pl) {
       var k = BY_ID[pl.kind]; if (!k || k.id === 'stay') return;
       var slot = k.slot, pw = k.parts[part] || 0;
-      if (slot === 'go' && goByEngine && goByEngine.kind === 'stay') return; // the engine said stay in: it is not argued with
-      if (!pw) return; // not at this time of day
-      if (pl.dist === null || pl.dist > radius) return;
-      if (k.alcohol && noAlc) return;
-      if (blocked(k, pl, R)) return;
-      if (low && slot === 'go' && effortOfKind(k) > 2) return;
+      if (slot === 'go' && goByEngine && goByEngine.kind === 'stay') return out_(pl, 'stay in'); // the engine said stay in: it is not argued with
+      if (!pw) return out_(pl, 'hour'); // not at this time of day
+      if (pl.dist === null || pl.dist > radius) return out_(pl, 'too far');
+      if (k.alcohol && noAlc) return out_(pl, 'alcohol: ' + noAlc);
+      if (blocked(k, pl, R)) return out_(pl, 'diet');
+      if (low && slot === 'go' && effortOfKind(k) > 2) return out_(pl, 'energy');
       var walk = walkMinutes(pl.dist), arrive = new Date(at.getTime() + walk * 60000), stay = new Date(arrive.getTime() + 30 * 60000);
       var o1 = openAt(pl.hours, arrive), o2 = openAt(pl.hours, stay);
-      if (o1 === false || o2 === false) return; // shut when they would get there, or soon after
+      if (o1 === false || o2 === false) return out_(pl, 'shut'); // shut when they would get there, or soon after
       var open = o1 === true && o2 === true ? true : null;
       // what they said: sixty
       var fit = moodStyles.length ? carried(k.styles, moodStyles) / Math.min(2, moodStyles.length) : 0.5;
@@ -550,6 +552,7 @@
         parts: { mood: WEIGHT.user * (target === null ? fit : (1 - es) * fit), energy: target === null ? 0 : WEIGHT.user * es * efit, natal: WEIGHT.natal * natal, lever: WEIGHT.today * TODAY_SPLIT.lever * lv, dir: WEIGHT.today * TODAY_SPLIT.dir * ds, lean: WEIGHT.today * TODAY_SPLIT.lean * ln },
         score: { user: user, natal: natal, today: today, taste: taste, priors: priors, tie: tie } });
     });
+    if (left) { out.left = left; out.ranked = {}; SLOTS.forEach(function (s) { out.ranked[s] = scored[s].slice().sort(function (a, b) { return b.total - a.total; }).map(function (c) { return { id: c.pl.id, name: c.pl.name, kind: c.k.id, dist: c.pl.dist, bearing: c.pl.bearing, open: c.open, total: Math.round(c.total * 10) / 10, parts: c.parts, score: c.score }; }); }); }
     SLOTS.forEach(function (slot) {
       var list = scored[slot]; out.counts[slot] = list.length; if (!list.length) return;
       var best = list[0];

@@ -1,0 +1,112 @@
+diff --git a/demo/index.html b/demo/index.html
+index 2428e89..9141687 100644
+--- a/demo/index.html
++++ b/demo/index.html
+@@ -118,6 +118,8 @@ select option { color: #111; }
+ 
+ .later { position: fixed; white-space: nowrap; width: max-content; left: 50%; transform: translateX(-50%); bottom: max(1.8vh, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--gold); font: 14px "Cormorant Garamond", "Noto Serif SC", "Songti SC", serif; letter-spacing: .08em; cursor: pointer; }
+ .later:hover { color: var(--ivory); }
++#nearBtn { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(2.2vh, calc(env(safe-area-inset-bottom) + 6px)); z-index: 2; width: min(88vw, 360px); min-height: 44px; padding: 4px 10px; border: 0; background: transparent; color: var(--gold); font: 12.5px/1.45 "Cormorant Garamond", "Noto Serif SC", "Songti SC", serif; letter-spacing: .02em; text-align: center; white-space: pre-line; cursor: pointer; touch-action: manipulation; opacity: .82; }
++#nearBtn[hidden] { display: none; } #nearBtn:disabled { cursor: default; opacity: .55; } #nearBtn:hover { color: var(--ivory); }
+ @media (max-height: 640px) { .later { bottom: env(safe-area-inset-bottom, 0); font-size: 12px; } }
+ </style>
+ </head>
+@@ -128,6 +130,7 @@ select option { color: #111; }
+ <button id="flipBtn" class="sr" type="button"></button>
+ <button id="skyBtn" class="sr second" type="button" aria-pressed="false"></button>
+ <button id="nowBtn" class="now" type="button" hidden></button>
++<button id="nearBtn" type="button" hidden></button>
+ 
+ <div id="askTools" hidden>
+   <div id="askChoices" role="group"></div>
+@@ -220,6 +223,7 @@ select option { color: #111; }
+ 
+ <div id="fontwarm" aria-hidden="true"><span class="a4"></span><span class="a6"></span><span class="a7"></span><span class="i5"></span><span class="i6"></span><span class="c4"></span><span class="c6"></span><span class="c7"></span><span class="b"></span></div>
+ 
++<script src="nearby.js"></script>
+ <script>
+ /* Today's Sign — deterministic card engine.
+  * No randomness, no network. Same person + same day + same inputs = same card.
+@@ -12289,8 +12293,9 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     // Use the same instant as the natal wheel, including its noon estimate
+     // on days when the Moon changes sign and the birth time is unknown.
+     D.wings = D.person ? { sun: D.person.sunSign, moon: Math.floor(D.person.moonLon / 30) } : null;
++    if (S.opened && S.opened.near && S.opened.key !== c.key) { delete S.opened.near; save(); } /* the places kept with a card go with its day (nearby.js) */
+     D.open = !!(D.person && S.opened && S.opened.key === c.key && S.opened.half === D.half && E.MOODS[S.opened.mood]);
+-    D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && PX) PX.load(pickIds(D.card)); // her pictures of the three are sent for as soon as the three are known
++    D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && S.opened.near && NB) NB.overlay(D.card, S.opened.near, E, HAVE); if (D.card && PX) PX.load(pickIds(D.card)); // her pictures of the three are sent for as soon as the three are known
+     D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
+     D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: D.planets, sky: D.transit, guard: previewGuardian() }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
+     D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, D.planets), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
+@@ -12342,6 +12347,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+         var e2 = we.rows[i], stay = r.item.kind === 'stay', tag = r.item.color && r.item.color[0] || 'yellow', at = SLOTS.indexOf(r.key);
+         D.rows[r.key] = { key: r.key, item: r.item, lz: stay ? (/今天/.test(r.label) ? '今天歇着' : '今晚歇着') : r.label, le: stay ? 'STAY IN' : e2.label.toUpperCase(), tz: r.title, te: e2.title, nz: r.note || '', ne: e2.note || '', rz: wz.reasons[r.key] || '', re: we.reasons[r.key] || '' };
+         if (at >= 0) D.picks[at] = { item: r.item, ramp: TAG_RAMP[tag] || 'gold', fx: TAG_FX[tag] === undefined ? 2 : TAG_FX[tag] };
++        if (r.item.near) { D.rows[r.key].rz = r.item.near.why.zh; D.rows[r.key].re = r.item.near.why.en; if (Z() && N() && D.rows[r.key].te === D.rows[r.key].tz) D.rows[r.key].te = ''; } /* a real place says why it was chosen, and its name is said once (nearby.js) */
+       });
+       D.lucky = { zh: wz.lucky.name, en: we.lucky.name };
+     }
+@@ -12664,6 +12670,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var pn = reduced ? [0, 0] : parNow(t), pk = Math.min(1, dt * 9); V.lean[0] += (pn[0] - V.lean[0]) * pk; V.lean[1] += (pn[1] - V.lean[1]) * pk; if (Math.abs(V.lean[0]) + Math.abs(V.lean[1]) < 0.002 && !pn[0] && !pn[1]) V.lean[0] = V.lean[1] = 0; // the card follows the hand a little behind it
+     moonTick(t);
+     askTick(t);
++    nearTick();
+     if (V.multiplayerUntil && (t >= V.multiplayerUntil || V.note || V.bz.on || !transitView())) {
+       V.multiplayerUntil = null;
+       if (!V.ask) { canvas.setAttribute('aria-label', label()); warm(); }
+@@ -13090,6 +13097,29 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   }
+   // The mood is given. The button answers at once; the cards are made in the pause after it (their ground, their faces,
+   // where their gold lies), and only then does anything move, so that nothing stalls half way through.
++  /* ---------- real places near the person (nearby.js) ----------
++     The location is asked for only on a tap on the line at the foot of the mood question, which says why. The position stays in this
++     page's memory (NEAR.fix) and goes only to the place provider, rounded to about a hundred metres (TSNearby). What is kept is the place
++     chosen for a turned card, with that card, for its day. Whatever fails, the card keeps its own picks and nothing is said. */
++  var NB = window.TSNearby || null, NEAR = { state: 'idle', fix: null, places: null, wait: null }, NEAR_WAIT = 2000;
++  function nearOk() { return !!(NB && navigator.geolocation && window.isSecureContext !== false); }
++  function nearLine() { var b = $('nearBtn'); if (!b || !NEAR) return; var s = NEAR.state; b.disabled = s !== 'idle';
++    b.textContent = s === 'looking' ? both('正在看你附近有什么……', 'Looking at what is near you…') : s === 'found' ? both('这次推荐你附近真实的店 · 数据 © OpenStreetMap', 'This time: real places near you · data © OpenStreetMap contributors', '\n')
++      : both('轻点用定位，换成附近真实的店（只用来找店，不保存）', 'Tap to use your location for real places near you (only to find them; never kept)', '\n'); }
++  function nearTick() { var b = $('nearBtn'); if (!b || !NEAR) return; var show = nearOk() && NEAR.state !== 'off' && !!V.mood && V.mood.aTo === 1 && V.mood.step !== 'energy' && !V.oracle && !D.open; /* at the foot of the mood question only */ if (b.hidden === show) { b.hidden = !show; if (show) nearLine(); } }
++  function nearAsk() {
++    if (!nearOk() || NEAR.state !== 'idle') return; NEAR.state = 'looking'; nearLine();
++    var fail = function () { NEAR.state = 'off'; NEAR.fix = NEAR.places = null; nearTick(); }; /* quietly: the card keeps its own picks */
++    NEAR.wait = new Promise(function (done) {
++      navigator.geolocation.getCurrentPosition(function (pos) {
++        NEAR.fix = { lat: pos.coords.latitude, lon: pos.coords.longitude };
++        NB.providers.overpass.search(NEAR.fix.lat, NEAR.fix.lon, NB.radiusFor(1), null, { day: D.ctx.key }).then(function (list) { NEAR.places = list; NEAR.state = 'found'; nearLine(); done(); }, function () { fail(); done(); });
++      }, function () { fail(); done(); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
++    });
++  }
++  $('nearBtn').addEventListener('click', nearAsk);
++  function nearWait() { return Promise.race([NEAR.wait, new Promise(function (r) { setTimeout(r, NEAR_WAIT); })]); }
++  function nearPick(card) { if (!NB || !NEAR.places || !NEAR.fix || !card) return null; try { return NB.keep(NB.pick({ card: card, restrictions: S.R, natal: D.planets }, NEAR.places, { at: now(), engine: E, have: HAVE })); } catch (err) { return null; } }
+   function toEnergy(mood) { // the mood is given: the button lights, and the second question takes the place of the first
+     var m = V.mood; if (!m || m.go) return; m.go = mood; m.titleOut = clock;
+     setTimeout(function () { if (V.mood !== m) return; if (L && P.isReady()) Sc.readyEnergy(L, state(clock), mood); /* its pieces are cut now, in the pause, and its clock starts after */ m.go = null; m.titleOut = null; m.step = 'energy'; m.moodKey = mood; m.e = 0.5; m.touched = false; m.trail = []; m.trailE = null; m.hist = []; m.flow = 0; m.sunA = 0; m.goT = null; m.lv = energyLevel(0.5); m.st0 = m.lvT = reduced ? clock : performance.now() / 1000 + 0.02; }, reduced ? 0 : 190);
+@@ -13099,12 +13129,14 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; /* the star answers from this moment */
+     requestAnimationFrame(function () { setTimeout(function () { if (V.mood === m && m.aTo === 1) openToday(mood, energy); }, 0); }); // one frame, so the lit button is seen first
+   }
+-  function openToday(mood, energy) { // gives back a promise kept once the cards are cut (the page itself does not wait on it; the tools that take frames do)
++  function openToday(mood, energy, waited) { // gives back a promise kept once the cards are cut (the page itself does not wait on it; the tools that take frames do)
++    if (!waited && NEAR.state === 'looking' && NEAR.wait) return nearWait().then(function () { return openToday(mood, energy, true); }); /* places nearby on their way: waited for, a moment at most (nearby.js) */
+     compute(); // the day may have turned while the question was up
+     if (!D.person || S.pendingDiet) return Promise.resolve();
+     var request = ++drawVersion;
+     var op = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }, done, kept = new Promise(function (r) { done = r; }); if (energy !== undefined && energy !== null) op.energy = Math.round(clamp(energy, 0, 1) * 100) / 100;
+-    var ids = PX && D.b ? PX.waiting(pickIds(E.drawCard(cardInput(op), now()))) : []; // her pictures of the three that this mood will bring: fetched now, while the lit button is still up, and only then is the answer taken
++    var c0 = D.b ? E.drawCard(cardInput(op), now()) : null, nr = nearPick(c0); if (nr) { op.near = nr; NB.overlay(c0, nr, E, HAVE); } /* real places near the person, chosen now and kept with the card (nearby.js) */
++    var ids = PX && c0 ? PX.waiting(pickIds(c0)) : []; // her pictures of the three that this mood will bring: fetched now, while the lit button is still up, and only then is the answer taken
+     function ready() {
+       if (request !== drawVersion) { done(); return; }
+       var current = E.context(now());
+@@ -13556,7 +13588,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     $('saveBtn').hidden = !D.person || !!V.ask || inviting(); $('saveBtn').setAttribute('aria-label', tr('aSave')); $('setBtn').setAttribute('aria-label', tr('aSet'));
+     $('flipBtn').textContent = transitView() ? both('拖动萤火珠', 'Move the firefly') : tr('aNext'); $('skyBtn').textContent = tr('aSky'); $('nowBtn').textContent = both('现在', 'Now');
+     if (!asking()) canvas.setAttribute('aria-label', inviting() ? $('openCard').getAttribute('aria-label') : label());
+-    syncSky(); moonControls(); warm();
++    syncSky(); moonControls(); warm(); nearLine();
+   }
+   // Canvas text only uses a web font once the page has asked for those glyphs, so keep an off-screen copy of the words in play.
+   function warm() {
