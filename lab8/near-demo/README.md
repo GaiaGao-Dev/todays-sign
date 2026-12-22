@@ -11,3 +11,5 @@
 `python3 lab8/near-demo/e2e.py <页面文件夹> <输出前缀> [--spot union|flushing|nassau] [--lang zh|en|both] [--mood …] [--energy …] [--now …]`：从头走一遍第一次打开（月亮、生日、时辰和城市、忌口、今日行运、心情、精力、三张牌），用存下来的真地图，每一步截图。生日是编的，地点是公共场所。
 
 near-demo 自己的存档名是 `todays-sign-near-v1`，补丁里保留的是 demo 的 `todays-sign-demo-v1`。
+
+`python3 lab8/near-demo/webkit.py <页面文件夹> <输出前缀> […同上]`：同一趟，换成 WebKit（Safari 的内核，iPhone 上所有浏览器都是它）。12-22 跑过两趟（法拉盛晚上、联合广场中午），没有报错。它只是内核：没有 iOS、没有系统定位框、没有手指，真机仍要试。
