@@ -4,7 +4,7 @@
  
  <div id="fontwarm" aria-hidden="true"><span class="a4"></span><span class="a6"></span><span class="a7"></span><span class="i5"></span><span class="i6"></span><span class="c4"></span><span class="c6"></span><span class="c7"></span><span class="b"></span></div>
  
-+<script src="nearby.js?v=2463783b"></script>
++<script src="nearby.js?v=7b73ee34"></script>
  <script>
  /* Today's Sign — deterministic card engine.
   * No randomness, no network. Same person + same day + same inputs = same card.
@@ -81,7 +81,7 @@
 +     Nothing fails without a word: a card that wants a shop and has none says which it was, no position, no answer, or nothing that fits (nearLine), and a tap on
 +     that line tries again (nearAgain). */
 +  var NB = window.TSNearby && window.TSNearby.search ? window.TSNearby : null, NEAR = { asked: false, find: null, wait: null, filling: false, miss: null, tries: 0 }, NEAR_WAIT = 7000;
-+  var NEAR_WORDS = '在找你附近的店没拿到位置轻点再试一次定不出这个浏览器给不了地图服务没回应上公里内有合适找快见底今天宜在家挑去处程序加载刷新等';
++  var NEAR_WORDS = '在找你附近的店没拿到位置轻点再试一次定不出这个浏览器给不了地图服务没回应上公里内有合适找快见底今天宜在家挑去处程序加载刷新等天黑着先不推荐户外地方';
 +  if (NB) { T.how[0] += ' The places near you: ' + NB.CREDIT_FULL + '. Your location is used on this page only and is not kept; the map’s servers see which squares of the map were fetched (about two kilometres a side) and which shops’ opening hours were asked for.'; T.how[1] += '附近的店来自地图数据：' + NB.CREDIT_FULL + '。你的位置只在这一页里用，不保存；地图服务器看得到取了哪几格地图（每格约两公里见方），和问了哪些店的营业时间。'; }
 +  function nearCtx(only) { var c = { at: now(), engine: E, have: HAVE, deal: NEAR.tries }; if (only) c.only = only; return c; } // deal: one question about the opening hours is asked for each, however often it is looked through
 +  function nearInput(card) { return { card: card, restrictions: S.R, natal: D.planets }; }
@@ -126,7 +126,7 @@
 +    else if (NEAR.filling || f.state === 'asking' || f.state === 'looking' || f.state === 'idle') { z = '在找你附近的店…'; e = 'LOOKING AROUND YOU…'; live = true; again = false; }
 +    else if (f.state === 'no-position') { if (f.why === 'none') { z = '这个浏览器给不了位置'; e = 'THIS BROWSER GIVES NO LOCATION'; again = false; } else { z = f.why === 'denied' ? '没拿到你的位置' : f.why === 'silent' ? '没等到你的位置' : '没定出你的位置'; e = f.why === 'denied' ? 'NO LOCATION GIVEN' : f.why === 'silent' ? 'STILL NO LOCATION' : 'COULD NOT PLACE YOU'; } }
 +    else if (f.state === 'no-answer' || (NEAR.miss && NEAR.miss[k] === 'answer')) { z = '地图服务没回应'; e = 'THE MAP DID NOT ANSWER'; }
-+    else { none = NB.noneWords(NEAR.miss && NEAR.miss[k], k, NB.radiusFor(S.opened.energy)); z = none[0]; e = none[1].toUpperCase(); }
++    else { none = NB.noneWords(NEAR.miss && NEAR.miss[k], k, NB.radiusFor(S.opened.energy)); z = none[0]; e = none[1].toUpperCase(); if (none[2]) again = false; }
 +    return { lines: [Z() ? z + (again ? ' · 轻点再试' : '') : '', N() ? e + (again ? ' · TAP TO RETRY' : '') : ''].filter(Boolean), live: live, tap: again };
 +  }
 +  function nearHit(p) { var nl; return !!(L && L.near && !V.mood && !V.flash && !V.duty && V.peekTo !== 1 && here() > 0 && Math.abs(p.y - L.near.y) < L.near.h && (nl = nearLine(SLOTS[here() - 1])) && nl.tap); }

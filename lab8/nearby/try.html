@@ -2032,7 +2032,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
       { parts: { lunch: 0.3, afternoon: 1, dinner: 0.4, late: 0.8 }, effort: 1, has: ['dairy', 'gluten', 'egg'], flavor: ['sweet'], color: ['red', 'dark'], temp: 'cool', styles: ['indulgent', 'playful'], icon: 'g-chocolate-tart' }),
     K('ice_cream', 'eat', '冰淇淋', 'Ice cream', [{ amenity: 'ice_cream' }, { shop: 'ice_cream|frozen_yogurt' }, { amenity: RC, cuisine: 'ice_cream|gelato|frozen_yogurt|frozen_yoghurt|soft_serve|sorbet' }], ['ice_cream_shop'],
       { parts: { lunch: 0.4, afternoon: 1, dinner: 0.3, late: 0.7 }, effort: 1, has: ['dairy'], flavor: ['sweet'], color: ['white'], temp: 'cold', styles: ['playful', 'classic'], icon: 'g-pistachio-gelato' }),
-    K('tea_house', 'drink', '茶馆', 'Tea house', [{ amenity: 'cafe', cuisine: 'tea|tea_house|teahouse|chinese_tea|matcha|chai', not: { cuisine: 'coffee_shop|coffee|sandwich|bagel|bakery' } }, { amenity: 'cafe', '~name': '\\btea\\b|茶' }], ['tea_house'],
+    K('tea_house', 'drink', '茶馆', 'Tea house', [{ amenity: 'cafe', cuisine: 'tea|tea_house|teahouse|chinese_tea|matcha|chai', not: { cuisine: 'coffee_shop|coffee|sandwich|bagel|bakery' } }, { amenity: 'cafe', '~name': '\\btea\\b|茶', not: { '~name': 'coffee|espresso|roast|咖啡' } }], ['tea_house'],
       { parts: { morning: 0.8, lunch: 0.8, afternoon: 1, dinner: 0.4 }, effort: 1, flavor: ['bitter', 'sweet'], color: ['green', 'yellow'], temp: 'hot', styles: ['quiet', 'classic'], icon: 'g-jasmine' }),
     // ---- eat, by cuisine ----
     K('japanese', 'eat', '日料', 'Japanese', [{ amenity: R_, cuisine: 'japanese|tonkatsu|yakitori|japanese_curry|donburi|teishoku|okonomiyaki|takoyaki|tempura|katsu|onigiri|bento' }], ['japanese_restaurant', 'tonkatsu_restaurant', 'yakitori_restaurant', 'japanese_curry_restaurant'],
@@ -2123,7 +2123,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
       { parts: { afternoon: 0.5, dinner: 1, late: 0.4 }, effort: 2, el: 'fire', wel: 'fire', color: ['red'], styles: ['classic', 'signature'],
         icon: 'k-theatre', stand: 'a-comedy', draw: '一座小舞台的拱形台框，两边垂着红丝绒大幕，台口正中挂一对一哭一笑的金色面具。' }),
     K('nightclub', 'go', '夜店', 'Club', [{ amenity: 'nightclub' }], ['night_club'],
-      { parts: { dinner: 0.3, late: 1 }, effort: 5, alcohol: true, el: 'fire', wel: 'fire', color: ['red'], styles: ['bold', 'playful'], icon: 'a-dance' }),
+      { parts: { late: 1 }, effort: 5, alcohol: true, el: 'fire', wel: 'fire', color: ['red'], styles: ['bold', 'playful'], icon: 'a-dance' }),
     K('bowling', 'go', '保龄球', 'Bowling', [{ leisure: 'bowling_alley' }], ['bowling_alley'],
       { parts: { lunch: 0.6, afternoon: 1, dinner: 1, late: 0.6 }, effort: 3, el: 'earth', wel: 'fire', color: ['yellow'], styles: ['playful', 'share'], share: true, icon: 'a-bowling' }),
     K('arcade', 'go', '电玩城', 'Arcade', [{ leisure: 'amusement_arcade' }], ['video_arcade', 'amusement_center'],
@@ -2433,6 +2433,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
   /* The big chains, by name: a tile does not say what is a chain, and in a suburb each may have only one branch about. One is let through, but a place of its own goes before it. */
   var BIG = /^(mc ?donald|burger king|wendy.?s\b|kfc\b|kentucky fried|taco bell|chipotle|subway\b|domino.?s|pizza hut|papa john|little caesar|sbarro|starbucks|dunkin|panera|panda express|popeyes|chick.fil.a|five guys|shake shack|white castle|checkers\b|arby.?s|sonic drive|jack in the box|carl.?s jr|del taco|qdoba|moe.?s southwest|bojangles|raising cane|whataburger|culver.?s|jollibee|wingstop|buffalo wild|applebee|ihop\b|denny.?s\b|olive garden|(tgi )?friday.?s\b|chili.?s\b|outback steak|red lobster|red robin|ruby tuesday|cracker barrel|waffle house|texas roadhouse|longhorn steak|cheesecake factory|p\.? ?f\.? chang|benihana|baskin.robbins|h[aä]agen|ben (&|and) jerry|cold stone|carvel\b|dairy queen|krispy kreme|auntie anne|cinnabon|jamba|smoothie king|tim hortons|costa coffee|pret a manger|au bon pain|einstein bro|jimmy john|jersey mike|firehouse subs|quiznos|blimpie|potbelly|lindt\b|7.eleven|capital one)/i;
   function langCount(t) { var seen = {}, n = 0, key, m; for (key in t) if ((m = /^name:([a-z]{2,3})(?:-[A-Za-z]+)?$/.exec(key)) && !seen[m[1]]) { seen[m[1]] = 1; n++; } return n; }
+  var PAVED = /\b(square|plaza|triangle|circle|corner|junction)$|广场$|廣場$/i; // a square among the traffic is mapped as a park like any other: it does not lead for its fame (Herald Square)
   function osmQuality(t, k, chain) {
     var docs = 0, langs = Math.min(1, Math.log(1 + langCount(t)) / Math.log(1 + LANGS_FULL));
     if (t.wikidata || t.wikipedia) docs += 0.3;
@@ -2440,7 +2441,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
     if (t.opening_hours) docs += 0.2;
     if (t.phone || t['contact:phone']) docs += 0.1;
     if (t.cuisine || (k && !GENERAL[k.id])) docs += 0.2;
-    return Math.round((0.5 * langs + 0.5 * docs * (chain ? 0.4 : 1)) * 100) / 100;
+    return Math.round((0.5 * langs + 0.5 * docs * (chain ? 0.4 : 1)) * (k && k.id === 'park' && PAVED.test(String(t.name || '').trim()) ? 0.4 : 1) * 100) / 100;
   }
   var HAN = /[\u3400-\u9fff]/, KANA = /[\u3040-\u30ff\uac00-\ud7af]/, LATIN = /[A-Za-z\u00c0-\u024f]/;
   function namesOf(t) { // its name, and what it is called in Chinese and in English: as the map has them, or the two halves of a name written in both ("南翔小笼包 Nan Xiang Xiao Long Bao")
@@ -2719,7 +2720,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
     'a-amusement': null, 'a-flower-market': ['flowers'], 'a-museum': ['museum'], 'a-flea': ['market~flea|antique|vintage|bazaar|swap|跳蚤|旧货', 'thrift'], 'a-hike': ['viewpoint', 'park~\\bhills?\\b|\\bmount\\b|\\bmountain|\\bpeak\\b|\\bridge\\b|\\bcliffs?\\b|palisades|summit|overlook|\\btrail|\\bforest\\b|reservation|preserve|山|岭|嶺|峰'], 'a-water-walk': ['waterfront', 'park~river|water|pier|bay|lake|beach|shore|harbou?r|河|湖|海'], 'a-pottery': null, 'a-picnic': ['park'],
     'a-bookstore': ['bookstore'], 'a-arcade': ['arcade'], 'a-botanical': ['garden~botanic|conservator|arboretum|horticultur|greenhouse|glasshouse|植物|温室'], 'a-climb': ['climbing'], 'a-aquarium': ['aquarium'], 'a-thrift': ['thrift'], 'a-matinee': ['cinema'], 'a-farmers-market': ['market'], 'a-run': ['park'], 'a-gallery': ['gallery'], 'a-ferry': ['ferry'],
     'a-blowout': ['hair'], 'a-manicure': ['nails'], 'a-sunbath': ['park', 'garden'], 'a-bake': [], 'a-swim': ['pool'], 'a-spa': ['spa'], 'a-cocktail-bar': ['cocktail_bar', 'bar'], 'a-karaoke': ['karaoke'], 'a-jazz': ['live_music~jazz|blue', 'bar~jazz', 'nightclub~jazz'], 'a-night-market': ['market~night|夜', 'food_hall'],
-    'a-late-movie': ['cinema'], 'a-comedy': ['theatre~comedy', 'bar~comedy', 'live_music~comedy'], 'a-rooftop': ['viewpoint', 'bar~roof|sky|terrace', 'cocktail_bar~roof|sky|terrace'], 'a-bathhouse': ['spa~bath|sauna|banya|hammam|onsen|jjim|汗蒸|浴|澡|温泉|溫泉'], 'a-dance': ['nightclub'], 'a-massage': ['massage'], 'a-facial': ['spa'],
+    'a-late-movie': ['cinema'], 'a-comedy': ['theatre~comedy', 'bar~comedy', 'live_music~comedy'], 'a-rooftop': ['viewpoint', 'bar~roof|sky|terrace', 'cocktail_bar~roof|sky|terrace'], 'a-bathhouse': ['spa~bath|sauna|banya|hammam|onsen|jjim|汗蒸|浴|澡|温泉|溫泉'], 'a-dance': ['nightclub'], 'a-massage': ['spa'], 'a-facial': ['spa'],
     'a-wine-bar': ['wine_bar'], 'a-bowling': ['bowling'], 'a-bridge-walk': ['waterfront', 'park~river|bridge|water|pier|bay|harbou?r'], 'a-dinner-party': [], 'a-live-show': ['live_music', 'theatre~playhouse|workshop|studio|little|repertory|\\blab\\b|cellar|loft|black box|小剧场'], 'a-night-garden': ['park'], 'a-plant-shop': ['flowers'], 'a-speakeasy': ['bar', 'cocktail_bar']
   };
   function fits(want, pl) { var i = want.indexOf('~'); return i < 0 ? pl.kind === want : pl.kind === want.slice(0, i) && rx(want.slice(i + 1), true).test(pl.name); }
@@ -2733,6 +2734,31 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
     });
     return any ? out : null;
   }
+
+  /* Out of doors only while there is light. A park, a garden, the water's edge or a look-out is suggested only where the Sun is still up, or not long down, when
+     they get there and half an hour later; whatever the clock says, since in December it is dark at half past four. */
+  var BY_LIGHT = /^(park|garden|waterfront|viewpoint)$/, DUSK = -3; // degrees: the end of a clear dusk, some fifteen minutes after sunset
+  /* Not everything that is on the map is somewhere to send a stranger. unfit() gives the reason, or '' where there is none:
+     a market stands on some days, or in some months: only where the map says it will be there; a strip of grass between two lanes ("… Mall", "… Triangle") is no
+     outing, unless it is a famous one; a place of worship is suggested as a sight, so only a well-known one, never the congregation round the corner; a massage
+     parlour is never suggested, and a spa only where it has a site of its own to look at first. asking: while the opening hours, which bring the site too, are still being asked for. */
+  var PLOT = /\b(malls?|triangle|median|strip|sitting area)$/i;
+  var STORE = /\b(home depot|lowe'?s|target|wal-?mart|costco|sam'?s club|bj'?s wholesale|best buy|kohl'?s|marshalls|t\.?j\.? ?maxx|burlington|ross dress|dollar (tree|general)|family dollar|five below|big lots|staples|petco|petsmart)\b/i; // errands, whatever the map files them under
+  function unfit(k, pl, open, asking) {
+    var t = pl.tags || {}; if (k.slot === 'go' && STORE.test(pl.name)) return 'an errand';
+    if (k.id === 'market') return open === true || asking ? '' : 'not its day';
+    if (k.id === 'park') return PLOT.test(pl.name) && !pl.notable ? 'a strip of green' : '';
+    if (k.id === 'worship') return pl.notable ? '' : 'a congregation';
+    if (k.id === 'massage') return 'not vouched for';
+    if (k.id === 'spa') return asking || t.website || t['contact:website'] || t.wikidata || t.amenity === 'public_bath' ? '' : 'not vouched for';
+    return '';
+  }
+  function sunHeight(date, lat, lon) { // degrees above the horizon, good to about a fifth of a degree
+    var d = date.getTime() / 86400000 - 10957.5, g = (357.529 + 0.98560028 * d) * RAD, l = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD, e = (23.439 - 3.6e-7 * d) * RAD;
+    var dec = Math.asin(Math.sin(e) * Math.sin(l)), ha = ((18.697374558 + 24.06570982441908 * d) * 15 + lon) * RAD - Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l));
+    return Math.asin(Math.sin(lat * RAD) * Math.sin(dec) + Math.cos(lat * RAD) * Math.cos(dec) * Math.cos(ha)) / RAD;
+  }
+  function inTheDark(from, to, lat, lon) { return typeof lat === 'number' && typeof lon === 'number' && (sunHeight(from, lat, lon) < DUSK || sunHeight(to, lat, lon) < DUSK); }
 
   /* ---------- the pick ----------
      input: { card: the engine's drawn card (drawCard), restrictions: the diet (as given to the engine), natal: planets (optional) }
@@ -2776,7 +2802,9 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
       var tv = travel(pl.dist), arrive = new Date(at.getTime() + tv.min * 60000), stay = new Date(arrive.getTime() + 30 * 60000);
       var o1 = openAt(pl.hours, arrive), o2 = openAt(pl.hours, stay);
       if (o1 === false || o2 === false) return out_(pl, 'shut'); // shut when they would get there, or soon after
+      if (BY_LIGHT.test(k.id) && inTheDark(arrive, stay, pl.lat, pl.lon)) return out_(pl, 'dark'); // nobody is sent to a park at night
       var open = o1 === true && o2 === true ? true : null, fest = open && feast(arrive) && !saysOf(pl.hours, arrive), dark = arrive.getHours() >= 22 || arrive.getHours() < 8; if (fest) open = null;
+      var no = unfit(k, pl, open, ctx.asking); if (no) return out_(pl, no);
       // what they said: sixty
       var fit = moodStyles.length ? carried(k.styles, moodStyles) / Math.min(2, moodStyles.length) : 0.5;
       if (k.share) fit += share < 0 ? -0.5 : 0.25;
@@ -2794,7 +2822,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
       var today = TODAY_SPLIT.lever * lv + TODAY_SPLIT.dir * ds + TODAY_SPLIT.lean * ln;
       var taste = WEIGHT.user * user + WEIGHT.natal * natal + WEIGHT.today * today;
       var hourW = k.alcohol && (part === 'dinner' || part === 'late') ? pw * (COCKTAIL[mood] === undefined ? 3 : COCKTAIL[mood]) / 3 : pw;
-      var priors = PRIOR * hourW - (open === null ? dark ? UNKNOWN_AT_NIGHT : k.inside ? UNKNOWN_HOURS : UNKNOWN_OUTDOORS : 0) - (slot === 'go' ? 0 : pl.big ? BIG_COST : pl.chain ? CHAIN_COST : 0) + (full ? 0 : QUALITY.prior * qual);
+      var priors = PRIOR * hourW - (open === null ? dark ? UNKNOWN_AT_NIGHT : k.inside ? UNKNOWN_HOURS : UNKNOWN_OUTDOORS : 0) - (slot === 'go' ? k.id === 'park' && PAVED.test(pl.name) ? BIG_COST : 0 : pl.big ? BIG_COST : pl.chain ? CHAIN_COST : 0) + (full ? 0 : QUALITY.prior * qual);
       var tie = MARGIN[slot] * (hash(seed + '|' + pl.id) / 4294967296); // the day's own choice among near equals: a number of the place's own, so a place that does not win never moves the one that does
       scored[slot].push({ pl: pl, k: k, open: open, fest: fest, dark: dark, tv: tv, total: taste + priors + tie,
         parts: { mood: WEIGHT.user * (target === null ? fit : (1 - es) * fit), energy: target === null ? 0 : WEIGHT.user * es * (full ? (1 - QUALITY.full) * near : efit),
@@ -2840,7 +2868,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
     }
     var st = k.styles.filter(function (s) { return (card.mood && ((MOOD_STYLES[card.mood] || []).indexOf(s) >= 0)) && STYLE_WORD[s]; })[0];
     if ((top === 'mood' || top === null) && st) return { en: 'You said ' + m[0] + ', and this one is ' + STYLE_WORD[st][0] + ': ' + far[0] + '.', zh: '你说' + m[1] + '，' + (k.slot === 'go' ? '这里' : '这家') + STYLE_WORD[st][1] + '：' + far[1] + '。' };
-    if (top === 'energy') return { en: 'About the effort you have in you today: ' + far[0] + '.', zh: '跟你今天剩的劲刚好：' + far[1] + '。' };
+    if (top === 'energy') return { en: 'Right for the energy you have today: ' + far[0] + '.', zh: '你今天的精力，' + (k.slot === 'go' ? '去这里' : '这家') + '正好：' + far[1] + '。' };
     if (top === 'natal') return { en: 'Your own chart leans this way: ' + far[0] + '.', zh: '你本命盘偏爱这一类：' + far[1] + '。' };
     return { en: 'All told, the one that came out ahead near you: ' + far[0] + '.', zh: '合起来看，附近数它最合适：' + far[1] + '。' };
   }
@@ -2857,7 +2885,8 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
   }
   var BARE = /^(sushi|japanese|korean|chinese|thai|vietnamese|indian|italian|pizza|mexican|mediterranean|seafood|french|vegetarian)$/, WHAT = { go: ['去处', 'nowhere to go'], eat: ['吃的', 'nothing to eat'], drink: ['喝的', 'nothing to drink'] };
   var SOME = { garden: ['植物园', 'botanical garden'], theatre: ['脱口秀场', 'comedy club'], live_music: ['爵士酒吧', 'jazz bar'], spa: ['澡堂', 'bathhouse'] }; // where only some of a kind will do, what those are called
-  function noneWords(miss, slot, radius) { // for a card with no place: what was not found, and how far it was looked for: [Chinese, English]
+  function noneWords(miss, slot, radius) { // for a card with no place: what was not found, and how far it was looked for: [Chinese, English, nothing to try again]
+    if (miss === 'dark') return ['天黑着，先不推荐户外的地方', 'dark out: no outdoor places for now', true];
     var id = String(miss || '').split(':')[1] || '', k = BY_ID[id.replace('~', '')], own = /~$/.test(id) && SOME[k && k.id], zh = own ? own[0] : k && k.zh, km = Math.round(radius / 100) / 10;
     return ['地图上 ' + km + ' 公里内没有合适的' + (k ? (/^[A-Za-z]/.test(zh) ? ' ' : '') + zh : WHAT[slot][0]), (k ? 'no ' + (own ? own[1] : k.en.toLowerCase() + (BARE.test(k.id) ? ' place' : '')) : WHAT[slot][1]) + ' found within ' + km + ' km'];
   }
@@ -2933,7 +2962,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
                           lucky direction where the energy reaches five kilometres or ten, widens while too few places pass the card's own gates, asks once
                           about the opening hours of the places that lead, and picks. input and ctx as for pick() (ctx.only for a late filling), and besides:
                           ctx.deal, any name for this deal: one question about the hours is asked for each; ctx.off, set by the caller: no longer wanted.
-                          -> Promise of { near: what to keep or null, miss: { slot: 'position' | 'answer' | 'none' | 'none:<kind>' (a late filling: no place of that kind; 'none:<kind>~' where only some of that kind would do) }, radius, stay }. It never fails
+                          -> Promise of { near: what to keep or null, miss: { slot: 'position' | 'answer' | 'none' | 'none:<kind>' (a late filling: no place of that kind; 'none:<kind>~' where only some of that kind would do; 'dark': an outing out of doors, after dark) }, radius, stay }. It never fails
        .now(input, ctx)   the same from what is in hand at this moment, asking nobody: for when the wait is over. null where nothing is in hand
        .state             'idle', 'asking' (the dialog is up), 'looking', 'ready', 'no-position' (.why: denied, timeout, unavailable, none, silent), 'no-answer'
        .answered, .failed how many tiles each source gave, or did not; .hours: '' | 'checked' | 'not checked'; .places(): everything in hand, nearest first */
@@ -3015,7 +3044,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
     function withDebug(ctx) { var c = {}; for (var k in ctx) c[k] = ctx[k]; c.debug = true; c.at = c.at || clock(); return c; }
     function result(input, ctx, why) {
       var r = why ? null : pick(input, me.places(), withDebug(ctx)), out = { near: r ? keep(r) : null, miss: {}, radius: radiusFor(input.card.energy), stay: false };
-      wants(input, ctx).forEach(function (sl) { if (!out.near || !out.near[sl]) out.miss[sl] = why || (ctx.only && ctx.only[sl].length ? 'none:' + ctx.only[sl][0].replace(/~.*$/, '~') : 'none'); });
+      wants(input, ctx).forEach(function (sl) { if (!out.near || !out.near[sl]) out.miss[sl] = why || (r && r.left && ctx.only && ctx.only[sl].length && r.left.some(function (l) { return l.gate === 'dark' && ctx.only[sl].some(function (w) { return fits(w, l); }); }) ? 'dark' : ctx.only && ctx.only[sl].length ? 'none:' + ctx.only[sl][0].replace(/~.*$/, '~') : 'none'); });
       return out;
     }
     function leaders(r, input, ctx) { // the numbers of the places that lead for each card, taken in turn, as many as one question may hold
@@ -3025,7 +3054,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
     }
     function askHours(input, ctx) { // the one question of this deal (SOURCES.nominatim says why there is only one)
       if (ctx.off || (ctx.deal !== undefined && dealt[ctx.deal])) return null; if (!SOURCES.nominatim.on) { me.hours = 'not checked'; return null; }
-      var r = pick(input, me.places(), withDebug(ctx)), ids = r.ranked ? leaders(r, input, ctx) : []; if (!ids.length) return null;
+      var c = withDebug(ctx); c.asking = true; var r = pick(input, me.places(), c), ids = r.ranked ? leaders(r, input, ctx) : []; if (!ids.length) return null;
       me.asked++; me.hours = 'not checked'; if (ctx.deal !== undefined) dealt[ctx.deal] = true;
       return get(SOURCES.nominatim.url + '?osm_ids=' + ids.map(function (k) { return k.charAt(0).toUpperCase() + k.slice(1); }).join(',') + '&format=jsonv2&extratags=1&addressdetails=0', true, wait.hours)
         .then(function (rows) { store.learn(rows || [], ids); me.hours = 'checked'; }, function () { /* not asked again: the card says the hours are not checked */ });
@@ -3059,7 +3088,7 @@ td.num { text-align: right; white-space: nowrap; } .out { color: #b98b7a; } #sta
     radiusFor: radiusFor, walkMinutes: walkMinutes, rideMinutes: rideMinutes, travel: travel, round3: round3, distance: distance, bearing: bearing, dirWords: dirWords,
     SOURCES: SOURCES, CREDIT: CREDIT, CREDIT_FULL: CREDIT_FULL, tileAt: tileAt, latAt: latAt, lonAt: lonAt, ownSquares: ownSquares, ringSquares: ringSquares, towards: towards, luckySquares: luckySquares, readTile: readTile, Store: Store, search: search,
     kindOf: kindOf, parse: parse, osmQuality: osmQuality, langCount: langCount, namesOf: namesOf, shortName: shortName, openAt: openAt,
-    blocked: blocked, dirScore: dirScore, luckyDir: luckyDir, pick: pick, ITEM_KINDS: ITEM_KINDS, fits: fits, lacking: lacking, noneWords: noneWords, title: title, titles: titles, keep: keep, overlay: overlay, iconOf: iconOf,
+    blocked: blocked, sunHeight: sunHeight, dirScore: dirScore, luckyDir: luckyDir, pick: pick, ITEM_KINDS: ITEM_KINDS, fits: fits, lacking: lacking, noneWords: noneWords, title: title, titles: titles, keep: keep, overlay: overlay, iconOf: iconOf,
     providers: providers, googleTypes: googleTypes, googleKindOf: googleKindOf, halfOf: halfOf, ask: ask, GEO: GEO
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSNearby = api;
