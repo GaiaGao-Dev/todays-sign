@@ -1,0 +1,13 @@
+# near-demo：把 12-22 的三样改动放到 demo 上
+
+`demo-to-near.patch` 对的是 `gh-pages` 上 2613729 的 `demo/index.html`（sha256 开头 0f612e0c5beda026）。它一次带三样：附近的真店名（`lab8/nearby`）、第一次进来问时辰和城市（`lab8/birth`）、守护者说人话的解读（分支 `readings-plain`）。
+
+    cd <gh-pages 的工作副本>
+    patch -p1 < demo-to-near.patch          # 改 demo/index.html
+    cp <这个分支>/src/nearby.js demo/nearby.js
+
+页面里写着 `nearby.js?v=` 加这个文件的指纹：`nearby.js` 改了，就用 `lab8/nearby/make_patch.py` 重打那一部分。
+
+`python3 lab8/near-demo/e2e.py <页面文件夹> <输出前缀> [--spot union|flushing|nassau] [--lang zh|en|both] [--mood …] [--energy …] [--now …]`：从头走一遍第一次打开（月亮、生日、时辰和城市、忌口、今日行运、心情、精力、三张牌），用存下来的真地图，每一步截图。生日是编的，地点是公共场所。
+
+near-demo 自己的存档名是 `todays-sign-near-v1`，补丁里保留的是 demo 的 `todays-sign-demo-v1`。

@@ -1,0 +1,969 @@
+diff --git a/index.html b/index.html
+index c4f405b..78f3e3a 100644
+--- a/index.html
++++ b/index.html
+@@ -116,9 +116,13 @@ input[type="range"] { width: 100%; accent-color: var(--gold); margin: 4px 0; }
+ select { appearance: auto; }
+ select option { color: #111; }
+ 
+-.later { position: fixed; white-space: nowrap; width: max-content; left: 50%; transform: translateX(-50%); bottom: max(1.8vh, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--gold); font: 14px "Cormorant Garamond", "Noto Serif SC", "Songti SC", serif; letter-spacing: .08em; cursor: pointer; }
++.foot { position: fixed; left: 0; right: 0; bottom: max(1.8vh, env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
++.later { white-space: nowrap; pointer-events: auto; min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--gold); font: 14px "Cormorant Garamond", "Noto Serif SC", "Songti SC", serif; letter-spacing: .08em; cursor: pointer; }
++.later[hidden] { display: none; }
++.later.back { color: rgba(227, 194, 122, .68); }
+ .later:hover { color: var(--ivory); }
+-@media (max-height: 640px) { .later { bottom: env(safe-area-inset-bottom, 0); font-size: 12px; } }
++@media (max-height: 640px) { .foot { bottom: env(safe-area-inset-bottom, 0); } .later { font-size: 12px; } }
++#cityWarm { position: absolute; left: -9999px; top: 0; width: 600px; opacity: 0; pointer-events: none; font: 600 16px "Cormorant Garamond", "Noto Serif SC", serif; }
+ </style>
+ </head>
+ <body>
+@@ -132,7 +136,10 @@ select option { color: #111; }
+ <div id="askTools" hidden>
+   <div id="askChoices" role="group"></div>
+   <button id="askSeal" class="sr" type="button"></button>
+-  <button id="askLater" class="later" type="button"></button>
++  <div class="foot">
++    <button id="askPrev" class="later back" type="button" hidden></button>
++    <button id="askLater" class="later" type="button"></button>
++  </div>
+ </div>
+ 
+ <div class="top">
+@@ -218,6 +225,7 @@ select option { color: #111; }
+   <div id="preview"></div>
+ </section>
+ 
++<div id="cityWarm" aria-hidden="true"></div>
+ <div id="fontwarm" aria-hidden="true"><span class="a4"></span><span class="a6"></span><span class="a7"></span><span class="i5"></span><span class="i6"></span><span class="c4"></span><span class="c6"></span><span class="c7"></span><span class="b"></span></div>
+ 
+ <script src="nearby.js"></script>
+@@ -335,7 +343,8 @@ select option { color: #111; }
+       sEn: 'The Indirect Resource star wants a corner seat and something unusual.', sZh: '偏印主静，今天找个角落，挑个少见的。',
+       dEn: 'a decade of going inward', dZh: '这十年往里走' }
+   };
+-  // Solar houses: counted from the natal Sun sign. Used for today's Moon and for the profection year.
++  // Whole-sign houses, counted from the sign that was rising, or from the natal Sun sign where the hour is not known (person().houseSign).
++  // Used for today's Moon and for the profection year.
+   var HOUSES = [null,
+     { styles: ['signature', 'bold'], en: 'The Moon is back in your own sign: do the thing that is most you.', zh: '月亮回到你的本位，做最像你的那件事。', yEn: 'a year about you', yZh: '这一年看自己' },
+     { styles: ['indulgent', 'classic'], en: 'The Moon is in your house of taste and worth: spend on quality, not quantity.', zh: '月亮落在你的财帛宫，要好的，不要多的。', yEn: 'a year about what you value', yZh: '这一年看钱和口味' },
+@@ -817,8 +826,8 @@ select option { color: #111; }
+     if (ctx.m < m || (ctx.m === m && ctx.d < d)) a--;
+     return a;
+   }
+-  function person(y, m, d, natal) {
+-    var j = jdn(y, m, d), np = natalPillars(y, m, d);
++  function person(y, m, d, natal, asc) { // asc: the longitude that was rising, where the hour and the place of birth are known ([stream:rising])
++    var j = jdn(y, m, d), np = natalPillars(y, m, d), up = typeof asc === 'number' && isFinite(asc) ? mod(asc, 360) : null;
+     // Use the same birth instant as the wheel, including a possible Sun sign change that day.
+     var birthSun = natal && natal.find(function (b) { return b.name === 'sun'; });
+     var birthMoon = natal && natal.find(function (b) { return b.name === 'moon'; });
+@@ -829,7 +838,8 @@ select option { color: #111; }
+     return {
+       y: y, m: m, d: d, key: dateKey(y, m, d), jd: j, pillars: np, dm: np.day.stem, dmEl: STEMS[np.day.stem].el, counts: counts,
+       lacking: ELS.filter(function (e) { return counts[e] === 0; }),
+-      sunLon: sl, sunSign: Math.floor(sl / 30), moonLon: ml, moonSign: s0 === s1 ? Math.floor(ml / 30) : null
++      sunLon: sl, sunSign: Math.floor(sl / 30), moonLon: ml, moonSign: s0 === s1 ? Math.floor(ml / 30) : null,
++      ascLon: up, houseSign: Math.floor((up === null ? sl : up) / 30) // houseSign: the sign the twelve houses are counted from: the one that was rising; the Sun's own where the hour is not known
+     };
+   }
+   // The ten-year luck pillar in force now. Direction follows the traditional rule (year polarity and sex).
+@@ -860,9 +870,9 @@ select option { color: #111; }
+     };
+   }
+   function westAttrs(p, ctx, ageYears) {
+-    var house = mod(ctx.moonSign - p.sunSign, 12) + 1, el = SIGNS[ctx.moonSign].el;
++    var house = mod(ctx.moonSign - p.houseSign, 12) + 1, el = SIGNS[ctx.moonSign].el;
+     var luckySign = house - 1; // the natural sign of the house the Moon is lighting up
+-    var yHouse = mod(ageYears, 12) + 1, ySign = mod(p.sunSign + ageYears, 12);
++    var yHouse = mod(ageYears, 12) + 1, ySign = mod(p.houseSign + ageYears, 12);
+     return {
+       system: 'west', house: house, styles: HOUSES[house].styles.slice(),
+       flavorEl: el, flavor: WEST_ATTR[el].flavor, temp: WEST_ATTR[el].temp, color: WEST_ATTR[el].color,
+@@ -871,7 +881,7 @@ select option { color: #111; }
+     };
+   }
+ 
+-  // Zodiac leads, five elements season it: the Moon's solar house says what kind of thing to do,
++  // Zodiac leads, five elements season it: the house the Moon is in says what kind of thing to do,
+   // the day's element (seen from the day master) gives the lucky colour and the flavour.
+   function mixAttrs(p, ctx, gender, ageYears) {
+     var b = baziAttrs(p, ctx, gender), w = westAttrs(p, ctx, ageYears), o = {}, k;
+@@ -964,7 +974,7 @@ select option { color: #111; }
+   function drawCard(input, now) {
+     var ctx = context(now || new Date());
+     if (input.part && DAYPARTS[input.part]) ctx.part = input.part; // preview another time of day
+-    var p = person(input.y, input.m, input.d, input.natal);
++    var p = person(input.y, input.m, input.d, input.natal, input.asc);
+     var a = age(input.y, input.m, input.d, ctx);
+     var at = input.system === 'west' ? westAttrs(p, ctx, Math.max(a, 0)) : input.system === 'mix' ? mixAttrs(p, ctx, input.gender, Math.max(a, 0)) : baziAttrs(p, ctx, input.gender);
+     var mood = MOODS[input.mood] ? input.mood : 'calm';
+@@ -1004,7 +1014,7 @@ select option { color: #111; }
+     var members = input.members.map(function (mb, i) {
+       var p = person(mb.y, mb.m, mb.d), role;
+       if (west) {
+-        var h = mod(ctx.moonSign - p.sunSign, 12) + 1;
++        var h = mod(ctx.moonSign - p.houseSign, 12) + 1;
+         role = (h === 2 || h === 8) ? 'wealth' : (h === 1 || h === 5) ? 'output' : (h === 6 || h === 10) ? 'officer' : (h === 4 || h === 12) ? 'resource' : 'peer';
+       } else role = ROLE_OF_TEN[tenGod(p.dm, ctx.pillar.stem)];
+       return { name: (mb.name || '').trim() || String.fromCharCode(65 + i), person: p, el: west ? SIGNS[p.sunSign].el : p.dmEl, role: role, age: age(mb.y, mb.m, mb.d, ctx) };
+@@ -1126,7 +1136,7 @@ select option { color: #111; }
+       out.today = zh ? pillarZh(ctx.pillar) + '日 · ' + tg.zh : pillarZh(ctx.pillar) + ' · ' + EL_EN[ts.el] + ' ' + tb.en + ' day · ' + tg.en;
+       out.because = (zh ? tg.sZh : tg.sEn) + (zh ? '' : ' ') + flavorWhy(card, zh);
+     } else if (card.system === 'mix') {
+-      var sunS = SIGNS[p.sunSign], mS = SIGNS[ctx.moonSign], hS = HOUSES[at.house], yS = SIGNS[at.year.sign], dmS = STEMS[p.dm], tgS = TEN[at.tenGod];
++      var sunS = SIGNS[p.sunSign], mS = SIGNS[ctx.moonSign], hS = houseSays(p, at.house), yS = SIGNS[at.year.sign], dmS = STEMS[p.dm], tgS = TEN[at.tenGod];
+       out.identity = zh ? '太阳' + sunS.zh + ' · ' + dmS.zh + EL_ZH[dmS.el] + '日主' : sunS.en + ' Sun · ' + (dmS.yang ? 'Yang ' : 'Yin ') + EL_EN[dmS.el] + ' day master';
+       out.chapter = zh ? yS.zh + '小限年 · ' + HOUSES[at.year.house].yZh : yS.en + ' profection year · ' + HOUSES[at.year.house].yEn;
+       if (at.decade) { var dG = TEN[at.decade.tenGod]; out.decade = zh ? pillarZh(at.decade.pillar) + '大运 · ' + dG.dZh : pillarZh(at.decade.pillar) + ' decade · ' + dG.dEn; } else out.decade = '';
+@@ -1135,7 +1145,7 @@ select option { color: #111; }
+       out.because = zh ? hS.zh : hS.en;
+       out.reasons = { go: out.because, eat: flavorWhy(card, zh), drink: '' };
+     } else {
+-      var sun = SIGNS[p.sunSign], ms = SIGNS[ctx.moonSign], ph = PHASES[ctx.phase], hs = HOUSES[at.house], ys = SIGNS[at.year.sign];
++      var sun = SIGNS[p.sunSign], ms = SIGNS[ctx.moonSign], ph = PHASES[ctx.phase], hs = houseSays(p, at.house), ys = SIGNS[at.year.sign];
+       out.identity = zh ? '太阳' + sun.zh + (p.moonSign !== null ? ' · 月亮' + SIGNS[p.moonSign].zh : '') : sun.en + ' Sun' + (p.moonSign !== null ? ' · ' + SIGNS[p.moonSign].en + ' Moon' : '');
+       out.chapter = zh ? ys.zh + '小限年 · ' + ys.rulerZh + '主事 · ' + HOUSES[at.year.house].yZh : ys.en + ' profection year · ' + ys.ruler + ' rules it · ' + HOUSES[at.year.house].yEn;
+       out.today = zh ? '月亮' + ms.zh + ' · ' + ph.zh + ' · 你的第 ' + at.house + ' 宫' : 'Moon in ' + ms.en + ' · ' + ph.en + ' · your ' + ORD[at.house] + ' house';
+@@ -1216,7 +1226,7 @@ select option { color: #111; }
+   }
+ 
+   /* ---------- the firefly bead on the rim of the chart: what it says in each of the twelve houses ----------
+-     The houses are counted from the person's own Sun sign (whole signs: there is no rising sign without a place of birth).
++     The houses are counted from the sign that was rising at the person's birth, or from their Sun sign where the hour is not known (whole signs).
+      In each house it says four plain things, in this order: which house this is and what it keeps; who is there and for how long; how
+      today's Moon sits for it; and one small thing to do about that. Nothing is composed at run time beyond putting a name into a sentence: every
+      sentence is in the tables below and is chosen by what the sky really holds. On a low day it takes the gentler line, and where today is hard on a house it only says to leave it. */
+@@ -1525,7 +1535,7 @@ select option { color: #111; }
+     sky = sky || planets(ctx.jd);
+     var nat = natal || planets(p.jd), out = [null], h;
+     for (h = 1; h <= 12; h++) {
+-      var sign = mod(p.sunSign + h - 1, 12), mine = nat.filter(function (b) { return b.sign === sign; }), ev = [], score = 0;
++      var sign = mod(p.houseSign + h - 1, 12), mine = nat.filter(function (b) { return b.sign === sign; }), ev = [], score = 0;
+       sky.forEach(function (T) {
+         if (T.sign === sign && TR_HERE[T.name]) ev.push({ kind: 'here', t: T.name, w: TR_HERE[T.name] });
+         mine.forEach(function (N) { var sep = Math.abs(mod(T.lon - N.lon + 180, 360) - 180), best = null; [0, 60, 90, 120, 180].forEach(function (a) { var d = Math.abs(sep - a); if (d <= TR_ORB[T.name] && (!best || d < best.orb)) best = { angle: a, orb: d }; });
+@@ -1584,11 +1594,11 @@ select option { color: #111; }
+     var sky = opts.sky || planets(ctx.jd), readings = transitsOf(p, ctx, opts.natal, sky);
+     var guard = guardianFromTransits(p, sky, readings, opts.guard);
+     var voice = opts.voice === false ? null : GUARD_VOICE[guard.who], wear = wearOfDay(p, ctx);
+-    var soft = opts.mood === 'low', list = [null], h, home = mod(ctx.moonSign - p.sunSign, 12) + 1, hard = 0;
++    var soft = opts.mood === 'low', list = [null], h, home = mod(ctx.moonSign - p.houseSign, 12) + 1, hard = 0;
+     var TR = opts.transit === false ? null : readings; // false retains the legacy Moon-only house text
+     var nat = opts.natal || planets(p.jd), act; // [stream:plain]
+     for (h = 1; h <= 12; h++) {
+-      var sign = mod(p.sunSign + h - 1, 12), here = sky.filter(function (b) { return b.sign === sign; }), names = BEAD_BODIES.filter(function (n) { return here.some(function (b) { return b.name === n; }); }),
++      var sign = mod(p.houseSign + h - 1, 12), here = sky.filter(function (b) { return b.sign === sign; }), names = BEAD_BODIES.filter(function (n) { return here.some(function (b) { return b.name === n; }); }),
+         retro = here.some(function (b) { return b.name === 'mercury' && b.retro; }), H = BEAD_HOUSE[h], who = null, key, cheek, k, rel = beadRel(h, home), tr = TR ? TR[h] : null, tone = rel === 'same' ? '' : tr ? tr.tone : BEAD_TONE[rel] || '', chat = null;
+       if (names.indexOf('moon') >= 0) { who = 'moon'; key = 'moon'; cheek = BEAD_MOON[h]; }
+       else {
+@@ -1705,7 +1715,7 @@ select option { color: #111; }
+   function leadOf(item, w) { var t = tasteOf(item, w); return WEIGHT.user * t.user >= WEIGHT.natal * t.natal + WEIGHT.today * t.today ? 'user' : 'chart'; } // which had most say in a pick: what they said, or the chart
+   function leanOfDay(p, ctx, natal) { // how today's transits lean, summed for each tag; null when they cannot be had, and then nothing leans either way
+     var T, home, out = {}, h, row, k;
+-    try { T = transitsOf(p, ctx, natal || planets(p.jd)); home = mod(ctx.moonSign - p.sunSign, 12) + 1; } catch (err) { return null; }
++    try { T = transitsOf(p, ctx, natal || planets(p.jd)); home = mod(ctx.moonSign - p.houseSign, 12) + 1; } catch (err) { return null; }
+     if (!T || T.length < 13) return null;
+     for (h = 1; h <= 12; h++) { // the house today's Moon is in is read as the bead reads it: as hers ('h'), whatever else is passing; every other house by its tone
+       row = T[h] && TR_STYLE[h] ? TR_STYLE[h][h === home ? 'h' : T[h].tone] : null;
+@@ -1777,7 +1787,7 @@ select option { color: #111; }
+     var who = best ? best.t : forced ? preview : 'moon';
+     var body = sky.find(function (b) { return b.name === who; });
+     return {
+-      who: who, sign: body.sign, lon: body.lon, house: mod(body.sign - p.sunSign, 12) + 1,
++      who: who, sign: body.sign, lon: body.lon, house: mod(body.sign - p.houseSign, 12) + 1,
+       natal: best && best.n, angle: best && best.angle, orb: best && best.orb,
+       tone: best ? GUARD_TONE[best.angle] : 'with', forced: !!forced
+     };
+@@ -2061,7 +2071,7 @@ select option { color: #111; }
+     var na = natalA || planets(pa.jd), nb = natalB || planets(pb.jd), ga = guardianOfDay(pa, ctx, na), gb = guardianOfDay(pb, ctx, nb), la = 0, lb = 0, best = null;
+     na.forEach(function (b) { if (b.name === ga.who) la = b.lon; }); nb.forEach(function (b) { if (b.name === gb.who) lb = b.lon; });
+     var sep = Math.abs(mod(la - lb + 180, 360) - 180); [0, 60, 90, 120, 180].forEach(function (a) { var d = Math.abs(sep - a); if (!best || d < best.orb - 1e-9) best = { angle: a, orb: d }; });
+-    return { a: ga, b: gb, rel: best.orb <= 12 ? GUARD_TONE[best.angle] : 'apart', angle: best.angle, orb: best.orb, lead: gb.orb < ga.orb - 1e-9 ? 'b' : 'a', house: mod(gb.sign - pa.sunSign, 12) + 1, pick: hash(pa.key + '|' + pb.key + '|' + ctx.key) % PAIR_APART.length };
++    return { a: ga, b: gb, rel: best.orb <= 12 ? GUARD_TONE[best.angle] : 'apart', angle: best.angle, orb: best.orb, lead: gb.orb < ga.orb - 1e-9 ? 'b' : 'a', house: mod(gb.sign - pa.houseSign, 12) + 1, pick: hash(pa.key + '|' + pb.key + '|' + ctx.key) % PAIR_APART.length };
+   }
+   function pairWords(pr, name) { // each as [English, Chinese]; sayA, sayB: what each one's guardian says of the other today, where that guardian has a voice
+     if (!pr) return null; var N = name || ['them', 'TA'], nm = typeof N === 'string' ? [N, N] : N;
+@@ -2342,7 +2352,7 @@ select option { color: #111; }
+   }
+   function plainToday(p, ctx) { // the line under the first card as the page opens on today's transits: where the Moon is, and what that is likely to mean
+     if (!p || !ctx) return null;
+-    var h = mod(ctx.moonSign - p.sunSign, 12) + 1, S = SIGNS[ctx.moonSign];
++    var h = mod(ctx.moonSign - p.houseSign, 12) + 1, S = SIGNS[ctx.moonSign];
+     return ['The Moon is in ' + S.en + ', your house of ' + BEAD_HOUSE[h][0] + ': ' + PL_MIND[h][0],
+       '月亮今天在' + S.zh + '座，落在' + BEAD_HOUSE[h][1] + '的那一宫。月亮管情绪，所以' + PL_MIND[h][1]];
+   }
+@@ -2356,6 +2366,26 @@ select option { color: #111; }
+       [en + ' is on duty today: it is ' + A.d[0] + ' from your birth ' + N[0] + ' (' + A.a[0] + '), the closest contact in your sky today.', '今天由' + zh + '当班：它跟你出生时的' + N[1] + '成 ' + A.d[1] + '（' + A.a[1] + '），是今天跟你最紧的一组。'];
+   }
+ 
++  // ---- [stream:rising] ----
++  /* The sign that was coming up over the horizon at a birth (the Ascendant): it needs the moment and the place. jd: the moment, in universal time;
++     lat, lon: degrees north and east. The angle of the sky's equator that stands on the meridian there is reckoned first (sidereal time), then the
++     point of the zodiac on the eastern horizon. Near the poles the zodiac can lie along the horizon and the sum can give the setting side, so from
++     66 degrees on nothing is given, and the houses are then counted from the Sun sign as where no hour is known. */
++  var ASC_MAX = 66, HOUSE_ONE = { en: 'The Moon is in your rising sign: do the thing that is most you.', zh: '月亮走到你的上升星座，做最像你的那件事。' };
++  function ascendant(jd, lat, lon) {
++    if (!isFinite(jd) || !isFinite(lat) || !isFinite(lon) || Math.abs(lat) >= ASC_MAX) return null;
++    var D = jd - 2451545.0, T = D / 36525, om = rad(125.04 - 1934.136 * T);
++    var eps = 23.4392911 - 0.0130042 * T + 0.00256 * Math.cos(om); // the slant of the Earth's axis that day
++    var ramc = rad(mod(280.46061837 + 360.98564736629 * D + 0.000387933 * T * T - 0.00478 * Math.sin(om) * Math.cos(rad(eps)) + lon, 360));
++    return mod(Math.atan2(Math.cos(ramc), -(Math.sin(ramc) * Math.cos(rad(eps)) + Math.tan(rad(lat)) * Math.sin(rad(eps)))) * 180 / Math.PI, 360);
++  }
++  function houseSays(p, h) { // what today's Moon in this house asks for. The first house is the rising sign where that is known, and is then called so: the line kept for it speaks of the Sun's
++    var H = HOUSES[h]; if (h !== 1 || !p || p.ascLon === null || p.ascLon === undefined) return H;
++    return { styles: H.styles, en: HOUSE_ONE.en, zh: HOUSE_ONE.zh, yEn: H.yEn, yZh: H.yZh };
++  }
++
++  // ---- [exports:rising] ----
++  api.ascendant = ascendant; api.houseSays = houseSays;
+   // ---- [exports:guardian] ----
+   api.guardianOfDay = guardianOfDay; api.guardianWords = guardianWords; api.GUARD_TONE = GUARD_TONE; api.GUARD_VOICE = GUARD_VOICE; api.wearOfDay = wearOfDay; api.WEAR_SAY = WEAR_SAY; api.GUARD_COLOR = GUARD_COLOR;
+   // ---- [exports:transit] ----
+@@ -10812,12 +10842,12 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (C.he) { f = C.hz ? 'italic 500' : 'italic 600'; sz = fit(ctx, C.he, f, SERIF, (C.hz ? 17 : 23) * u, 12 * u, Wd); incise(ctx, C.he, x, y, { font: f + ' ' + sz + 'px ' + SERIF, color: rgb(IVORY, C.hz ? 0.82 : 1) }, age - (C.hz ? .27 : .04), u); y += (C.hz ? 25 : 28) * u; }
+     ctx.globalAlpha = alpha * smooth(.32, .78, age);
+     if (C.bz) {
+-      sz = fit(ctx, C.bz, '400', SERIF, 13.4 * u, 11.6 * u, Wd); f = '400 ' + sz + 'px ' + SERIF; ctx.font = f; lines = wrapEven(ctx, C.bz, Wd, C.be ? 2 : 3);
+-      for (i = 0; i < lines.length; i++) { txt(ctx, lines[i], x, y, { font: f, color: rgb(IVORY, 0.9) }); y += 20 * u; }
++      f = C.live ? '600' : '400'; sz = fit(ctx, C.bz, f, SERIF, (C.live ? 15.6 : 13.4) * u, 11.6 * u, Wd); f += ' ' + sz + 'px ' + SERIF; ctx.font = f; lines = wrapEven(ctx, C.bz, Wd, C.be ? 2 : 3); // live: it follows the wheels, and is lit
++      for (i = 0; i < lines.length; i++) { txt(ctx, lines[i], x, y, { font: f, color: C.live ? rgb(GILT) : rgb(IVORY, 0.9) }); y += 20 * u; }
+     }
+     if (C.be) {
+-      f = 'italic 500 ' + 14.6 * u + 'px ' + SERIF; ctx.font = f; lines = wrapEven(ctx, C.be, Wd, C.bz ? 2 : 3);
+-      for (i = 0; i < lines.length; i++) { txt(ctx, lines[i], x, y, { font: f, color: rgb(IVORY, C.bz ? 0.72 : 0.9) }); y += 17.4 * u; }
++      f = C.live ? 'italic 600 ' + 16 * u + 'px ' + SERIF : 'italic 500 ' + 14.6 * u + 'px ' + SERIF; ctx.font = f; lines = wrapEven(ctx, C.be, Wd, C.bz ? 2 : 3);
++      for (i = 0; i < lines.length; i++) { txt(ctx, lines[i], x, y, { font: f, color: C.live ? rgb(GILT, C.bz ? 0.9 : 1) : rgb(IVORY, C.bz ? 0.72 : 0.9) }); y += 17.4 * u; }
+     }
+     ctx.globalAlpha = alpha * smooth(.55, .96, age);
+     if (C.hint) txt(ctx, C.hint, x, y + 9 * u, { font: capsFont(C.hint, u, 9.6, 8.6, '700'), color: rgb(GILT, 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(st.t * 2.1))), sp: 1.8 * u });
+@@ -12149,8 +12179,9 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+ 
+   root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, DUTY: root.TSMoon.duration, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, readyEnergy: readyEnergy, sunSpin: sunSpin, flowRate: flowRate, gearTurn: gearTurn, beadXY: beadXY, beadRest: beadRest, cardPoint: function (L, st, x, y) { var sl = slot(L, st, 0); return [(x - sl.x) / (sl.w / K.W), (y - sl.y) / (sl.h / K.H)]; }, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
+   // ---- [she asks: begin] ----
+-  /* The first card carries the calendar, then the dietary enamels. Once
+-     the seal is pressed the controls retract and the transit rim is shown.
++  /* The first card carries the calendar, then on the same drum the hour and
++     the city of birth, then the dietary enamels. Once the last seal is
++     pressed the controls retract and the transit rim is shown.
+      The guardian's gate belongs to the firefly reading only. */
+   var ASK_X = 0.505 * K.W, DRUM_Y = 1062, DRUM_R = 68, DRUM_STEP = 0.9, DRUM_PITCH = DRUM_R * DRUM_STEP, DRUM_OM = 11, DRUM_FS = 50; // the axis the foot of the card is built on; the drum's axle, its radius, the angle and the distance from one row to the next, how fast a wheel comes to rest, the size of its numbers
+   var SEAL = { x: ASK_X, y: 1.375 * K.W - 0.95 * K.U, r: 47 }, ASK_SPR = {}, ASK_GATHER = R_SLIT; // the seal lies on the ruled line of the title; ASK_GATHER: how long light gathers before the chart is cast
+@@ -12180,21 +12211,24 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+ 
+   // ---- the calendar drum ----
+   function drumAt(d, t) { // where a wheel stands: under the finger, or on its way to rest: a run that sets out at the finger's own speed and dies away
+-    if (d.held) return d.p; var s = t - d.t0; if (s <= 0) return d.p; if (s > 1.4) return d.to;
+-    var A = d.p - d.to, B = (d.v || 0) + DRUM_OM * A; return d.to + (A + B * s) * Math.exp(-DRUM_OM * s);
+-  }
+-  function drumGeo(en) {
+-    var ws = en ? [178, 152, 118] : [216, 150, 150], cap = 22, col = 16, tot = ws[0] + ws[1] + ws[2] + 2 * col + 2 * cap, x = ASK_X - tot / 2 + cap, parts = [], i;
++    var om = d.om || DRUM_OM; // om: a wheel of its own weight: the long one of the cities runs on further
++    if (d.held) return d.p; var s = t - d.t0; if (s <= 0) return d.p; if (s > 15.4 / om) return d.to;
++    var A = d.p - d.to, B = (d.v || 0) + om * A; return d.to + (A + B * s) * Math.exp(-om * s);
++  }
++  var DRUM_W = { date: [216, 150, 150], dateEn: [178, 152, 118], hour: [178, 116, 306], hourEn: [116, 116, 372] }; // the room of its three wheels, for each thing it carries and each way of writing it
++  function drumKind(clock, en) { return (clock ? 'hour' : 'date') + (en ? 'En' : ''); }
++  function drumGeo(kind) {
++    var ws = DRUM_W[kind], cap = 22, col = 16, tot = ws[0] + ws[1] + ws[2] + 2 * col + 2 * cap, x = ASK_X - tot / 2 + cap, parts = [], i;
+     for (i = 0; i < 3; i++) { parts.push({ x: x, w: ws[i], cx: x + ws[i] / 2 }); x += ws[i] + col; } // cx: the middle of the room its numbers have
+-    return { x0: ASK_X - tot / 2, x1: ASK_X + tot / 2, parts: parts, cap: cap, col: col, en: en };
++    return { x0: ASK_X - tot / 2, x1: ASK_X + tot / 2, parts: parts, cap: cap, col: col };
+   }
+   function cutInlay(kind, w, h, scale, offset, base, amount) {
+     var I = root.TSInlay;
+     return I.tile(I[kind], w, h, scale, offset, base.concat(255), amount);
+   }
+-  function drumSprites(ground, en) { // baked once for a ground and a way of writing the date: what lies under the turning rows, and what lies over them
+-    var gk = P.TONE[ground] ? ground : 'none', id = 'drum|' + gk + '|' + (en ? 'en' : 'zh'); if (ASK_SPR[id]) return ASK_SPR[id];
+-    var G0 = drumGeo(en), E0 = K.ENAMEL[gk] || K.ENAMEL.none, e0 = hexRgb(E0[0]), e1 = hexRgb(E0[1]), U = K.U, top = DRUM_Y - DRUM_R, bot = DRUM_Y + DRUM_R, xl = G0.x0 + 17, xr = G0.x1 - 17, i;
++  function drumSprites(ground, kind) { // baked once for a ground and what the drum carries: what lies under the turning rows, and what lies over them
++    var gk = P.TONE[ground] ? ground : 'none', id = 'drum|' + gk + '|' + kind; if (ASK_SPR[id]) return ASK_SPR[id];
++    var G0 = drumGeo(kind), E0 = K.ENAMEL[gk] || K.ENAMEL.none, e0 = hexRgb(E0[0]), e1 = hexRgb(E0[1]), U = K.U, top = DRUM_Y - DRUM_R, bot = DRUM_Y + DRUM_R, xl = G0.x0 + 17, xr = G0.x1 - 17, i;
+     var bx = Math.floor(G0.x0 - 30), by = Math.floor(Math.min(rimUnder(xl), rimUnder(xr)) - 8), bw = Math.ceil(G0.x1 + 30) - bx, bh = Math.ceil(bot + 36) - by;
+     function sheet(fn) { var c = canvasOf(bw, bh), g = c.getContext('2d'); g.translate(-bx, -by); g.lineJoin = 'round'; g.lineCap = 'round'; fn(g); return c; }
+     function round(g, x, w, a) { var lg = g.createLinearGradient(0, top - 5, 0, bot + 5); lg.addColorStop(0, 'rgba(4,2,2,' + 0.9 * a + ')'); lg.addColorStop(0.14, 'rgba(4,2,2,' + 0.56 * a + ')'); lg.addColorStop(0.34, 'rgba(4,2,2,0)'); lg.addColorStop(0.64, 'rgba(4,2,2,0)'); lg.addColorStop(0.85, 'rgba(4,2,2,' + 0.6 * a + ')'); lg.addColorStop(1, 'rgba(4,2,2,' + 0.92 * a + ')'); g.fillStyle = lg; g.fillRect(x, top - 6, w, 2 * DRUM_R + 12); } // the shade that makes a thing round about a level axis: dark above and below
+@@ -12237,32 +12271,41 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     });
+     return (ASK_SPR[id] = { under: under, over: over, geo: G0, x: bx, y: by });
+   }
++  function midOf(g, str, fs) { var m = g.measureText(str); return m.actualBoundingBoxAscent === undefined ? fs * 0.7 : m.actualBoundingBoxAscent - Math.max(0, m.actualBoundingBoxDescent || 0); } // twice the height of the middle of a letter above its foot
++  function rowText(g, str, x, asc, half, sel, sy) { // one row's words: a dark edge under them, dull gold away from the pointer, bright gold at it
++    g.fillStyle = 'rgba(6,4,2,' + 0.62 * sy + ')'; g.fillText(str, x + 0.9, asc / 2 + 1.5);
++    g.fillStyle = rgb([196, 156, 92], (0.24 + 0.6 * sy) * (1 - sel)); g.fillText(str, x, asc / 2);
++    if (sel > 0.01) { g.globalAlpha = sel; g.fillStyle = K.goldFill(g, x - half, -asc / 2, x + half, asc / 2 + 2); g.fillText(str, x, asc / 2); g.globalAlpha = 0.6 * sel; g.fillStyle = 'rgba(255,248,224,1)'; g.fillText(str, x, asc / 2); g.globalAlpha = 1; } // the one at the pointer is bright gold
++  }
+   function drumFace(g, st, d, pt, S) { // the face of one wheel as it stands at this moment: the rows near the pointer, each as a cylinder turned that far shows it
+-    var pos = st.reduced ? d.to : drumAt(d, st.t), k0 = Math.round(pos), fs = d.names ? DRUM_FS * 0.76 : DRUM_FS, top = DRUM_Y - DRUM_R, k, asc;
++    var pos = st.reduced ? d.to : drumAt(d, st.t), k0 = Math.round(pos), fs = d.size || (d.names ? DRUM_FS * 0.76 : DRUM_FS), face = d.face || CAPS, x = d.side ? pt.cx - 25 : pt.cx, top = DRUM_Y - DRUM_R, k, asc;
+     g.save(); g.beginPath(); g.rect(pt.x, top, pt.w, 2 * DRUM_R); g.clip();
+     g.save(); g.globalCompositeOperation = 'lighter'; g.translate(pt.cx, DRUM_Y); g.scale(pt.w * 0.46 / 30, 1); var lg = g.createRadialGradient(0, 0, 0, 0, 0, 30); lg.addColorStop(0, 'rgba(255,226,160,0.2)'); lg.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = lg; g.fillRect(-30, -30, 60, 60); g.restore(); // a little light under the number that counts
+-    g.font = '600 ' + fs + 'px ' + CAPS; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; asc = g.measureText('0').actualBoundingBoxAscent || fs * 0.7;
++    g.font = '600 ' + fs + 'px ' + face; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; asc = d.size ? midOf(g, d.latin ? 'H' : '国', fs) : g.measureText('0').actualBoundingBoxAscent || fs * 0.7;
+     for (k = k0 - 2; k <= k0 + 2; k++) {
+       var th = (k - pos) * DRUM_STEP, tb = th - DRUM_STEP / 2, idx = d.cyc ? E.mod(k, d.n) : k, there = d.cyc || (idx >= 0 && idx < d.n);
+-      if (Math.abs(tb) < PI / 2 && (there || idx === d.n)) { var yb = DRUM_Y + DRUM_R * Math.sin(tb); g.strokeStyle = rgb(GILT, 0.3 * Math.cos(tb)); g.lineWidth = 0.7; g.beginPath(); g.moveTo(pt.x + 10, yb); g.lineTo(pt.x + pt.w - 10, yb); g.stroke(); } // the line ruled between one row and the next
++      if (Math.abs(tb) < PI / 2 && (there || idx === d.n)) { var yb = DRUM_Y + DRUM_R * Math.sin(tb); g.strokeStyle = rgb(GILT, 0.3 * Math.cos(tb)); g.lineWidth = 0.7; g.beginPath(); g.moveTo(pt.x + 10, yb); g.lineTo(pt.x + pt.w - 10, yb); g.stroke(); if (d.first && d.first[idx]) { g.save(); g.translate(pt.cx, yb); g.scale(1, Math.cos(tb)); g.fillStyle = rgb(GILT, 0.8 * Math.cos(tb)); g.fill(K.star4(0, 0, 8, 0.2)); g.restore(); } } // the line ruled between one row and the next; a small star on it where another part of the world begins
+       if (Math.abs(th) >= PI / 2 - 0.05) continue;
+       var y = DRUM_Y + DRUM_R * Math.sin(th), sy = Math.cos(th), sel = 1 - Math.min(1, Math.abs(k - pos));
+-      g.save(); g.translate(pt.cx, y); g.scale(1, sy);
++      g.save(); g.translate(x, y); g.scale(1, sy);
+       if (!there) { if (idx === -1 || idx === d.n) { g.fillStyle = rgb(GILT, 0.5 * sy); g.fill(K.star4(0, 0, 9, 0.22)); } g.restore(); continue; } // past the first or the last there is nothing: a small star marks the end of the scale
+-      var str = d.names ? d.names[idx] : String(d.lo + idx).padStart(2, '0');
+-      g.fillStyle = 'rgba(6,4,2,' + 0.62 * sy + ')'; g.fillText(str, 0.9, asc / 2 + 1.5);
+-      g.fillStyle = rgb([196, 156, 92], (0.24 + 0.6 * sy) * (1 - sel)); g.fillText(str, 0, asc / 2);
+-      if (sel > 0.01) { g.globalAlpha = sel; g.fillStyle = K.goldFill(g, -fs, -asc / 2, fs, asc / 2 + 2); g.fillText(str, 0, asc / 2); g.globalAlpha = 0.6 * sel; g.fillStyle = 'rgba(255,248,224,1)'; g.fillText(str, 0, asc / 2); g.globalAlpha = 1; } // the one at the pointer is bright gold
++      var str = d.names ? d.names[idx] : String(d.lo + idx).padStart(2, '0'), f1 = fs, a1 = asc, wide = fs;
++      if (d.size) { wide = g.measureText(str).width; if (wide > pt.w - 56) { f1 = fs * (pt.w - 56) / wide; a1 = asc * f1 / fs; g.font = '600 ' + f1 + 'px ' + face; wide = pt.w - 56; } wide = Math.max(fs, wide / 2); } // a long name is set smaller, and no name touches the pointers
++      rowText(g, str, 0, a1, wide, sel, sy);
++      if (d.side) { g.font = '600 ' + fs * 0.62 + 'px ' + SERIF; rowText(g, d.side[idx], 66, midOf(g, '国', fs * 0.62), fs * 0.4, sel, sy); g.font = '600 ' + fs + 'px ' + face; } // beside the hour, the name of the double-hour it falls in
++      else if (f1 !== fs) g.font = '600 ' + fs + 'px ' + face;
+       g.restore();
+     }
+     g.restore();
+   }
+   function askDrum(g, st, D) {
+-    var still = !!st.reduced, t = st.t, c = still ? 9 : t - D.on, S, i; if (c < -0.2) return; S = drumSprites(st.chartGround || st.ground, !!D.en);
++    var still = !!st.reduced, t = st.t, c = still ? 9 : t - D.on, S, i, off = D.off === null || D.off === undefined ? -1 : still ? 9 : t - D.off; if (c < -0.2 || off > 0.5) return; S = drumSprites(st.chartGround || st.ground, drumKind(D.clock, D.en));
+     var G0 = S.geo, half = (G0.x1 - G0.x0) / 2;
+     if (c < 0) { var ga = smooth(-0.2, 0, c), hw = half * (0.25 + 0.75 * ga); g.save(); g.globalCompositeOperation = 'lighter'; hair(g, ASK_X, DRUM_Y, ASK_X - hw, DRUM_Y, [255, 244, 214], 0.9 * ga, 0, 1.6); hair(g, ASK_X, DRUM_Y, ASK_X + hw, DRUM_Y, [255, 244, 214], 0.9 * ga, 0, 1.6); glow(g, ASK_X, DRUM_Y, 60 * ga, [255, 240, 200], 0.5 * ga); g.restore(); return; } // a line of light where its axle will lie
+     var set = still ? 1 : easeOut(c / 0.55), pop = 1 + 0.055 * (1 - set), hot = 1 - set, peak = still ? 0 : Math.max(0, 1 - c / 0.08);
+-    g.save(); g.translate(ASK_X, DRUM_Y); g.scale(pop, pop); g.translate(-ASK_X, -DRUM_Y);
++    g.save();
++    if (off > 0) { behindRim(g); [K.moonSeat(st.moonShow === undefined ? st.moonLon : st.moonShow), K.moonSeat(st.sunLon)].forEach(function (q, n) { var r = q.r * (n ? 0.82 : 1.04); g.beginPath(); g.rect(0, 0, K.W, K.H); g.moveTo(q.x + r, q.y); g.arc(q.x, q.y, r, 0, TAU); g.clip('evenodd'); }); g.globalAlpha = 1 - smooth(0.26, 0.48, off); g.translate(0, -340 * Math.pow(smooth(0, 0.46, off), 1.3)); } // answered, it is drawn up on its chains behind the wheel, and behind the Moon and the Sun that ride on its rim
++    g.translate(ASK_X, DRUM_Y); g.scale(pop, pop); g.translate(-ASK_X, -DRUM_Y);
+     g.drawImage(S.under, S.x, S.y); for (i = 0; i < 3; i++) drumFace(g, st, D.list[i], G0.parts[i], S); g.drawImage(S.over, S.x, S.y);
+     if (hot > 0.02) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6 * hot; g.drawImage(S.over, S.x, S.y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } // too bright at first
+     if (peak > 0.01) { g.globalCompositeOperation = 'lighter'; g.save(); g.translate(ASK_X, DRUM_Y); g.scale(1, 0.2); var pg = g.createRadialGradient(0, 0, 0, 0, 0, half * 1.25); pg.addColorStop(0, rgb([255, 252, 238], 0.95 * peak)); pg.addColorStop(0.5, rgb([255, 226, 160], 0.5 * peak)); pg.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = pg; g.beginPath(); g.arc(0, 0, half * 1.25, 0, TAU); g.fill(); g.restore(); g.globalCompositeOperation = 'source-over'; }
+@@ -12417,7 +12460,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var i, m, best = null, bd = MEDAL_R * 1.3, G0;
+     if (!a) return null;
+     if (a.seal && t >= a.seal.on && (a.seal.off === null || a.seal.off === undefined) && Math.hypot(px - SEAL.x, py - SEAL.y) < SEAL.r * 1.3) return { part: 'seal' };
+-    if (a.drum && t >= a.drum.on && Math.abs(py - DRUM_Y) < DRUM_R + 16) { G0 = drumGeo(!!en); for (i = 0; i < 3; i++) { var pt = G0.parts[i], x0 = i ? pt.x - G0.col / 2 : G0.x0 - 8, x1 = i < 2 ? pt.x + pt.w + G0.col / 2 : G0.x1 + 8; if (px >= x0 && px < x1) return { part: 'drum', index: i, up: py < DRUM_Y }; } }
++    if (a.drum && t >= a.drum.on && Math.abs(py - DRUM_Y) < DRUM_R + 16 && (a.drum.off === null || a.drum.off === undefined)) { G0 = drumGeo(drumKind(a.drum.clock, en)); for (i = 0; i < 3; i++) { var pt = G0.parts[i], x0 = i ? pt.x - G0.col / 2 : G0.x0 - 8, x1 = i < 2 ? pt.x + pt.w + G0.col / 2 : G0.x1 + 8; if (px >= x0 && px < x1) return { part: 'drum', index: i, up: py < DRUM_Y }; } }
+     if (a.medals && (a.medals.instant || t >= a.medals.on + 0.4) && a.medals.off == null) {
+       for (i = 0; i < a.medals.list.length && i < MEDAL_AT.length; i++) {
+         var dx = px - MEDAL_AT[i].x, dy = py - MEDAL_AT[i].y;
+@@ -12429,7 +12472,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     return best;
+   }
+   root.TSScene.ask = { SHUT: SHUT, REST: CAST_REST, drumAt: drumAt, hit: askHit, PITCH: DRUM_PITCH, GATHER: ASK_GATHER, MEDALS: ['pork', 'beef', 'seafood', 'nuts', 'gluten', 'dairy', 'vegetarian', 'vegan', 'spicy', 'alcohol'], // MEDALS: the order they hang in: six things above, and below them two ways of eating, then heat and drink
+-    warm: function (ground, en) { if (!P.isReady()) return; lightSprites(); sealSprites(); drumSprites(ground, !!en); }, warmMedals: function (ground) { if (P.isReady()) { lightSprites(); sealSprites(); medalSprites(ground); } } }; // warm: the pieces are baked ahead of the moment they are wanted
++    warm: function (ground, en, clock) { if (!P.isReady()) return; lightSprites(); sealSprites(); drumSprites(ground, drumKind(clock, en)); }, warmMedals: function (ground) { if (P.isReady()) { lightSprites(); sealSprites(); medalSprites(ground); } } }; // warm: the pieces are baked ahead of the moment they are wanted
+   // ---- [she asks: end] ----
+ })(typeof window !== 'undefined' ? window : this);
+ 
+@@ -12448,8 +12491,8 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   function days(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+   function create(today, birth) {
+     var parts = (birth || initial).split('-').map(Number);
+-    return [wheel(1900, today.getFullYear() - 1899, parts[0], false),
+-            wheel(1, 12, parts[1], true), wheel(1, days(parts[0], parts[1]), parts[2], true)];
++    var day = wheel(1, days(parts[0], parts[1]), parts[2], true); day.days = true;
++    return [wheel(1900, today.getFullYear() - 1899, parts[0], false), wheel(1, 12, parts[1], true), day];
+   }
+   function date(list) { return list.map(function (d) { return String(value(d)).padStart(2, '0'); }).join('-'); }
+   // Birthdays use the local civil date. Only the reading changes days at 04:00.
+@@ -12464,15 +12507,99 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var d = list[index];
+     d.p = from; d.t0 = t; d.v = velocity || 0;
+     d.to = Math.round(d.cyc ? next : clamp(next, 0, d.n - 1));
+-    if (index === 2) return;
++    var day = list[2];
++    if (index === 2 || !day.days) return; // the clock's three wheels do not depend on one another
+     // Rebase a wrapping day wheel before changing its circumference.
+-    var day = list[2], n = days(value(list[0]), value(list[1]));
++    var n = days(value(list[0]), value(list[1]));
+     if (n === day.n) return;
+     var old = value(day);
+     day.n = n; day.p = day.to = Math.min(old, n) - 1;
+     day.v = 0; day.t0 = t;
+   }
+-  root.TSCalendar = { create: create, value: value, date: date, future: future, valid: valid, move: move, months: months, initial: initial };
++  root.TSCalendar = { create: create, wheel: wheel, value: value, date: date, future: future, valid: valid, move: move, months: months, initial: initial };
++})(typeof window !== 'undefined' ? window : module.exports);
++
++</script>
++<script>
++/* Where a person was born: what the hour of birth needs beside the clock time. A list of cities, each with its time zone and its place on the
++   Earth, and how far the clocks there were ahead of Greenwich at a given moment. That is asked of the browser's own time-zone history (Intl), so
++   past summer time is allowed for: China's of 1986 to 1991, and that of the United States and of Europe. The place gives the rising sign, which
++   moves a degree for every degree east or west; hence China, one zone sixty degrees wide, has a city in nearly every province. Whoever was born
++   elsewhere takes the nearest one. */
++(function (root) {
++  'use strict';
++  // One group to a row: its heading (Chinese, English), then its cities: id, Chinese, English, degrees north, degrees east, and the zone where it
++  // is not the one before. In China the four everybody names first come first, and then the provinces, region by region. All of China is on Beijing
++  // time, Urumqi and Lhasa too: that is the time a birth is written down in.
++  var GROUPS = [
++    ['中国大陆', 'Mainland China', 'beijing,北京,Beijing,39.90,116.41,Asia/Shanghai|shanghai,上海,Shanghai,31.23,121.47|guangzhou,广州,Guangzhou,23.13,113.26|shenzhen,深圳,Shenzhen,22.54,114.06|' +
++      'hangzhou,杭州,Hangzhou,30.27,120.16|nanjing,南京,Nanjing,32.06,118.80|fuzhou,福州,Fuzhou,26.07,119.30|xiamen,厦门,Xiamen,24.48,118.09|nanchang,南昌,Nanchang,28.68,115.86|' +
++      'wuhan,武汉,Wuhan,30.59,114.31|changsha,长沙,Changsha,28.23,112.94|zhengzhou,郑州,Zhengzhou,34.75,113.63|xian,西安,Xi’an,34.34,108.94|' +
++      'chengdu,成都,Chengdu,30.57,104.07|chongqing,重庆,Chongqing,29.56,106.55|guiyang,贵阳,Guiyang,26.65,106.63|kunming,昆明,Kunming,25.04,102.71|nanning,南宁,Nanning,22.82,108.37|haikou,海口,Haikou,20.04,110.34|' +
++      'lanzhou,兰州,Lanzhou,36.06,103.83|lhasa,拉萨,Lhasa,29.65,91.14|urumqi,乌鲁木齐,Urumqi,43.83,87.62|' +
++      'hohhot,呼和浩特,Hohhot,40.84,111.75|taiyuan,太原,Taiyuan,37.87,112.55|jinan,济南,Jinan,36.65,117.12|qingdao,青岛,Qingdao,36.07,120.38|tianjin,天津,Tianjin,39.08,117.20|' +
++      'dalian,大连,Dalian,38.91,121.61|shenyang,沈阳,Shenyang,41.80,123.43|changchun,长春,Changchun,43.82,125.32|harbin,哈尔滨,Harbin,45.80,126.53'],
++    ['香港 · 澳门 · 台湾', 'Hong Kong, Macau, Taiwan', 'hongkong,香港,Hong Kong,22.30,114.17,Asia/Hong_Kong|macau,澳门,Macau,22.20,113.55,Asia/Macau|taipei,台北,Taipei,25.04,121.56,Asia/Taipei'],
++    ['亚洲其他城市', 'Asia', 'tokyo,东京,Tokyo,35.68,139.69,Asia/Tokyo|osaka,大阪,Osaka,34.69,135.50|seoul,首尔,Seoul,37.57,126.98,Asia/Seoul|singapore,新加坡,Singapore,1.29,103.85,Asia/Singapore|' +
++      'kualalumpur,吉隆坡,Kuala Lumpur,3.14,101.69,Asia/Kuala_Lumpur|bangkok,曼谷,Bangkok,13.75,100.50,Asia/Bangkok|hochiminh,胡志明市,Ho Chi Minh City,10.82,106.63,Asia/Ho_Chi_Minh|jakarta,雅加达,Jakarta,-6.21,106.85,Asia/Jakarta|' +
++      'manila,马尼拉,Manila,14.60,120.98,Asia/Manila|delhi,德里,Delhi,28.61,77.21,Asia/Kolkata|mumbai,孟买,Mumbai,19.08,72.88|dubai,迪拜,Dubai,25.20,55.27,Asia/Dubai|telaviv,特拉维夫,Tel Aviv,32.08,34.78,Asia/Jerusalem|istanbul,伊斯坦布尔,Istanbul,41.01,28.98,Europe/Istanbul'],
++    ['大洋洲', 'Oceania', 'sydney,悉尼,Sydney,-33.87,151.21,Australia/Sydney|melbourne,墨尔本,Melbourne,-37.81,144.96,Australia/Melbourne|auckland,奥克兰,Auckland,-36.85,174.76,Pacific/Auckland'],
++    ['非洲', 'Africa', 'cairo,开罗,Cairo,30.04,31.24,Africa/Cairo|nairobi,内罗毕,Nairobi,-1.29,36.82,Africa/Nairobi|johannesburg,约翰内斯堡,Johannesburg,-26.20,28.05,Africa/Johannesburg|lagos,拉各斯,Lagos,6.52,3.38,Africa/Lagos'],
++    ['欧洲', 'Europe', 'moscow,莫斯科,Moscow,55.76,37.62,Europe/Moscow|athens,雅典,Athens,37.98,23.73,Europe/Athens|berlin,柏林,Berlin,52.52,13.41,Europe/Berlin|warsaw,华沙,Warsaw,52.23,21.01,Europe/Warsaw|stockholm,斯德哥尔摩,Stockholm,59.33,18.07,Europe/Stockholm|' +
++      'amsterdam,阿姆斯特丹,Amsterdam,52.37,4.90,Europe/Amsterdam|rome,罗马,Rome,41.90,12.50,Europe/Rome|paris,巴黎,Paris,48.86,2.35,Europe/Paris|madrid,马德里,Madrid,40.42,-3.70,Europe/Madrid|london,伦敦,London,51.51,-0.13,Europe/London'],
++    ['中南美洲', 'Central and South America', 'saopaulo,圣保罗,São Paulo,-23.55,-46.63,America/Sao_Paulo|buenosaires,布宜诺斯艾利斯,Buenos Aires,-34.60,-58.38,America/Argentina/Buenos_Aires|bogota,波哥大,Bogotá,4.71,-74.07,America/Bogota|mexicocity,墨西哥城,Mexico City,19.43,-99.13,America/Mexico_City'],
++    ['北美洲', 'North America', 'honolulu,檀香山,Honolulu,21.31,-157.86,Pacific/Honolulu|phoenix,凤凰城,Phoenix,33.45,-112.07,America/Phoenix|denver,丹佛,Denver,39.74,-104.99,America/Denver|houston,休斯敦,Houston,29.76,-95.37,America/Chicago|miami,迈阿密,Miami,25.76,-80.19,America/New_York|' +
++      'washington,华盛顿,Washington,38.91,-77.04|toronto,多伦多,Toronto,43.65,-79.38,America/Toronto|vancouver,温哥华,Vancouver,49.28,-123.12,America/Vancouver|seattle,西雅图,Seattle,47.61,-122.33,America/Los_Angeles|boston,波士顿,Boston,42.36,-71.06,America/New_York|' +
++      'chicago,芝加哥,Chicago,41.88,-87.63,America/Chicago|sanfrancisco,旧金山,San Francisco,37.77,-122.42,America/Los_Angeles|losangeles,洛杉矶,Los Angeles,34.05,-118.24|newyork,纽约,New York,40.71,-74.01,America/New_York']
++  ];
++  // The wheel of cities goes round: from Beijing one way lie the other cities of China, the other way New York, Los Angeles and the rest of America.
++  var LIST = [], AT = {};
++  GROUPS.forEach(function (g, k) {
++    var tz = '';
++    g[2].split('|').forEach(function (row) {
++      var c = row.split(','); tz = c[5] || tz;
++      AT[c[0]] = LIST.length; LIST.push({ id: c[0], zh: c[1], en: c[2], lat: +c[3], lon: +c[4], tz: tz, group: k });
++    });
++  });
++  function city(id) { return Object.prototype.hasOwnProperty.call(AT, id) ? LIST[AT[id]] : null; }
++
++  // ---- the clock there ----
++  var CLOCKS = {};
++  function ahead(c, ms) { // hours the clock of this city was ahead of Greenwich at a moment (milliseconds, universal time)
++    var f = CLOCKS[c.tz], v = {}; ms = Math.round(ms / 1000) * 1000;
++    try {
++      if (!f) f = CLOCKS[c.tz] = new Intl.DateTimeFormat('en-US', { timeZone: c.tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
++      f.formatToParts(new Date(ms)).forEach(function (p) { v[p.type] = p.value; });
++      var h = (Date.UTC(+v.year, v.month - 1, +v.day, +v.hour % 24, +v.minute, +v.second) - ms) / 3600000;
++      if (isFinite(h)) return h;
++    } catch (e) { /* a browser that does not know the zone */ }
++    return Math.round(c.lon / 15);
++  }
++  // hour: what the clock there showed, as a decimal. Where the clocks went back, one hour was shown twice: the first of the two is taken, still in summer
++  // time. An hour skipped in spring is read by the clock as it was before the change.
++  function offset(c, y, m, d, hour) {
++    var local = Date.UTC(y, m - 1, d) + Math.round(hour * 3600000), a = ahead(c, local - 86400000 - c.lon / 15 * 3600000), b = ahead(c, local + 86400000 - c.lon / 15 * 3600000);
++    if (ahead(c, local - a * 3600000) === a) return a;
++    return ahead(c, local - b * 3600000) === b ? b : a;
++  }
++  function summer(c, y, m, d, hour) { // hours of summer time in what the clock showed: the double-hour is told by the plain time
++    var plain = Math.min.apply(null, [Date.UTC(y, 0, 1, 12), Date.UTC(y, 6, 15, 12), Date.UTC(y, 11, 1, 12)].map(function (ms) { return ahead(c, ms); })), more = offset(c, y, m, d, hour) - plain;
++    return more > 0.4 && more < 2.1 ? more : 0; // north or south, one of the three days is on plain time
++  }
++
++  // ---- where the wheel starts ----
++  function fallback(lang, zone) { // the city offered first: Beijing to a reader of Chinese, otherwise one whose clock is this device's
++    var l = String(lang || '').toLowerCase(), now = Date.now(), half = now + 182 * 86400000, dev;
++    if (/^zh/.test(l)) return /hk/.test(l) ? 'hongkong' : /mo$/.test(l) ? 'macau' : /tw|hant/.test(l) ? 'taipei' : 'beijing';
++    function first(fits) { // the best known of them: it stands first in its group, in North America last (nearest to Beijing going the other way)
++      var got = LIST.filter(fits); return got.length ? got[got[0].group === GROUPS.length - 1 ? got.length - 1 : 0].id : null;
++    }
++    dev = [-new Date(now).getTimezoneOffset() / 60, -new Date(half).getTimezoneOffset() / 60];
++    function same(c) { return ahead(c, now) === dev[0] && ahead(c, half) === dev[1]; }
++    return first(function (c) { return c.tz === zone; }) || first(function (c) { return same(c) && c.tz.split('/')[0] === String(zone).split('/')[0]; }) || first(same) || 'newyork';
++  }
++  root.TSBirthplace = { list: LIST, city: city, index: function (id) { return AT[id]; }, offset: offset, summer: summer, ahead: ahead, fallback: fallback,
++    groups: GROUPS.map(function (g, k) { return { zh: g[0], en: g[1], cities: LIST.filter(function (c) { return c.group === k; }) }; }) };
+ })(typeof window !== 'undefined' ? window : module.exports);
+ 
+ </script>
+@@ -12488,7 +12615,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+ 
+   /* ---------- what is kept on the device ---------- */
+-  var S = { lang: 'both', birth: '', btime: '', btz: 'here', gender: '', R: {}, opened: null, hintSwipe: false, hintPic: false, hintHold: false, hintBead: false, pair: null, pendingDiet: false }; // pair: { name, birth } of one other person, kept on this device only
++  var S = { lang: 'both', birth: '', btime: '', btz: 'here', gender: '', R: {}, opened: null, hintSwipe: false, hintPic: false, hintHold: false, hintBead: false, pair: null, pendingDiet: false, askedHour: false }; // pair: { name, birth } of one other person, kept on this device only. btz: a city of birthplace.js; or, from before there were cities, 'here' or hours from Greenwich. askedHour: the hour of birth has been given or declined, and is not asked for again
+   try {
+     var sv = firstVisit ? null : JSON.parse(localStorage.getItem(KEY) || 'null'), old = null;
+     if (!sv) for (var oi = 0; oi < OLD.length && !old; oi++) old = JSON.parse(localStorage.getItem(OLD[oi]) || 'null');
+@@ -12517,7 +12644,8 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   var T = {
+     meTitle: ['First, your birthday', '先告诉我你的生日'],
+     meNote: ['It is used only to draw your chart and your four pillars, and it stays on this device.', '只用来排你的星盘和八字，存在这台设备上。'],
+-    btime: ['Time of birth (optional: for the Moon and the hour pillar)', '出生时间（可以不填，用来定月亮和时柱）'], btz: ['Time zone you were born in', '出生地的时区'], tzHere: ['Same as where I am now', '和我现在所在的地方一样'],
++    btime: ['Time of birth (optional: for the Moon, the hour pillar and the houses)', '出生时间（可以不填，用来定月亮、时柱和十二宫）'], btz: ['City of birth, or the nearest (for the rising sign)', '出生城市，没有就选最近的（用来定上升）'],
++    tzHere: ['Not given: this device’s time zone', '不填，按这台设备的时区'], tzOnly: ['Only the time zone (no rising sign)', '只知道时区（没有上升）'],
+     birth: ['Birthday', '生日'], gender: ['Sex (sets the ten-year luck cycle, optional)', '性别（用来排大运，可以不选）'],
+     diet: ['Anything you do not eat or drink', '忌口'], meDone: ['Done', '好了'],
+     pairHead: ['Someone else (optional)', '另一个人（可以不填）'], pairNote: ['Add one person. Then turn the bead to the seventh house: both your guardians come out.', '加一个人。然后把珠子转到第七宫：你俩的守护者一起出来。'], pairName: ['Their name', 'TA 的名字'], pairBirth: ['Their birthday', 'TA 的生日'], pairTag: ['You × {N} · today', '你 × {N} · 今天'],
+@@ -12527,8 +12655,8 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     cancel: ['Cancel', '取消'],
+     more: ['Reset', '重置'], reseal: ['Ask my mood again', '重新问一次心情'], wipe: ['Start over', '清空重来'], wipeSure: ['Tap again: this forgets the birthday too', '再点一次：连生日一起清掉'],
+     resetNote: ['“Ask my mood again” turns the three cards face down, to draw once more today. “Start over” also forgets the birthday kept on this device, for the next person.', '「重新问一次心情」把三张牌扣回去，今天再抽一次。「清空重来」连这台设备上记的生日一起忘掉，换个人用。'],
+-    how: ['How it works. First card: your chart. The reading uses the sky at local noon, with a new day starting at 4 a.m. The transiting planet closest to a major aspect to your birth chart, relative to its allowed orb, guides all twelve houses. The Moon guides you when no major aspect falls within range. Without a birth time we use noon. After the draw the inner wheel returns to your birth chart. Today’s Moon sets the mood of the day, and the house it falls in for you decides where to go. The four charms under the wheel are fire, earth, air and water: the large bright one is today’s Moon, the ringed one is your Sun. Press and hold the chart and the gold leaf comes away: under it your four pillars are stitched, with your ten-year pillars and the pillars of this year, this month and today. The other three cards lie face down until you say how you feel. Your mood changes what the cards are made of; the element of the day sets the lucky color and the flavor; your age, the hour and anything you do not eat set the limits. Two things hang under each: the element of the day, and the sky of the day, which is the two planets standing closest to an exact angle, with that angle between them. Tap either to read it. A card is fixed once it is turned, and tomorrow’s is not shown until tomorrow. Times are clock time, not true solar time; planets are good to about a quarter of a degree; there is no rising sign, because that needs the place of birth. A tradition, not a science.',
+-      '怎么算的。第一张牌看行运。每天凌晨四点换签，星位取签日当地正午。没填出生时间时，本命盘按所选时区的正午估算。把十颗行运星与本命星的主相位按偏差占容许度的比例比较，最接近的一颗守护你走完十二宫。每一宫的解读看当天落入的行星和触及该宫本命星的相位。没有主相位时由月亮带路。出签后内盘回到本命盘。今天的月亮给今天的心情，它落在你的第几宫决定去哪。星盘下面挂的四枚是火、土、风、水：大而亮的是今天月亮所在的那一象，带外圈的是你太阳的那一象。长按星盘，金箔会剥落，底下一针一线绣着你的八字、大运，还有今年、这个月和今天的干支。另外三张牌扣着，要你说了心情才翻开：心情决定整副牌用什么材质、什么图案；当天的五行决定幸运色和口味；年龄、时辰和忌口只管能不能。每张牌下面挂两样：当天的五行，和当天的星象，就是离正相位最近的两颗行星，中间是它们的相位，点一下有说明。一张牌翻开就不再变，明天的要到明天才给。时辰按钟表时间，没有换真太阳时；行星位置精确到四分之一度左右；没有上升星座，因为那需要出生地。这是传统说法，不是科学。'],
++    how: ['How it works. First card: your chart. The reading uses the sky at local noon, with a new day starting at 4 a.m. The transiting planet closest to a major aspect to your birth chart, relative to its allowed orb, guides all twelve houses. The Moon guides you when no major aspect falls within range. Your hour and city of birth settle three things: where your Moon stood, your hour pillar, and your rising sign, from which your twelve houses are then counted. Without them the chart is an estimate for noon: the Moon may be up to half a sign off, there is no hour pillar, and the houses are counted from your Sun sign. After the draw the inner wheel returns to your birth chart. Today’s Moon sets the mood of the day, and the house it falls in for you decides where to go. The four charms under the wheel are fire, earth, air and water: the large bright one is today’s Moon, the ringed one is your Sun. Press and hold the chart and the gold leaf comes away: under it your four pillars are stitched, with your ten-year pillars and the pillars of this year, this month and today. The other three cards lie face down until you say how you feel. Your mood changes what the cards are made of; the element of the day sets the lucky color and the flavor; your age, the hour and anything you do not eat set the limits. Two things hang under each: the element of the day, and the sky of the day, which is the two planets standing closest to an exact angle, with that angle between them. Tap either to read it. A card is fixed once it is turned, and tomorrow’s is not shown until tomorrow. The hour is the clock’s at your place of birth, with summer time taken off for the hour pillar; it is not true solar time. Planets are good to about a quarter of a degree. A tradition, not a science.',
++      '怎么算的。第一张牌看行运。每天凌晨四点换签，星位取签日当地正午。出生的时辰和城市定三样：月亮的准确位置、八字的时柱、上升星座，十二宫就从上升数起。没填的话，本命盘按正午估算，月亮可能差出半个星座，没有时柱，十二宫改从太阳星座数。把十颗行运星与本命星的主相位按偏差占容许度的比例比较，最接近的一颗守护你走完十二宫。每一宫的解读看当天落入的行星和触及该宫本命星的相位。没有主相位时由月亮带路。出签后内盘回到本命盘。今天的月亮给今天的心情，它落在你的第几宫决定去哪。星盘下面挂的四枚是火、土、风、水：大而亮的是今天月亮所在的那一象，带外圈的是你太阳的那一象。长按星盘，金箔会剥落，底下一针一线绣着你的八字、大运，还有今年、这个月和今天的干支。另外三张牌扣着，要你说了心情才翻开：心情决定整副牌用什么材质、什么图案；当天的五行决定幸运色和口味；年龄、时辰和忌口只管能不能。每张牌下面挂两样：当天的五行，和当天的星象，就是离正相位最近的两颗行星，中间是它们的相位，点一下有说明。一张牌翻开就不再变，明天的要到明天才给。时辰按出生地的钟表时间，时柱已经减掉夏令时，没有换真太阳时；行星位置精确到四分之一度左右。这是传统说法，不是科学。'],
+     close: ['Close', '关闭'], saveTitle: ['Save the card you are looking at', '保存现在这张牌'], savePng: ['Save image', '保存图片'], saveGif: ['Save GIF', '保存动图'],
+     working: ['Working…', '正在生成…'], saved: ['Saved.', '已保存。'], savedAlt: ['Saved. If nothing downloaded, press and hold the image below.', '已保存。没看到的话，长按下面的图片。'],
+     hold: ['Press and hold the image below to save it.', '长按下面的图片保存。'], declined: ['Not saved.', '没有保存。'],
+@@ -12560,36 +12688,46 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+      one which comes late never changes a card in the middle of a movement: it is let in at a quiet moment (lateOwn). */
+   var PX = window.TSPics || null, PIC_WAIT = 1200, HAVE = (function () { var o = {}; (window.TSFood ? window.TSFood.ids() : []).forEach(function (id) { o[id] = 1; }); (PX ? PX.ids() : []).forEach(function (id) { o[id] = 1; }); return o; })();
+   function pickIds(card) { return card ? SLOTS.map(function (k) { return card.picks[k] ? card.picks[k].id : ''; }).filter(Boolean) : []; }
+-  function cardInput(op) { return { y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: op.mood, energy: op.energy === undefined ? null : op.energy, natal: D.planets, system: 'mix', where: 'anywhere', part: op.part, restrictions: S.R, have: HAVE }; }
++  function cardInput(op) { return { y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: op.mood, energy: op.energy === undefined ? null : op.energy, natal: D.planets, asc: D.asc, system: 'mix', where: 'anywhere', part: op.part, restrictions: S.R, have: HAVE }; }
+   function ownNow(card) { if (PX) pickIds(card).forEach(function (id) { if (PX.ready(id)) V.own[id] = 1; }); }
+   function lateOwn() { if (!PX || !D.card) return; var ids = pickIds(D.card); for (var i = 0; i < ids.length; i++) if (PX.ready(ids[i]) && !V.own[ids[i]]) { V.own[ids[i]] = 1; return; } } // one at a time: each means a face cut again
+   var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, own: {}, picsWait: false, seed: Math.floor(Math.random() * 1e9), deals: 0, kinds: [0, 1, 2, 3], note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0,
+     bead: { a: null, to: null, on: 0, sign: -1, t0: null, seen: 0, ring: null, say: null, demo: null, shown: false, cross: [], fastUntil: 0, done: false, next: null, told: {}, day: '', sig: '', trail: [], trailA: null, react: null, pending: null, taps: [0, 0, 0, 0] } };
+   var Oracle = window.TSOracle;
+   var D = {}, geo = Sc.geo(), L = null, fontsReady = false, clock = 0;
+-  function birthJd() { var tm = /^(\d{2}):(\d{2})$/.exec(S.btime || ''), hour = tm ? +tm[1] + (+tm[2]) / 60 : null, tz = S.btz === 'here' || S.btz === '' || isNaN(+S.btz) ? -new Date(D.b[0], D.b[1] - 1, D.b[2], 12).getTimezoneOffset() / 60 : +S.btz; return E.jdn(D.b[0], D.b[1], D.b[2]) - 0.5 + ((hour === null ? 12 : hour) - tz) / 24; } // the moment of birth: the clock time given, in the time zone given; without a time, noon
++  // The moment of birth: the clock time given, at the place given; without a time, noon. A city brings the history of its own clock, summer time included,
++  // and its place on the Earth, from which comes the sign that was rising (asc). Hours from Greenwich, or 'here' (this device's zone), are from before there
++  // were cities: they place the moment and give no rising sign. hour: as the clock showed it; plain: without summer time, as the hour pillar takes it.
++  var Born = window.TSBirthplace;
++  function birthMoment(b, btime, btz) {
++    var tm = /^(\d{2}):(\d{2})$/.exec(btime || ''), hour = tm ? +tm[1] + (+tm[2]) / 60 : null, city = Born.city(btz), at = hour === null ? 12 : hour;
++    var tz = city ? Born.offset(city, b[0], b[1], b[2], at) : btz === 'here' || btz === '' || isNaN(+btz) ? -new Date(b[0], b[1] - 1, b[2], 12).getTimezoneOffset() / 60 : +btz;
++    var jd = E.jdn(b[0], b[1], b[2]) - 0.5 + (at - tz) / 24, less = city && hour !== null ? Born.summer(city, b[0], b[1], b[2], hour) : 0;
++    return { jd: jd, hour: hour, plain: hour === null ? null : Math.max(0, hour - less), summer: less, asc: city && hour !== null ? E.ascendant(jd, city.lat, city.lon) : null };
++  }
++  function birthJd() { return birthMoment(D.b, S.btime, S.btz).jd; }
+   function compute() {
+     var n = now(), c = E.context(n), z = Z(), en = N();
+     D.ctx = c; D.half = (c.part === 'dinner' || c.part === 'late') ? 'night' : 'day';
+     var b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.birth || '');
+     D.b = b ? [+b[1], +b[2], +b[3]] : null;
+-    var nj = n.getTime() / 86400000 + 2440587.5, bj = D.b ? birthJd() : null;
++    var nj = n.getTime() / 86400000 + 2440587.5, born = D.b ? birthMoment(D.b, S.btime, S.btz) : null, bj = born ? born.jd : null; D.asc = born ? born.asc : null;
+     D.planets = E.planets(D.b ? bj : nj);
+     D.transit = E.planets(c.jd);
+-    D.person = D.b ? E.person(D.b[0], D.b[1], D.b[2], D.planets) : null;
++    D.person = D.b ? E.person(D.b[0], D.b[1], D.b[2], D.planets, D.asc) : null;
+     // Use the same instant as the natal wheel, including its noon estimate
+     // on days when the Moon changes sign and the birth time is unknown.
+     D.wings = D.person ? { sun: D.person.sunSign, moon: Math.floor(D.person.moonLon / 30) } : null;
+     if (S.opened && S.opened.near && S.opened.key !== c.key) { delete S.opened.near; save(); } /* the places kept with a card go with its day (nearby.js) */
+     D.open = !!(D.person && S.opened && S.opened.key === c.key && S.opened.half === D.half && E.MOODS[S.opened.mood]);
+     D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && S.opened.near && NB) NB.overlay(D.card, S.opened.near, E, HAVE); if (D.card && PX) PX.load(pickIds(D.card)); // her pictures of the three are sent for as soon as the three are known
+-    D.house = D.person ? E.mod(c.moonSign - D.person.sunSign, 12) + 1 : 0;
++    D.house = D.person ? E.mod(c.moonSign - D.person.houseSign, 12) + 1 : 0;
+     D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: D.planets, sky: D.transit, guard: previewGuardian() }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
+     D.pair = null; (function () { var pm = S.pair && /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.pair.birth || ''); if (!D.person || !pm || !E.pairOfDay) return; var other = E.person(+pm[1], +pm[2], +pm[3]), pr = E.pairOfDay(D.person, other, c, D.planets), nm = (S.pair.name || '').trim() || 'TA'; D.pair = { name: nm, pr: pr, words: E.pairWords(pr, [nm, nm]) }; if (window.TSGuardian && window.TSGuardian.has(pr.b.who)) window.TSGuardian.want(pr.b.who); })(); /* the card for two: the other person's guardian today, and how the two stand */
+     if (window.TSGuardian) { if (D.bead) window.TSGuardian.want(speaker()); MOOD_ORDER.forEach(function (k) { window.TSGuardian.want('win-' + k); }); ['flames', 'rays', 'clouds', 'poppies', 'water', 'feast', 'props'].forEach(function (k) { window.TSGuardian.want('fx-' + k); }); } // what the firefly on the rim has to say in each house today
+     // Compute the landing spot now, but leave the rim empty until the transit reveal.
+     D.beadHome = Sc.beadRest(c.moonSign, D.transit, E.mod(c.moonLon, 30) < 15 ? 23 : 7, speaker());
+-    var bday = c.key + '|' + (D.person ? D.person.key + '|' + bj : '');
++    var bday = c.key + '|' + (D.person ? D.person.key + '|' + bj + '|' + D.person.houseSign : '');
+     D.luck = E.todayLuck(D.person, c);
+     D.phase = D.luck ? D.luck.phase : E.todayPhase(c);
+     if (V.bead.a === null || V.bead.day !== bday) {
+@@ -12604,17 +12742,16 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (D.bead) {
+       var bsig = bday + '|' + S.lang + '|' + (D.open ? S.opened.mood : ''); if (V.bead.sig !== bsig) { V.bead.sig = bsig; V.bead.say = null; V.bead.next = null; } // a line already said is left alone unless the day, the language or the mood has changed under it
+     }
+-    var ms = E.SIGNS[c.moonSign], hs = D.person ? E.HOUSES[D.house] : null;
++    var ms = E.SIGNS[c.moonSign], hs = D.person ? E.houseSays(D.person, D.house) : null;
+     D.todayEl = E.ELS.indexOf(E.STEMS[c.pillar.stem].el); D.youEl = D.person ? E.ELS.indexOf(D.person.dmEl) : -1;
+     D.todayW = c.moonSign % 4; D.youW = D.person ? D.person.sunSign % 4 : -1; D.look = D.open ? S.opened.mood : null;
+     if (D.bead && D.bead.guard && !window.TSPortraits.want(D.bead.guard.who) && window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false) window.TSPuppet.prepare(D.bead.guard.who, D.youEl >= 0 ? E.ELS[D.youEl] : null, D.look); // her pieces are sent for, and coloured for this person and this mood, ahead of the moment she is wanted
+     D.bz = null; D.timed = false;
+     D.sky = E.aspectOfDay(c.jd); D.skyWords = E.aspectWords(D.sky); // the sky of the card day: the same from its first hour to its last
+     if (D.b) { // the moment of birth: the clock time given, in the time zone given; without a time, noon
+-      var tm = /^(\d{2}):(\d{2})$/.exec(S.btime || ''), hour = tm ? +tm[1] + (+tm[2]) / 60 : null;
+-      var pl = E.pillarsAt(bj, D.b[0], D.b[1], D.b[2], hour), lk = E.luck(pl, S.gender, bj, D.b[0]), cur = -1, np = E.pillarsAt(nj, c.y, c.m, c.d, null);
++      var pl = E.pillarsAt(bj, D.b[0], D.b[1], D.b[2], born.plain), lk = E.luck(pl, S.gender, bj, D.b[0]), cur = -1, np = E.pillarsAt(nj, c.y, c.m, c.d, null);
+       if (lk) lk.list.forEach(function (l, k) { if ((nj - bj) / 365.2425 >= l.age) cur = k; });
+-      D.timed = hour !== null;
++      D.timed = born.hour !== null;
+       D.bz = { ground: D.youEl >= 0 ? E.ELS[D.youEl] : 'none', pillars: pl, luck: lk ? { list: lk.list, cur: cur } : null, en: en,
+         flow: [{ zh: '流年', en: String(np.year ? c.y : c.y), pillar: np.year }, { zh: '流月', en: 'THIS MONTH', pillar: np.month }, { zh: '今日', en: 'TODAY', pillar: c.pillar }] };
+     }
+@@ -12640,9 +12777,12 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     }
+   }
+   function here() { return clamp(Math.round(V.to), 0, 3); }
+-  function inviting() { return !V.ask && !V.mood && !window.__TS_ASK_OFF && (!D.person || S.pendingDiet); }
++  // Whoever has given a birthday and no hour is asked for the hour, once. An answer ends it, and so does saying that it is not known.
++  function hourWanted() { return !!D.person && !S.btime && !S.askedHour; }
++  function nextAsk() { return !D.person ? 'birth' : hourWanted() ? 'time' : 'diet'; }
++  function inviting() { return !V.ask && !V.mood && !window.__TS_ASK_OFF && (!D.person || S.pendingDiet || hourWanted()); }
+   function transitView() {
+-    return !!(D.person && !S.pendingDiet && !D.open && !V.ask && !window.__TS_ASK_OFF);
++    return !!(D.person && !S.pendingDiet && !hourWanted() && !D.open && !V.ask && !window.__TS_ASK_OFF);
+   }
+   // Keep the painted wheel, hit targets and text on one chart throughout a reading.
+   function readingSky() {
+@@ -12661,15 +12801,15 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (inviting() && !V.note) return {
+       kick: both('今日星盘', 'THE SKY TODAY'),
+       hz: Z() ? '轻点这张牌' : '', he: N() ? 'Tap the card' : '',
+-      bz: Z() ? (S.pendingDiet ? '继续选择忌口。' : '填上生日，看你的行运。') : '',
+-      be: N() ? (S.pendingDiet ? 'Choose what to avoid.' : 'Enter your birthday to see your transits.') : '', hint: ''
++      bz: Z() ? (hourWanted() ? '补上出生的时辰。' : S.pendingDiet ? '继续选择忌口。' : '填上生日，看你的行运。') : '',
++      be: N() ? (hourWanted() ? 'Add the hour you were born.' : S.pendingDiet ? 'Choose what to avoid.' : 'Enter your birthday to see your transits.') : '', hint: ''
+     };
+     if (asking()) {
+       var a = V.ask, v = a.cap, b = a.drum, regular = b && !a.confirmDefault && a.seal.lit !== null || !b && !a.last;
+       return { kick: a.say.l1, hz: Z() ? (regular ? a.say.l2 : v.hz) : '',
+         he: N() ? (regular ? a.say.l3 || a.say.l2 : v.he) : '',
+-        bz: regular ? v.hz : v.bz, be: regular ? v.he : v.be,
+-        hint: b && regular ? both('仅存本机', 'ON THIS DEVICE ONLY') : '' };
++        bz: regular ? v.hz : v.bz, be: regular ? v.he : v.be, live: a.step === 'time' && regular,
++        hint: !b || !regular ? '' : a.step === 'time' ? both('城市就近选', 'THE NEAREST CITY WILL DO') : both('仅存本机', 'ON THIS DEVICE ONLY') };
+     }
+     if (V.note) return V.note;
+     var i = clamp(Math.round(V.pos), 0, 3), C = D.capFront;
+@@ -12697,8 +12837,10 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   // Tapping a sign, a lancet or a planet puts its note where the day's words were, until the next tap.
+   var NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+   function signCap(i) {
+-    var sg = E.SIGNS[i], h = D.person ? E.mod(i - D.person.sunSign, 12) + 1 : 0, bz = [E.EL_ZH[sg.el] + '象星座，' + sg.rulerZh + '主管。'], be = [cap1(sg.el) + ' sign, ruled by ' + sg.ruler + '.'];
+-    if (D.person && i === D.person.sunSign) { bz.push('这是你的太阳星座。'); be.push('This is your Sun sign.'); }
++    var sg = E.SIGNS[i], h = D.person ? E.mod(i - D.person.houseSign, 12) + 1 : 0, bz = [E.EL_ZH[sg.el] + '象星座，' + sg.rulerZh + '主管。'], be = [cap1(sg.el) + ' sign, ruled by ' + sg.ruler + '.'];
++    var up = !!D.person && D.person.ascLon !== null && i === D.person.houseSign, busy = i === D.ctx.moonSign || i === Math.floor(D.ctx.sunLon / 30); // busy: more is to be said of this sign, and there are two lines for all of it
++    if (D.person && i === D.person.sunSign) { bz.push(up ? '这是你的太阳和上升星座。' : '这是你的太阳星座。'); be.push(up ? 'Your Sun and rising sign.' : 'This is your Sun sign.'); }
++    else if (up) { bz.push('这是你的上升星座' + (busy ? '。' : '，十二宫从这里数起。')); be.push('This is your rising sign' + (busy ? '.' : ': your houses start here.')); }
+     if (i === D.ctx.moonSign) { bz.push('月亮今天在这里。'); be.push('The Moon is here today.'); }
+     if (i === Math.floor(D.ctx.sunLon / 30)) { bz.push('太阳这个月在这里。'); be.push('The Sun is here this month.'); }
+     return { kick: both(sg.zh + '座', sg.en.toUpperCase()), hz: Z() ? (h ? '你的第' + NUM[h] + '宫 · ' + HOUSE[h][1] : sg.zh + '座') : '', he: N() ? (h ? 'Your ' + ORD[h] + ' house · ' + HOUSE[h][0] : sg.en) : '', bz: Z() ? bz.join('') : '', be: N() ? be.join(' ') : '' };
+@@ -12906,7 +13048,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+       t: t, lang: S.lang, geo: geo, sky: st, reduced: reduced, capUnits: Z() && N() ? 178 : 134,
+       ground: ground, chartGround: chartGround(), look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, readingSky: during, guardian: speaker(), planets: during ? D.transit : D.planets, transit: D.person ? D.transit : null, aspect: D.sky, selSky: !!V.selSky, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
+       bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, own: V.own, reveals: V.kinds,
+-      moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.sunSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
++      moonSign: c.moonSign, sunSign: Math.floor(c.sunLon / 30), house: D.person ? c.moonSign : -1, lon0: D.person ? D.person.houseSign * 30 : 0, sunLon: c.sunLon, moonLon: c.moonLon,
+       wings: D.wings, dm: D.person ? D.person.dm : -1, bead: beadShown(t) && V.bead.a !== null ? { a: V.bead.a, on: V.bead.on, flight: V.bead.flight, guide: V.bead.guide, baseAngle: V.bead.to, sign: V.bead.sign, t0: V.bead.t0, ring: V.bead.ring, say: V.bead.say, trail: V.bead.trail, fresh: !S.hintBead, card: here(), react: V.bead.react, niche: V.bead.niche || null, sky: V.bead.sky || null } : null,
+       moodBead: V.mood && D.bead ? window.TSFirefly.read(V.mood.fly, t, S.lang) : null,
+       duty: V.duty ? dutyState() : null,
+@@ -13018,7 +13160,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     requestAnimationFrame(frame);
+   }
+ 
+-  /* ---------- birthday and diet on the first card ---------- */
++  /* ---------- birthday, hour and diet on the first card ---------- */
+   var Cal = window.TSCalendar, Ask = Sc.ask;
+   function asking() { return !!V.ask; }
+   function startCards(landed) {
+@@ -13033,7 +13175,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var ready = V.t0 === null ? clock : V.t0 + 1.3;
+     if (inviting()) {
+       V.kinds[0] = 5;
+-      startAsk(D.person ? 'diet' : 'birth', ready);
++      startAsk(nextAsk(), ready);
+     } else if (transitView()) {
+       V.transitAt = ready;
+       queueFlight(V.transitAt + 1.4); // restored without the notice: let the rim settle first
+@@ -13054,30 +13196,61 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (!inviting() || V.sheet || V.boot < 3 || (e.detail && coverPress && coverPress.moved)) return;
+     V.t0 = null; V.travel = 1; V.kickAt = null;
+     buzz(9);
+-    startAsk(D.person ? 'diet' : 'birth', clock);
++    startAsk(nextAsk(), clock);
+   });
+-  function startAsk(step, t) {
++  function startAsk(step, t, from) { // step: birth, time or diet. from: the step it was gone back from, to which "back" leads again
+     clearNote(); drag = V.press = V.duty = null;
+     V.to = V.pos = 0; V.par = [0, 0]; V.parAt = -9; stopReading();
+-    var birth = step === 'birth', on = reduced ? clock : t + .08;
+-    var a = V.ask = { step: step, opening: on > clock, say: { t0: on }, seal: { on: on, lit: on } };
++    var on = reduced ? clock : t + .08;
++    var a = V.ask = { step: step, from: from || null, opening: on > clock, say: { t0: on }, seal: { on: on, lit: on } };
+     var ground = chartGround();
+-    if (birth) {
++    if (step !== 'diet') warmCities();
++    if (step === 'birth') {
+       a.drum = { on: on, list: Cal.create(now(), S.birth) };
+       Ask.warm(ground, S.lang === 'en');
++    } else if (step === 'time') {
++      a.drum = { on: on, clock: true, list: hourWheels() };
++      Ask.warm(ground, S.lang === 'en', true);
+     } else {
+       a.medals = { on: on, instant: reduced, list: Ask.MEDALS.map(function (key) { return { key: key, on: !!S.R[key] }; }) };
+       Ask.warmMedals(ground);
+     }
+     sync();
+   }
++  // The hour and the city, on the calendar's own drum. Noon stands there first, as it did in the estimate, and a city chosen from the language and the clock of this device.
++  var NOON = '12:00', DOUBLE = E.BRANCHES.map(function (b) { return b.zh; });
++  function doubleHour(h) { return DOUBLE[E.mod(Math.floor((h + 1) / 2), 12)]; } // each of the twelve holds two hours of the clock, the first of them from eleven at night
++  function hourWheels() {
++    var tm = /^(\d{2}):(\d{2})$/.exec(S.btime || NOON), zone = '', i, city, heads = {};
++    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* an old browser */ }
++    city = Cal.wheel(0, Born.list.length, Born.index(Born.city(S.btz) ? S.btz : Born.fallback(navigator.language, zone)), true);
++    city.om = 4.2; city.size = 46; // the longest of the wheels: thrown, it runs on, so that no city is far
++    for (i = 0; i < Born.list.length; i++) if (Born.list[i].group !== Born.list[E.mod(i - 1, Born.list.length)].group) heads[i] = true;
++    city.first = heads;
++    return [Cal.wheel(0, 24, +tm[1], true), Cal.wheel(0, 60, +tm[2], true), city];
++  }
++  function hourGiven(a) { // what the three wheels say as they stand
++    var v = a.drum.list.map(Cal.value), time = two(v[0]) + ':' + two(v[1]), c = Born.list[v[2]], m = birthMoment(D.b, time, c.id);
++    return { time: time, city: c, summer: m.summer, double: doubleHour(Math.floor(m.plain)), rising: m.asc === null ? null : E.SIGNS[Math.floor(m.asc / 30)] };
++  }
++  function warmCities() { // the names on the wheel are asked of the web font ahead of time, in the one weight they are set in
++    var w = $('cityWarm'), k = S.lang === 'en' ? 'en' : 'zh';
++    if (w.getAttribute('data-s') === k) return;
++    w.setAttribute('data-s', k); w.textContent = Born.list.map(function (c) { return c[k]; }).join(' ') + (k === 'en' ? '' : DOUBLE.join('') + '时上升夏令已减');
++  }
+   function askText(a) {
+-    var birth = !!a.drum, zh = birth ? '你是哪天出生的？' : '有什么需要忌口的？';
+-    var en = birth ? 'When were you born?' : 'What shall I leave off your table?';
+-    a.say.l1 = birth ? both('生辰', 'BIRTH DATE') : both('饮食偏好', 'FOOD PREFERENCES'); a.say.l2 = Z() ? zh : en; a.say.l3 = Z() && N() ? en : '';
++    var birth = a.step === 'birth', hour = a.step === 'time';
++    var zh = birth ? '你是哪天出生的？' : hour ? '几点出生，在哪座城市？' : '有什么需要忌口的？';
++    var en = birth ? 'When were you born?' : hour ? 'At what hour, and in which city?' : 'What shall I leave off your table?';
++    a.say.l1 = birth ? both('生辰', 'BIRTH DATE') : hour ? both('时辰', 'BIRTH HOUR') : both('饮食偏好', 'FOOD PREFERENCES'); a.say.l2 = Z() ? zh : en; a.say.l3 = Z() && N() ? en : '';
+     if (birth) {
+       a.drum.en = S.lang === 'en';
+       a.drum.list[1].names = a.drum.en ? Cal.months : null;
++    } else if (hour) {
++      a.drum.en = S.lang === 'en';
++      a.drum.list[0].side = Z() ? a.drum.list[0].sides || (a.drum.list[0].sides = Array.apply(null, { length: 24 }).map(function (x, h) { return doubleHour(h); })) : null;
++      a.drum.list[2].names = Born.list.map(function (c) { return a.drum.en ? c.en : c.zh; });
++      a.drum.list[2].face = SERIF_FACE; a.drum.list[2].latin = a.drum.en;
+     } else {
+       var tags = {
+         pork: ['猪肉', 'Pork'], beef: ['牛肉', 'Beef'], seafood: ['海鲜', 'Seafood'], nuts: ['坚果芝麻', 'Nuts/Sesame'],
+@@ -13092,9 +13265,22 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     }
+     updateAsk(a);
+   }
++  var SERIF_FACE = Sc.SERIF;
+   function updateAsk(a) {
+     var zh, en, zNote, eNote;
+-    if (a.drum) {
++    if (a.step === 'time') {
++      var g = hourGiven(a);
++      if (g.time !== NOON) a.confirmDefault = false;
++      // What the wheels give, said as they turn: the double-hour, and the sign that was rising.
++      zh = g.double + '时' + (g.summer ? '（已减夏令时）' : '') + (g.rising ? ' · 上升' + g.rising.zh : '');
++      en = g.rising ? g.rising.en + ' rising' : g.time + ', ' + g.city.en;
++      zNote = '选最近的城市，再点月印。'; eNote = 'Choose the nearest city, then tap the seal.';
++      if (a.confirmDefault) {
++        zh = '是中午十二点、' + g.city.zh + '吗？'; en = 'Noon, in ' + g.city.en + '?';
++        zNote = '没错的话，再点一次月印。不知道就点最下面。'; eNote = 'Tap the seal again if so. If you don’t know, say so below.';
++      }
++      $('askSeal').textContent = a.confirmDefault ? both(zh + zNote, en + ' ' + eNote) : both('确认时辰和城市', 'Confirm the hour and city');
++    } else if (a.drum) {
+       var bad = Cal.future(a.drum.list, now());
+       a.seal.lit = bad ? null : a.seal.on;
+       zh = bad ? '这一天还没到呢' : '上下拨好生日，轻点月印';
+@@ -13119,9 +13305,11 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     resized = true;
+     var choices = $('askChoices').children;
+     if (a.drum && choices.length === 3) a.drum.list.forEach(function (d, i) {
++      var v = Cal.value(d), c = a.step !== 'time' ? null : i === 2 ? Born.list[v] : null, said = c ? both(c.zh, c.en) : a.step === 'time' && i === 0 && Z() ? two(v) + ' ' + doubleHour(v) + '时' : a.step === 'time' ? two(v) : String(v);
+       choices[i].setAttribute('aria-valuemax', d.lo + d.n - 1);
+-      choices[i].setAttribute('aria-valuenow', Cal.value(d));
+-      choices[i].textContent = choices[i].getAttribute('aria-label') + ' ' + Cal.value(d);
++      choices[i].setAttribute('aria-valuenow', v);
++      if (a.step === 'time') choices[i].setAttribute('aria-valuetext', said);
++      choices[i].textContent = choices[i].getAttribute('aria-label') + ' ' + said;
+     });
+   }
+   // Equivalent keyboard and screen reader controls for the painted wheels, enamels and seal.
+@@ -13135,23 +13323,26 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     $('flipBtn').hidden = !!a || inviting() || !!V.mood || !!V.oracle || !!V.flash;
+     $('skyBtn').hidden = !!a || inviting() || transitView() || !!V.mood || !!V.flash;
+     $('reseal').disabled = active || inviting();
++    $('askPrev').hidden = !active || a.step !== 'time'; // the hour has two ways out: back to the date, and "I don't know"
+     if (!active) {
+       $('askChoices').textContent = $('askSeal').textContent = '';
+       return;
+     }
+-    var box = $('askChoices'), birth = !!a.drum;
++    var box = $('askChoices'), wheels = !!a.drum, hour = a.step === 'time';
+     askText(a);
+     box.textContent = '';
+     box.setAttribute('aria-label', a.say.l2);
+-    if (!birth) $('askSeal').textContent = both('确认忌口', 'Confirm preferences');
+-    $('askLater').textContent = birth ? (D.person ? both('返回', 'Back') : both('稍后再说', 'Maybe later')) : both('修改生日', 'Change birthday');
+-    (birth ? a.drum.list : a.medals.list).forEach(function (item, i) {
++    if (!wheels) $('askSeal').textContent = both('确认忌口', 'Confirm preferences');
++    $('askLater').textContent = hour ? both('不知道时辰', 'I don’t know the time') : wheels ? (D.person ? both('返回', 'Back') : both('稍后再说', 'Maybe later')) : both('修改生日', 'Change birthday');
++    $('askPrev').textContent = '‹ ' + (Z() ? '生日' : 'Birthday'); $('askPrev').setAttribute('aria-label', both('修改生日', 'Change birthday'));
++    (wheels ? a.drum.list : a.medals.list).forEach(function (item, i) {
+       var b = document.createElement('button'); b.type = 'button'; b.className = 'sr';
+-      if (birth) {
++      if (wheels) {
+         b.setAttribute('role', 'spinbutton'); b.setAttribute('aria-valuemin', item.lo);
+-        b.setAttribute('aria-label', both(['年', '月', '日'][i], ['Year', 'Month', 'Day'][i]));
++        b.setAttribute('aria-label', hour ? both(['时', '分', '出生城市'][i], ['Hour', 'Minute', 'City of birth'][i]) : both(['年', '月', '日'][i], ['Year', 'Month', 'Day'][i]));
+         b.addEventListener('keydown', function (e) {
+           var delta = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 }[e.key];
++          if (delta && item.first && Math.abs(delta) > 1) delta = nextHead(item, delta); // a page of the cities is a part of the world
+           if (delta) { e.preventDefault(); turnAsk(a, i, delta); }
+         });
+         b.addEventListener('click', function () { turnAsk(a, i, 1); });
+@@ -13163,6 +13354,11 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     });
+     updateAsk(a);
+   }
++  function nextHead(d, way) { // how far to the first city of the next part of the world, or of the one before
++    var v = Cal.value(d), k = 0, step = way > 0 ? 1 : -1;
++    do k += step; while (!d.first[E.mod(v + k, d.n)] && Math.abs(k) < d.n);
++    return k;
++  }
+   function turnAsk(a, i, delta) {
+     if (!a || a !== V.ask || a.opening || a.closing || a.cast || drag) return;
+     var d = a.drum.list[i];
+@@ -13178,28 +13374,53 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     save(); syncDiet(); updateAsk(a); buzz(6);
+   }
+   function showTransits() {
++    var first = !V.ask || V.ask.step === 'diet'; // the notice belongs to the first visit; one who only came back to add the hour has had it
+     V.ask = V.duty = null;
+     V.pos = V.to = 0;
+     stopReading();
+     V.transitAt = clock;
+-    V.multiplayerUntil = clock + 2.9;
+-    queueFlight(V.multiplayerUntil);
++    V.multiplayerUntil = first ? clock + 2.9 : null;
++    queueFlight(first ? V.multiplayerUntil : clock + (reduced ? 0 : Ask.REST) + .6);
+     resized = true;
+     clearNote(); sync();
+   }
+   function finishAsk(a) {
+     drag = null;
+-    if (a.drum) { V.ask = null; V.t0 = null; sync(); return; }
+-    S.pendingDiet = false; save();
++    if (a.step === 'birth') { V.ask = null; V.t0 = null; sync(); return; }
++    if (a.step === 'diet') { S.pendingDiet = false; save(); }
++    if (D.open) { V.ask = null; sync(); return; } // the cards of the day are turned already, and nothing has changed them: back to them
+     if (reduced) { showTransits(); return; }
+-    a.say.out = a.seal.go = a.seal.off = a.closing = a.medals.off = clock;
++    a.say.out = a.seal.go = a.seal.off = a.closing = clock;
++    if (a.medals) a.medals.off = clock; else a.drum.off = clock;
+     V.castAt = clock + Ask.SHUT;
+     sync();
+   }
++  // Another moment of birth is another chart: what was turned for the old one is turned face down.
++  function dropCards() {
++    drawVersion++; S.opened = null; V.bake = []; V.why = {}; V.ign[1] = V.ign[2] = V.ign[3] = null; V.bead.pending = null;
++  }
++  function skipHour() { // they do not know it: the chart stays the estimate for noon, and they are not asked again
++    var a = V.ask;
++    if (!asking() || a.step !== 'time' || a.opening || a.cast || a.closing || drag || V.sheet) return;
++    if (S.btime) { S.btime = ''; dropCards(); }
++    S.askedHour = true; save(); compute(); buzz(6);
++    if (S.pendingDiet) startAsk('diet', clock); else finishAsk(a);
++  }
+   function sealAsk() {
+     var a = V.ask;
+     if (!asking() || a.opening || a.cast || a.closing || drag || V.sheet) return;
+     if (!a.drum) { finishAsk(a); return; }
++    if (a.step === 'time') {
++      var g = hourGiven(a);
++      if (!S.btime && g.time === NOON && !a.confirmDefault) { // nobody has touched the hour: is it so, or was it passed over?
++        a.confirmDefault = true; updateAsk(a); return;
++      }
++      if (S.pendingDiet) Ask.warmMedals(chartGround());
++      a.say.out = a.seal.go = clock; buzz(12);
++      a.cast = { time: g.time, city: g.city.id, T: reduced ? clock : performance.now() / 1000 + Ask.GATHER };
++      if (reduced) castAsk(a);
++      return;
++    }
+     if (Cal.future(a.drum.list, now())) { updateAsk(a); return; }
+     // Build once, before starting the flash. A draft never alters the saved birthday.
+     var birth = Cal.date(a.drum.list);
+@@ -13207,17 +13428,27 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+       a.confirmDefault = true; updateAsk(a); return;
+     }
+     var el = E.person.apply(null, birth.split('-').map(Number)).dmEl;
+-    P.plate(el); Ask.warmMedals(el);
++    P.plate(el); Ask.warm(el, S.lang === 'en', true);
+     a.say.out = a.seal.go = clock; buzz(12);
+     a.cast = { birth: birth, T: reduced ? clock : performance.now() / 1000 + Ask.GATHER };
+     if (reduced) castAsk(a);
+   }
+   function castAsk(a) {
+-    S.birth = a.cast.birth; S.pendingDiet = true; S.opened = null;
++    var c = a.cast, hour = a.step === 'time';
++    if (hour) { S.btime = c.time; S.btz = c.city; S.askedHour = true; }
++    else { S.birth = c.birth; S.pendingDiet = true; S.askedHour = false; }
++    dropCards();
+     save(); compute();
+     V.t0 = null; V.travel = 1; V.kinds[0] = 5;
+     V.rebuilt = reduced ? null : clock;
+-    startAsk('diet', clock);
++    if (!hour) startAsk('time', clock);
++    else if (S.pendingDiet) startAsk('diet', clock);
++    else if (reduced) showTransits();
++    else { // come back only to add the hour: the chart is seen for a moment as it now is, and goes on to today
++      a.cast = null; a.drum.off = a.seal.off = a.say.out = clock - 9; a.closing = clock + .7;
++      V.castAt = a.closing + Ask.SHUT;
++      sync();
++    }
+   }
+   function askTick(t) {
+     var a = V.ask;
+@@ -13231,10 +13462,12 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   function askBack() {
+     var a = V.ask;
+     if (!asking() || a.opening || a.cast || a.closing || V.sheet) return;
+-    if (!D.person) finishAsk(a);
+-    else startAsk(a.drum ? 'diet' : 'birth', clock);
++    if (a.step !== 'birth') startAsk('birth', clock, a.step);
++    else if (!D.person) finishAsk(a);
++    else startAsk(a.from || nextAsk(), clock);
+   }
+-  $('askLater').addEventListener('click', askBack);
++  $('askLater').addEventListener('click', function () { if (V.ask && V.ask.step === 'time') skipHour(); else askBack(); });
++  $('askPrev').addEventListener('click', askBack);
+   $('askSeal').addEventListener('click', sealAsk);
+ 
+   function askHit(p) {
+@@ -13266,7 +13499,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var i = g.z.index, d = g.a.drum.list[i], ms = performance.now();
+     var next = g.start + (g.y - p.y) / (L.s * Ask.PITCH);
+     if (!d.cyc) next = clamp(next, 0, d.n - 1);
+-    if (ms > g.at) g.speed = clamp((next - g.prev) * 1000 / (ms - g.at), -36, 36);
++    if (ms > g.at) g.speed = clamp((next - g.prev) * 1000 / (ms - g.at), d.om ? -84 : -36, d.om ? 84 : 36);
+     g.prev = next; g.at = ms; d.held = true;
+     Cal.move(g.a.drum.list, i, next, clock, next); updateAsk(g.a);
+   }
+@@ -13280,7 +13513,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (z.part === 'drum' && g.moved) {
+       var d = a.drum.list[i], v = !cancelled && !reduced && performance.now() - g.at < 90 ? g.speed : 0;
+       d.held = false;
+-      Cal.move(a.drum.list, i, d.p + v * 0.085, clock, d.p, v); updateAsk(a);
++      Cal.move(a.drum.list, i, d.p + v * 0.935 / (d.om || 11), clock, d.p, v); updateAsk(a); // it stops where its own speed would carry it
+       return;
+     }
+     var at = askHit(pos(e));
+@@ -13496,7 +13729,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var phase = castPhase(t == null ? clock : t);
+     return phase == null || phase >= .90;
+   }
+-  function beadHouseOf(sign) { return E.mod(sign - D.person.sunSign, 12) + 1; }
++  function beadHouseOf(sign) { return E.mod(sign - D.person.houseSign, 12) + 1; }
+   function beadLine(pair) { return { l1: '', l2: Z() ? pair[1] : pair[0], l3: Z() && N() ? pair[0] : '' }; }
+   function beadHouseLine(h) { var x = D.bead.list[h], t = Z() ? x.zh : x.en; if (D.open && h === 7 && D.pair && D.bead.guard && window.TSGuardian && window.TSGuardian.has(D.pair.pr.b.who)) { var pw = D.pair.words, zi = Z() ? 1 : 0, pc = E.GUARD_COLOR[D.pair.pr.b.who]; return { l1: (zi ? T.pairTag[1] : T.pairTag[0].toUpperCase()).replace('{N}', zi ? D.pair.name : D.pair.name.toUpperCase()), body: [pw.rel[zi]], roast: pw.topic[zi], l3: pw.lead[zi], tone: 'm', house: 7, fig: D.bead.guard.who, pair: { who: D.pair.pr.b.who, rgb: pc ? pc[2] : null, rel: D.pair.pr.rel, lead: D.pair.pr.lead } }; } /* someone has been added: the house of the person beside you is the two of you today */ return { l1: Z() ? t[0] : t[0].toUpperCase(), body: [t[1] + (Z() ? '' : ' ') + t[2], t[4]], roast: t[3], l3: Z() && N() ? x.en[3] : '', tone: x.rel === 'same' ? 'h' : x.tone, house: h, fig: speaker() }; } // which house and what it keeps; who is there today; what that means; and last its own cheek
+   function beadWhere() {
+@@ -13827,7 +14060,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   $('meDone').addEventListener('click', function () {
+     var v = $('birth').value, pb = $('pairBirth').value, today = now();
+     if (!Cal.valid(v, today) || (pb && !Cal.valid(pb, today))) { say('badBirth'); return; }
+-    V.ask = null; S.pendingDiet = false;
++    V.ask = null; S.pendingDiet = false; S.askedHour = true; // the hour stood in the sheet: left empty there, it is not known
+     var tv = /^\d{2}:\d{2}$/.test($('btime').value) ? $('btime').value : '', zv = $('btz').value || 'here', changed = v !== S.birth || tv !== S.btime || zv !== String(S.btz);
+     if (changed) clearProfileJobs();
+     S.birth = v; S.btime = tv; S.btz = zv;
+@@ -13857,7 +14090,14 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   function sync() {
+     document.documentElement.lang = ui() ? 'zh-Hans' : 'en';
+     Array.prototype.forEach.call(document.querySelectorAll('[data-i]'), function (el) { el.textContent = tr(el.getAttribute('data-i')); });
+-    if (!$('btz').options.length || $('btz').getAttribute('data-l') !== String(ui())) { var zsel = $('btz'), keep = zsel.value || String(S.btz); zsel.textContent = ''; zsel.setAttribute('data-l', String(ui())); [['here', tr('tzHere')]].concat([-10, -9, -8, -7, -6, -5, -4, -3, 0, 1, 2, 3, 3.5, 4, 5, 5.5, 6, 7, 8, 9, 9.5, 10, 12].map(function (h) { var a = Math.abs(h); return [String(h), 'UTC' + (h < 0 ? '−' : '+') + Math.floor(a) + (a % 1 ? ':30' : '') + ({ '8': ui() ? '（中国）' : ' (China)', '9': ui() ? '（日本、韩国）' : ' (Japan, Korea)', '-5': ui() ? '（美东）' : ' (US East)', '-8': ui() ? '（美西）' : ' (US West)', '0': ui() ? '（英国）' : ' (UK)', '1': ui() ? '（欧洲中部）' : ' (Central Europe)', '5.5': ui() ? '（印度）' : ' (India)' }[String(h)] || '')]; })).forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; zsel.appendChild(op); }); zsel.value = keep; if (!zsel.value) zsel.value = 'here'; }
++    if (!$('btz').options.length || $('btz').getAttribute('data-l') !== String(ui())) { // the cities by part of the world, then the plain time zones there were before
++      var zsel = $('btz'), keep = zsel.value || String(S.btz); zsel.textContent = ''; zsel.setAttribute('data-l', String(ui()));
++      var option = function (box, value, text) { var op = document.createElement('option'); op.value = value; op.textContent = text; box.appendChild(op); }, heading = function (text) { var g = document.createElement('optgroup'); g.label = text; zsel.appendChild(g); return g; };
++      option(zsel, 'here', tr('tzHere'));
++      Born.groups.forEach(function (g) { var box = heading(ui() ? g.zh : g.en); g.cities.forEach(function (c) { option(box, c.id, ui() ? c.zh : c.en); }); });
++      var zones = heading(tr('tzOnly')); [-10, -9, -8, -7, -6, -5, -4, -3, 0, 1, 2, 3, 3.5, 4, 5, 5.5, 6, 7, 8, 9, 9.5, 10, 12].map(function (h) { var a = Math.abs(h); return [String(h), 'UTC' + (h < 0 ? '−' : '+') + Math.floor(a) + (a % 1 ? ':30' : '') + ({ '8': ui() ? '（中国）' : ' (China)', '9': ui() ? '（日本、韩国）' : ' (Japan, Korea)', '-5': ui() ? '（美东）' : ' (US East)', '-8': ui() ? '（美西）' : ' (US West)', '0': ui() ? '（英国）' : ' (UK)', '1': ui() ? '（欧洲中部）' : ' (Central Europe)', '5.5': ui() ? '（印度）' : ' (India)' }[String(h)] || '')]; }).forEach(function (o) { option(zones, o[0], o[1]); });
++      zsel.value = keep; if (!zsel.value) zsel.value = 'here';
++    }
+     chips($('gender'), [{ key: 'f', label: tr('gF') }, { key: 'm', label: tr('gM') }, { key: '', label: tr('gN') }], function (k) { return S.gender === k; }, function (k) { S.gender = k; save(); compute(); sync(); });
+     syncDiet();
+     chips($('lang'), [{ key: 'both', label: ui() ? '双语' : 'Both' }, { key: 'zh', label: '中文' }, { key: 'en', label: 'English' }], function (k) { return S.lang === k; }, function (k) { switchLanguage(k); $('sheetSet').scrollTop = 0; });
+@@ -13907,7 +14147,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     try { OLD.concat(KEY).forEach(function (key) { if (!firstVisit) localStorage.removeItem(key); }); } catch (e) { /* private mode */ }
+     ['birth', 'btime', 'pairName', 'pairBirth'].forEach(function (id) { $(id).value = ''; });
+     $('btz').value = 'here';
+-    S.pair = null; S.pendingDiet = false; delete S.beadSelf;
++    S.pair = null; S.pendingDiet = S.askedHour = false; delete S.beadSelf;
+     V.castAt = V.ask = V.duty = V.multiplayerUntil = null; stopReading();
+     V.bead.day = V.bead.sig = ''; V.bead.demo = V.bead.say = V.bead.niche = V.bead.sky = V.bead.next = V.bead.pending = null;
+     S.birth = ''; S.btime = ''; S.btz = 'here'; S.gender = ''; S.R = {}; S.opened = null; S.hintSwipe = S.hintPic = S.hintHold = S.hintBead = false; V.bead.shown = false; V.bead.a = null; save();

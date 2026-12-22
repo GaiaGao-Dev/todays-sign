@@ -23,3 +23,6 @@ NOTES.md
 !/lab8/catalogue
 !/lab8/nearby/
 !/lab8/nearby/*.jpg
+!/lab8/birth/
+!/lab8/near-demo/
+__pycache__/
