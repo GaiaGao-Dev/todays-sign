@@ -7332,7 +7332,12 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if(!pieces)pieces={
       centre:maker(-47,-47,94,94,mirror),
       border:maker(-1,-1,172,314,bough), dial:maker(-130,-130,260,260,orbit),
-      feathers:[0,1,2].map(i=>maker(-2,-47,155,74,(g,m)=>plume(g,m,i))),
+      mantle:[0,1,2].map(i=>maker(0,-148,192,288,(g,m)=>{
+        mantle(g,m,i);
+        const wash=g.createLinearGradient(0,18,152,-86);
+        wash.addColorStop(0,'#160a1cb3');wash.addColorStop(.48,'#391b1e66');wash.addColorStop(1,'#50382538');
+        g.globalCompositeOperation='source-atop';g.fillStyle=wash;g.fillRect(0,-148,192,288);
+      })),
       disc:maker(-40,-40,80,80,moonDial),
       arms:[]
     };
@@ -7845,19 +7850,127 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
 
   // Cut each quill separately. The same pearl and leaf as the card catch
   // different parts of the light when the two fans turn out of shadow.
-  function plume(g,m,i) {
-    const leaf=i===1?m.pearl:m.gold, under=i===2?m.jade:m.blue;
-    const shape='M0 0 C42 -40 98 -7 150 -44 C136 -7 80 17 40 9 Q20 6 0 0Z';
-    paint(g,shape,under,'#281526',2);
-    paint(g,'M0 0 C42 -40 98 -7 150 -44 C112 -6 54 -22 0 0Z',leaf,'#d4984c',.64);
-    paint(g,'M37 8 Q110 15 150 -44 Q125 7 67 10Z',m.gold);
-    paint(g,'M3 0 C48 -11 96 -1 144 -38',null,'#f3c57a',1.04);
-    paint(g,'M16 -1 C61 -4 84 0 127 -24',null,leaf,.84);
-    paint(g,'M57 -7 C75 -26 92 -14 115 -22 C102 -10 75 7 57 -7Z',m.gold,ink,.59);
-    paint(g,'M63 -8 C78 -18 89 -13 104 -18 C90 -9 76 0 63 -8Z',i===1?m.wine:under,'#ffc264',.6);
-    bead(g,80,-10,5.5,ink,gilt,.72);bead(g,80,-10,3.1,m.pearl);bead(g,79,-11,1.23,'#fff6cf');
-    for(let j=0;j<10;j++)bead(g,24+3.8*j,.9+.94*Math.sin(j*.36),j%3?.77:1.23,leaf);
-    paint(g,shape,null,'#ffda86',.86);
+  // Broken tesserae sit inside the foil. Keep the blue seams and pearl
+  // accents separate so they remain legible at the size of a phone.
+  function tesserae(g,m,shape,x,y,w,h,seed) {
+    g.save();g.clip(new Path2D(shape));
+    let n=seed;
+    for(let v=y;v<y+h;){
+      const dy=3+4*rand(n++);
+      for(let u=x;u<x+w;){
+        const dx=2.6+5*rand(n++),j=rand(n++),s=rand(n++)*.85;
+        g.save();g.translate(u,v);
+        g.globalAlpha=j<.22 ? .76 : .33;
+        const p=new Path2D();
+        p.moveTo(.1,s);p.lineTo(dx-.3,.13);p.lineTo(dx-s,dy-.45);
+        p.lineTo(.33,dy-.2);p.closePath();
+        paint(g,p,j<.06?m.pearl:j<.12?m.blue:j<.34?'#7a3216':j<.57?'#fff2b0':m.gold,'#451e1266',.38);
+        g.restore();u+=dx;
+      }
+      v+=dy;
+    }
+    g.restore();
+  }
+  function cabochon(g,m,x,y,r,fill){
+    bead(g,x,y,r+1.7,ink,m.gold,1.2);
+    bead(g,x,y,r,fill,'#f5da9a',.7);
+    const gl=g.createRadialGradient(x-r*.33,y-r*.5,0,x,y,r);
+    gl.addColorStop(0,'#fffadace');gl.addColorStop(.42,'#fff1cc04');gl.addColorStop(1,'#2e051a9a');
+    bead(g,x,y,r,gl);
+    bead(g,x-r*.3,y-r*.47,.15*r,'#fff9dc');
+  }
+  // Three individually hinged leaves form one curved silhouette. The upper
+  // one is gilded, the middle holds a scroll in enamel, the last carries
+  // the little seed pearls. All the joints sit behind the stained glass.
+  function mantle(g,m,i){
+    if(i===0){
+      const shell='M8 12 C29 -92 132 -41 158 -123 C169 -165 204 -103 158 -56 C137 -14 68 10 8 12Z';
+      paint(g,shell,m.gold,'#3d2115',2);
+      tesserae(g,m,shell,13,-138,174,151,53);
+      paint(g,shell,null,'#f2cc88',1.1);
+      paint(g,'M21 2 C66 -76 123 -22 167 -124 C158 -44 72 -56 21 2Z',m.blue,gilt,.8);
+      paint(g,'M48 -26 C86 -59 142 -46 167 -112 C142 -33 87 -55 48 -26Z',m.pearl,'#482929',.55);
+      paint(g,'M67 -61 C120 -78 139 -73 158 -124',null,'#ffd989',.81);
+      for(const [x,y,r] of [[160,-92,7],[156,-85,3],[169,-105,4],[170,-119,6],[174,-95,2.5]]){
+        bead(g,x,y,r,m.pearl,ink,.5);
+        bead(g,x,y,r*.66,m.jade,gilt,.6);
+        bead(g,x,y,r*.26,m.gold);
+      }
+      for(let j=0;j<20;j++){
+        const p=j/19;
+        bead(g,64+100*p,-38-49*p-13*Math.sin(tau*p+.84),j%3===0?1.72:.93,j%3?m.gold:m.pearl,ink,.31);
+      }
+      // The upper stroke unwinds into the space above the wing.
+      paint(g,'M24 -31 C47 -116 142 -48 153 -118 C157 -145 116 -145 114 -120',null,m.wire,1.42);
+      curl(g,m,130,-120,16,pi,-1);
+      cabochon(g,m,104,-82,3.3,m.wine);
+    }else if(i===1){
+      const shape='M8 27 C22 -54 88 -26 134 -50 C157 -63 169 -73 180 -91 C177 -4 116 24 65 30Q40 31 8 27Z';
+      paint(g,shape,m.blue,'#33141b',3);
+      paint(g,shape,'#33233540',m.gold,1.43);
+      paint(g,'M23 16 C68 -3 99 16 155 -39 C136 11 104 16 64 25Z',m.jade,m.gold,.9);
+      const stream='M11 21 C64 -39 133 -6 177 -79 C139 6 70 -20 11 21Z';
+      paint(g,stream,m.gold,gilt,.55);
+      tesserae(g,m,stream,18,-80,163,106,59);
+      paint(g,'M20 25 Q67 3 107 11 C149 16 171 -28 171 -57 C155 4 118 -3 79 0 Q37 4 20 25Z',m.gold,ink,.53);
+      curl(g,m,103,-16,28,-.52,-1);
+      curl(g,m,146,-37,11,1.35,1,m.pearl);
+      cabochon(g,m,103,-16,6.8,m.wine);
+      cabochon(g,m,146,-37,2.8,m.jade);
+      for(let j=0;j<15;j++){
+        const p=j/14;
+        bead(g,76+90*p,25-54*Math.pow(p,2.8),j%4?1:1.66,j%3?m.gold:m.pearl);
+      }
+    }else{
+      const fan='M17 5 C65 27 114 15 152 -9 C134 48 91 59 77 84 C64 113 89 124 100 105 C93 141 46 117 54 79 C62 48 32 44 17 5Z';
+      paint(g,fan,m.gold,'#3b211b',1.8);
+      tesserae(g,m,fan,25,-12,131,151,76);
+      paint(g,fan,null,gilt,.85);
+      paint(g,'M35 25 C66 40 106 27 139 5 C113 53 83 46 63 82 Q76 43 35 25Z',m.jade,ink,.81);
+      for(let j=0;j<4;j++){
+        const x=69+j*10;
+        paint(g,'M'+x+' '+(38-j*3)+'q10 -4 16 -5q-4 9 -16 14Z',j%2?m.gold:m.pearl,'#41200f',.64);
+      }
+      paint(g,'M69 95 C49 40 150 56 150 2 Q150 42 100 56 Q69 69 69 95Z',m.pearl,gilt,.7);
+      curl(g,m,85,99,16,pi*.8,-1);
+      cabochon(g,m,85,99,3.7,m.jade);
+    }
+  }
+  function pendants(g,motion){
+    for(let j=0;j<3;j++){
+      const dx=103+j*16,dy=51-j*13,len=45+j*10;
+      g.save();g.translate(dx,dy);g.rotate(.06*Math.sin(motion*5+j*.9));
+      paint(g,'M0 0 V'+len,null,'#f7ce8aac',.62);
+      for(let v=9;v<len;v+=9)bead(g,0,v,1.13,'#e2af5f');
+      g.translate(0,len);
+      paint(g,'M0 0 C1 4 6 9 0 12 C-6 9 -1 4 0 0Z','#efe0c0','#ce9438',.78);
+      g.restore();
+    }
+  }
+  function unfold(g,cached,amount,closing,age,light){
+    const alpha=g.globalAlpha;
+    for(const side of [-1,1]){
+      g.save();g.scale(side,1);
+      for(const i of [2,0,1]){
+        const f=ease(i*.11,.77+i*.11,amount)*(1-ease(.03*i,.87+.05*i,closing));
+        if(f<.006)continue;
+        g.save();
+        g.globalAlpha=alpha*ease(.04,.52,f);
+        g.rotate((1-f)*(.53-.49*i)+.012*Math.sin(2*age+i)+[-.048,.025,.14][i]);
+        // Perspective of a hinge tilted away from the viewer.
+        g.scale(.07+.93*Math.sin(pi*.5*f),.89+.11*f);
+        cached[i](g);
+        if(i===2)pendants(g,age);
+        if(i===1){
+          const gleam=wave((age-.42)/.73);
+          g.globalCompositeOperation='lighter';
+          halo(g,103,-16,24,light,gleam*.53);
+          star(g,103,-16,gleam*5.5);
+        }
+        g.restore();
+      }
+      g.restore();
+    }
   }
   function shaft(g,x,y,w,h,p,t,col) {
     if(p<=.001)return;
@@ -7896,13 +8009,13 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     g.save();g.globalAlpha*=dim;g.fillStyle=shade;g.fillRect(0,0,L.w,L.h);g.restore();
     g.translate(x,y);g.scale(u,u);
     const tip=-.70*c.h/u;
-    shaft(g,0,tip,78+54*strike,L.h*.64/u,dim*.42+.54*strike,t,col);
+    shaft(g,0,tip,78+54*strike,L.h*.64/u,dim*.19+.29*strike,t,col);
     if(open) {
       const total=g.globalAlpha;
       g.scale(R,R);
       g.globalCompositeOperation='lighter';
       g.globalAlpha=total*fade*open;
-      halo(g,0,-36,199,col,.22+.55*strike);
+      halo(g,0,-36,199,col,.14+.24*strike);
       // An aureole of lit wire and small hammered marks lifts behind the glass.
       g.save();g.translate(0,-24);g.scale(.84,1.09);g.rotate((1-open)*.83);
       for(let j=0;j<72;j++){
@@ -7915,26 +8028,10 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       for(const r of [129,134,149])bead(g,0,0,r,null,'#edc78080',.81);
       g.restore();
       g.globalCompositeOperation='source-over';
-      for(const side of [-1,1]) {
-        g.save();g.scale(side,1);g.translate(23,-39);
-        for(let j=5;j>=0;j--){
-          const b=ease(3.14+j*.058,3.78+j*.062,t), near=1-ease(4.29+.025*j,5.21+.046*j,t);
-          const spread=b*near, a=total*fade*b;
-          if(a<.003)continue;
-          // Draw the vanes in together on the return so they nest.
-          const tilt=-1.27+(1.06+.234*j)*b-.30*(1-near);
-          g.save();g.globalAlpha=a*.95;
-          g.translate(1,j*3);g.rotate(tilt);
-          const length=1.06-.064*j;
-          g.scale(length*(.36+.64*near),(.35+.65*spread)*.98);
-          pieces.feathers[[0,1,2,0,1,2][j]](g);
-          const glint=wave((t-3.62-.081*j)/.51);
-          g.globalCompositeOperation='lighter';
-          halo(g,80,-10,28,col,.5*glint);
-          star(g,80,-10,1.2+6.7*glint);g.restore();
-        }
-        g.restore();
-      }
+      g.save();g.translate(0,-19);g.scale(.87,.95);
+      g.globalAlpha=total*fade;
+      unfold(g,pieces.mantle,ease(3.13,3.97,t),ease(4.34,5.54,t),t-3.13,col);
+      g.restore();
       // Sparse, slowly ascending pieces of leaf, extinguished in the crown.
       g.globalCompositeOperation='lighter';
       for(let j=0;j<38;j++){
@@ -8065,7 +8162,258 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     }
     g.restore();
   }
-  root.TSNocturne={sky,light,warm,inscription,seal,clasp,lead,crown,lamp,collect};
+  // Repoussé roundels echo the six pieces of stained glass. Each motif
+  // is cut once at energy selection and moves separately from its bezel.
+  function rosette(g,m,x,y,r){
+    g.save();g.translate(x,y);g.scale(r/12,r/12);
+    for(let n=0;n<6;n++){
+      g.rotate(pi/3);
+      paint(g,'M0 1 C-12 -10 2 -17 5 -9 Q7 -4 0 1Z',n%2?m.wine:'#852033',m.gold,.64);
+    }
+    cabochon(g,m,0,0,2.4,m.gold);
+    g.restore();
+  }
+  function token(g,m,key){
+    const white='#fff0c0';
+    if(key==='great'){
+      for(let j=0;j<24;j++){
+        g.rotate(pi/12);
+        paint(g,j%2?'M0 -23 Q-9 -38 0 -54 Q9 -38 0 -23Z':'M0 -24 Q-7 -44 0 -63 Q7 -44 0 -24Z',j%2?m.gold:m.pearl,gilt,.9);
+        paint(g,'M0 -30 V-48',null,'#93511e',.7);
+        bead(g,0,-38,1.6,m.wine);
+      }
+      bead(g,0,0,30,m.gold,white,1);
+      bead(g,0,0,25,m.wine,gilt,1.2);
+      for(let j=0;j<17;j++){
+        g.rotate(tau/17);bead(g,0,21,j%2?1.2:2,m.pearl);
+      }
+      cabochon(g,m,0,0,16,m.gold);
+      return;
+    }
+    if(key==='tired'){
+      paint(g,'M18 -49 C-47 -32 -18 51 43 19 C16 70 -55 47 -53 -6 Q-50 -58 18 -49Z',m.pearl,m.gold,1.8);
+      paint(g,'M-25 -41 C-65 -7 -33 54 22 34 Q-23 49 -43 12 Q-58 -20 -25 -41Z',m.gold);
+      curl(g,m,-33,9,9,pi*.2,-1,m.wire);
+      star(g,16,-17,14);star(g,34,-31,4.3);star(g,3,4,5);
+      paint(g,'M-40 44 Q-14 34 18 43 Q41 46 44 20 M18 43 Q35 33 32 24',null,m.gold,1.2);
+      rosette(g,m,44,20,13);rosette(g,m,31,32,9);
+      return;
+    }
+    if(key==='calm'){
+      for(let j=0;j<5;j++){
+        const y=22+j*6;
+        g.save();g.translate(0,y);g.scale(1-.115*j,1);
+        paint(g,'M-56 0 Q-43 -7 -29 0 T-1 0 T27 0 T55 0',null,j%2?m.pearl:m.gold,1.6);g.restore();
+      }
+      for(const j of [-2,2,-1,1,0]){
+        g.save();g.translate(0,15);g.rotate(j*.55);
+        paint(g,'M0 0 Q-32 -21 0 -59 Q31 -21 0 0Z',j%2?m.jade:m.pearl,m.gold,1.6);
+        paint(g,'M0 -5 Q-10 -24 0 -42 Q12 -24 0 -5Z',j?m.gold:m.jade,gilt,1);
+        g.restore();
+      }
+      cabochon(g,m,0,5,6,m.pearl);star(g,0,-55,7);
+      return;
+    }
+    if(key==='low'){
+      for(let i=-2;i<=2;i++){
+        g.save();g.translate(i*19,-54+Math.abs(i)*6);
+        const y=i===0?33:13+Math.abs(i)*4;
+        paint(g,'M0 0 V'+y,null,m.gold,.76);
+        g.translate(0,y);g.scale(i===0?1:.39,i===0?1:.46);
+        paint(g,'M0 0 C4 15 21 29 21 43 A21 21 0 1 1 -21 43 C-21 28 -4 15 0 0Z',m.pearl,gilt,1.8);
+        paint(g,'M0 14 Q-26 51 0 59 Q26 51 0 14Z',m.blue,m.gold,1.3);
+        star(g,-3,42,8);g.restore();
+      }
+      for(let i=1;i<4;i++){
+        const p=new Path2D();p.ellipse(0,42,10*i+6,i*3.7,0,0,tau);
+        paint(g,p,null,m.gold,1);
+      }
+      return;
+    }
+    if(key==='restless'){
+      paint(g,'M-14 50 C-69 24 -8 -25 -24 -58 C19 -37 -1 -8 15 -13 Q33 -24 31 -43 C70 20 35 55 -14 50Z',m.wine,m.gold,1.9);
+      paint(g,'M-32 1 C-50 26 -19 53 0 42 C33 28 26 12 40 -6 C17 8 21 -26 -8 -37 C7 -5 -24 6 -19 27 Q-32 17 -32 1Z',m.gold,'#f5b95e',1.1);
+      paint(g,'M-11 41 Q-23 24 2 -6 Q2 12 13 21 Q17 37 -11 41Z',m.pearl);
+      curl(g,m,22,32,19,1.9,-1);
+      star(g,13,-39,9);
+      return;
+    }
+    // The red bowl and its gilded stem belong to the celebrating pane.
+    paint(g,'M-39 -23 Q-36 14 -4 20 L-4 38 Q-4 43 -26 47 L-26 52 H26 V47 Q4 44 4 38 V20 Q36 14 39 -23Z',m.gold,gilt,1.2);
+    paint(g,'M-34 -17 H34 Q28 13 0 15 Q-28 13 -34 -17Z',m.wine,'#fff4bd',1.2);
+    for(let j=-2;j<=2;j++)bead(g,j*11,-6-j*j,2.2,m.pearl);
+    for(let j=0;j<7;j++)star(g,15*(j-3),-49+j%3*7,j===3?9:3.7);
+    cabochon(g,m,0,19,4,m.wine);
+  }
+  function bezel(g,m){
+    bead(g,0,0,107,m.gold,gilt,1);
+    bead(g,0,0,102,m.blue,'#37201a',1.4);
+    for(let i=0;i<48;i++){
+      g.rotate(tau/48);
+      paint(g,'M-6 -101 L6 -101 L5 -93 L-5 -93Z',i%3?m.gold:m.pearl,ink,.73);
+      if(i%4===0)cabochon(g,m,0,-97,3.4,i%8?m.wine:m.jade);
+      else if(i%2)bead(g,0,-97,1.7,m.blue);
+      bead(g,0,-90,1.12,m.pearl);
+    }
+    bead(g,0,0,87,m.wine,m.gold,2);
+    bead(g,0,0,83,m.blue,gilt,.62);
+    bead(g,0,0,65,ink,m.gold,1.6);
+  }
+  // A pair of curled stems closes around the bezel.
+  function spray(g,m){
+    const bough='M0 -122 C83 -123 140 -52 130 14 C126 61 93 90 45 106 C121 67 140 -3 97 -65 Q69 -104 0 -116Z';
+    paint(g,bough,m.gold,gilt,.83);
+    tesserae(g,m,bough,12,-124,126,237,75);
+    curl(g,m,111,73,28,pi*1.03,1);curl(g,m,100,-92,21,pi*.56,-1,m.pearl);
+    cabochon(g,m,111,73,5,m.jade);cabochon(g,m,100,-92,4.4,m.wine);
+    for(let j=0;j<9;j++){
+      g.save();g.rotate(-1.06+j*.238);
+      paint(g,'M123 0 Q131 -9 140 -9 Q138 0 123 0Z',j%3?m.gold:m.pearl,ink,.62);
+      bead(g,144,-10,j%3?1.34:2.44,m.gold);g.restore();
+    }
+  }
+  // Keep the chains hanging from the fixed setting while the stems turn.
+  function readingDrops(g,m){
+    for(let j=0;j<5;j++){
+      const x=j*17+10,y=Math.sqrt(105*105-x*x),h=50-j*5+(j%2?7:0);
+      paint(g,'M'+x+' '+y+'v'+h,null,'#dfb870c9',.7);
+      bead(g,x,y+h,j%2?2.5:3.8,m.pearl,m.gold,.8);
+      bead(g,x,y+h-7,1.2,m.gold);
+      bead(g,x,y+h*.55,1.15,m.pearl);
+    }
+  }
+  let set=null;
+  function prepareReading(mood){
+    if(!P.isReady())return;
+    if(!set)set={ring:maker(-111,-111,222,222,bezel),bough:maker(-2,-137,154,275,spray),
+      drops:maker(0,60,84,110,readingDrops),tokens:{}};
+    if(!set.tokens[mood])set.tokens[mood]=maker(-67,-67,134,134,(g,m)=>token(g,m,mood));
+    return set;
+  }
+
+  const readingDuration=2.24;
+  function position(L,st){
+    const f=st.flash,t=st.t-f.t0;
+    const scale=L.s*K.RIN/106;
+    const alpha=f.skip==null?1:1-ease(0,.2,st.t-f.skip);
+    const bob=Math.sin(st.t*.8+f.card*1.7)*2*L.u;
+    return {t,scale,alpha,x:L.cardX+L.s*K.CX,y:L.cardY+L.s*K.CY+bob,
+      aperture:ease(1.33,1.99,t)*107};
+  }
+  // Lift the marble outside the open circle only after the picture is visible.
+  function readingRoom(g,L,st,room){
+    const {t,scale,alpha,x,y,aperture}=position(L,st);
+    const a=alpha*(1-ease(1.78,readingDuration,t));
+    if(!a)return;
+    g.save();g.globalAlpha=a;
+    if(aperture>0){
+      g.beginPath();g.rect(0,0,L.w,L.h);g.moveTo(x+aperture*scale,y);
+      g.arc(x,y,aperture*scale,0,tau);g.clip('evenodd');
+    }
+    if(room)g.drawImage(room,0,0,L.w,L.h);
+    else {g.fillStyle=ink;g.fillRect(0,0,L.w,L.h);}
+    g.globalAlpha=a*ease(0,.57,t);
+    g.fillStyle='#0907168c';g.fillRect(0,0,L.w,L.h);
+    halo(g,x,y,267*scale,panes[st.flash.mood],.32);
+    g.restore();
+  }
+  function drawReading(g,L,st,slider){
+    if(st.reduced||!st.flash||!P.isReady())return;
+    const f=st.flash, e=f.energy, col=panes[f.mood];
+    const {t,x,y,alpha,scale,aperture}=position(L,st);
+    if(t>readingDuration||!alpha)return;
+    const cut=prepareReading(f.mood);
+    const join=ease(.02,.62,t), open=ease(.19,.79,t), fade=1-ease(1.65,2.16,t);
+    const strike=wave((t-.46)/.38), grow=.64+.36*open;
+    g.save();g.translate(x,y);g.scale(scale,scale);
+    if(open>0 && fade){
+      g.save();
+      if(aperture>0){
+        g.beginPath();g.rect(-350,-350,700,700);
+        g.moveTo(aperture,0);g.arc(0,0,aperture,0,tau);g.clip('evenodd');
+      }
+      g.globalAlpha=alpha*fade*open;
+      g.scale(grow,grow);
+      halo(g,0,0,175,col,.27+strike*.37);
+      bead(g,0,0,119,null,'#b8925385',.72);
+      const fall=ease(.31,.85,t)*(1-ease(1.37,1.87,t));
+      // The two branches and the dial turn at different rates.
+      for(const side of [-1,1]){
+        g.save();g.scale(side,1);
+        if(fall>0){
+          g.save();g.scale(1,.55+.45*fall);cut.drops(g);g.restore();
+        }
+        g.rotate((1-open)*1.08-.36*ease(1.36,2.21,t));
+        cut.bough(g);g.restore();
+      }
+      g.save();g.rotate((1-open)*-.73+.26*ease(.81,1.92,t));cut.ring(g);g.restore();
+      // A gold segment for each part of the energy that was actually given.
+      const sweep=e*ease(.49,1.13,t)*36;
+      g.save();g.rotate(-tau/72);
+      for(let i=0;i<36;i++){
+        g.rotate(tau/36);
+        const fill=clamp(sweep-i);
+        paint(g,'M-5 -79 Q0 -82 5 -79 L4 -69 Q0 -67 -4 -69Z','#211825','#b88349',.58);
+        if(!fill)continue;
+        g.save();g.globalAlpha*=fill;
+        paint(g,'M-4 -78 L0 -80 L4 -78 L3 -70 L-3 -70Z',i%3?'#e3ab54':'#fff2cc');
+        bead(g,0,-75,1.7,i%3?'#803519':'#59938b');
+        g.restore();
+      }
+      g.restore();
+      const angle=tau*sweep/36;
+      const sx=74*Math.sin(angle),sy=-74*Math.cos(angle);
+      halo(g,sx,sy,22,col,.78);
+      star(g,sx,sy,5+3*wave((t-.58)/.9));
+      g.save();
+      const appear=ease(.48,.88,t);
+      g.globalAlpha*=appear;
+      const k=.53+.47*appear;
+      g.scale(k,k);g.rotate((1-appear)*-.24);
+      bead(g,0,0,63,'rgba('+col+',.093)');
+      cut.tokens[f.mood](g);
+      g.restore();
+      g.restore();
+      if(aperture>0){
+        g.save();g.globalAlpha=alpha*fade;
+        bead(g,0,0,aperture+.8,null,'#fff4cd',1.42);
+        bead(g,0,0,aperture+3.7,null,'#d9a257',1);
+        for(let j=0;j<12;j++){
+          const a=j*tau/12+aperture*.009;
+          star(g,Math.sin(a)*aperture,Math.cos(a)*aperture,2.1+3*wave((t-1.36)/.64));
+        }
+        g.restore();
+      }
+    }
+    // Carry the original control from its final position to the heart of
+    // the picture. The star turns inside the setting.
+    if(slider && t<.88){
+      const dx=(slider.x-x)/scale,dy=(slider.y-y)/scale, half=wave(join);
+      const px=dx*(1-join)-dy*.26*half, py=dy*(1-join)+dx*.26*half;
+      g.save();g.translate(px,py);
+      g.globalAlpha=alpha*(1-ease(.52,.84,t));
+      const s=L.u/scale*(1-.35*join);
+      g.scale(s,s);halo(g,0,0,54,[253,197,92],.75);
+      g.drawImage(slider.ring,-30,-33,60,66);
+      g.rotate(slider.angle+1.48*join);
+      g.drawImage(slider.star,-14,-14,28,28);
+      g.restore();
+    }
+    if(strike>0){
+      g.globalAlpha=alpha*strike;
+      halo(g,0,0,58,[255,196,91],.9);star(g,0,0,18);
+    }
+    for(let j=0;j<18;j++){
+      const p=ease(.38+rand(j)*.35,1.64+rand(j+51)*.56,t);
+      if(!p||p===1)continue;
+      const angle=tau*rand(j+7)+p*.41,r=114+24*rand(53+j)+p*29;
+      g.globalAlpha=alpha*wave(p);
+      star(g,r*Math.cos(angle),r*Math.sin(angle),1.6+rand(5+j)*3);
+    }
+    g.restore();
+  }
+  root.TSNocturne={sky,light,warm,inscription,seal,clasp,lead,crown,lamp,collect,
+    readingDuration,prepareReading,readingRoom,drawReading};
 })(window);
 
 </script>
@@ -10619,7 +10967,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       ctx.save(); ctx.translate(ch.x, ch.y); if (sw) ctx.rotate(sw); ctx.drawImage(ch.img, -ch.ox, -ch.oy, ch.w, ch.h); ctx.restore(); }
     ctx.restore();
   }
-  function readyEnergy(L, st, key) { if (!P.isReady || !P.isReady()) return; lightSprites(); energySprites(key || 'calm', L.u, Math.min(3, Math.max(2, Math.round(root.devicePixelRatio || 1))), st.ground); energyRoom(L, st); cornerSprites(L, st); } // everything the second question is made of, cut ahead: called in the pause after the first is answered
+  function readyEnergy(L, st, key) { if (!P.isReady || !P.isReady()) return; if (!st.reduced) root.TSNocturne.prepareReading(key); lightSprites(); energySprites(key || 'calm', L.u, Math.min(3, Math.max(2, Math.round(root.devicePixelRatio || 1))), st.ground); energyRoom(L, st); cornerSprites(L, st); } // everything the second question is made of, cut ahead: called in the pause after the first is answered
   function sunSpin(e) { return 0.5 * smooth(0.55, 0.9, e); } // how fast the Sun's rays turn for this much, in radians a second: the page adds it up (m.sunA), since a speed that changes cannot be read off the clock
   function lay(ctx, img, x, y, w, h, rot, al) { ctx.globalAlpha = al > 1 ? 1 : al < 0 ? 0 : al; if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore(); } else ctx.drawImage(img, x - w / 2, y - h / 2, w, h); } // one baked piece, centred where it is wanted
   function landing(since, at) { return since < at ? -1 : clamp((since - at) / 0.45, 0, 1); } // what stands off the bar is not there, and then it is: -1 before, then 0 to 1 as it settles
@@ -10724,7 +11072,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       var z = (10 - 5.4 * p) * (0.75 + 0.4 * h3); lay(ctx, sp.spark, (tr[0] - 0.5) * 2 * EN_RUN - tr[2] * (15 + (22 + 26 * h1) * (1 - Math.exp(-3.5 * ag))), side * (6 + (15 + 13 * h2) * (1 - Math.exp(-4 * ag))) + 22 * ag * ag, z, z, side * Math.floor(ag * 12) * 0.45 + h3 * 3, A * (p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4));
     }
     var ga = m.go && m.goT !== undefined && m.goT !== null && !still ? Math.max(0, t - m.goT) : -1, gp = ga < 0 ? 0 : ga < 0.07 ? 1 : Math.pow(Math.max(0, 1 - (ga - 0.07) / 0.55), 2.2); // the answer, when the amount is given: one peak of light at the star, and its long fall
-    if (kn) { var ks = kn.s * (m.touched || still ? 1 : 1 + 0.035 * Math.sin(t * 3.2)), turn = (still ? 0 : since * 0.16) + (e - 0.5) * EN_ROLL, zs = ks * (1 + 0.28 * gp), xs = 124 * (0.64 + 0.36 * easeOut(ga / 0.1)), ky = still ? 0 : -clamp((EN_YT + EN_GAP - EN_YS[0]) * 0.2, -0.8, 0.8); // the star in its ring, the last to land. Until it is touched it stirs a little, to say it can be moved; it turns, slowly, and rolls along the scale as it is drawn, as the pinion of the train; and it rides the metal, a hair up and down with it
+    if (kn && !st.flash) { var ks = kn.s * (m.touched || still ? 1 : 1 + 0.035 * Math.sin(t * 3.2)), turn = (still ? 0 : since * 0.16) + (e - 0.5) * EN_ROLL, zs = ks * (1 + 0.28 * gp), xs = 124 * (0.64 + 0.36 * easeOut(ga / 0.1)), ky = still ? 0 : -clamp((EN_YT + EN_GAP - EN_YS[0]) * 0.2, -0.8, 0.8); // the star in its ring, the last to land. Until it is touched it stirs a little, to say it can be moved; it turns, slowly, and rolls along the scale as it is drawn, as the pinion of the train; and it rides the metal, a hair up and down with it
       if (kn.hot > 0.01 || gp > 0.01) { ctx.globalCompositeOperation = 'lighter'; lay(ctx, LS.warm, ke, ky, 90 * (1 + 0.35 * gp), 90 * (1 + 0.35 * gp), 0, A * (0.6 * kn.hot + 0.75 * gp)); ctx.globalCompositeOperation = 'source-over'; }
       lay(ctx, sp.ring, ke, ky, 60 * ks, 66 * ks, 0, A); lay(ctx, sp.star, ke, ky, 28 * zs, 28 * zs, turn, A);
       ctx.globalCompositeOperation = 'lighter';
@@ -10879,44 +11227,18 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     return M;
   }
 
-  /* ---------- the mood given ---------- */
-  // The room darkens. A light of the sky stands in the middle (the Sun for a bright mood, the Moon for a quiet one) with
-  // rays of uneven length; a wheel of hair-lines draws itself round it, two small lights going round; gold washes over
-  // everything, and it clears to the cards.
-  var CER = 1.75;
+  // The energy star and its setting are shared by the slider and the reading.
+  var CER = root.TSNocturne.readingDuration;
   function ceremony(ctx, L, st) {
-    var f = st.flash; if (!f) return; var c = st.t - f.t0, out = f.skip ? 1 - smooth(0, 0.2, st.t - f.skip) : 1; if (c < 0 || c > CER || out <= 0) return; // out: a touch lets it go early
-    ctx.save(); ctx.globalAlpha = out;
-    var u = L.u, veil = smooth(0, 0.22, c) * (1 - smooth(1.2, CER, c)), R = Math.min(L.w * 0.2, 86 * u), col = G.ramp(f.ramp, 0.82), em = backOut(c / 0.5) * (1 - smooth(1.15, 1.5, c)), spin = c * 0.35, fade = 1 - smooth(1.1, 1.45, c), dr = smooth(0.4, 0.85, c), i;
-    ctx.fillStyle = rgb(INK, 0.92 * veil); ctx.fillRect(0, 0, L.w, L.h);
-    ctx.save(); ctx.translate(L.cx, L.cardY + L.cardH * 0.46); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-    ctx.strokeStyle = rgb(col, 0.75 * clamp(em, 0, 1)); ctx.lineWidth = Math.max(0.6, 0.9 * u); ctx.beginPath();
-    for (i = 0; i < 36; i++) { var an = i * TAU / 36 + spin * 0.4, len = R * (0.3 + 1.1 * rnd1(i, 3)) * easeOut((c - 0.12 - rnd1(i, 4) * 0.2) / 0.35), r0 = R * 1.22; if (len <= 0) continue; ctx.moveTo(r0 * Math.cos(an), r0 * Math.sin(an)); ctx.lineTo((r0 + len) * Math.cos(an), (r0 + len) * Math.sin(an)); }
-    ctx.stroke();
-    ctx.strokeStyle = rgb(GILT, 0.55 * fade); ctx.lineWidth = Math.max(0.5, 0.7 * u);
-    [2.25, 3.05].forEach(function (m, n) { var a0 = -PI / 2 + spin * (n ? -1 : 1); ctx.beginPath(); ctx.arc(0, 0, R * m, a0, a0 + dr * TAU); ctx.stroke(); });
-    ctx.beginPath(); for (i = 0; i < 12; i++) { var a2 = i * TAU / 12 + spin, e2 = smooth(0.45 + i * 0.03, 0.75 + i * 0.03, c); if (e2 <= 0) continue; ctx.moveTo(R * 2.25 * Math.cos(a2), R * 2.25 * Math.sin(a2)); ctx.lineTo(R * (2.25 + 0.8 * e2) * Math.cos(a2), R * (2.25 + 0.8 * e2) * Math.sin(a2)); } ctx.stroke();
-    [0, 1].forEach(function (n) { var a3 = spin * 2.2 + n * PI + 0.6; ctx.fillStyle = rgb([255, 246, 220], dr * fade); poly(ctx, G.star4(R * 3.05 * Math.cos(a3), R * 3.05 * Math.sin(a3), 6 * u, 0.2)); ctx.fill(); });
-    for (i = 0; i < 9; i++) { var a4 = rnd1(i, 7) * TAU, d4 = R * (1.6 + 1.8 * rnd1(i, 8)), tw = Math.max(0, Math.sin(c * 6 + i * 1.3)) * clamp(em, 0, 1); ctx.fillStyle = rgb([255, 250, 235], 0.8 * tw); poly(ctx, G.star4(d4 * Math.cos(a4), d4 * Math.sin(a4), (2.5 + 3 * rnd1(i, 9)) * u, 0.18)); ctx.fill(); }
-    var gl = ctx.createRadialGradient(0, 0, R * 0.6, 0, 0, R * 2.6); gl.addColorStop(0, rgb(col, 0.5 * clamp(em, 0, 1))); gl.addColorStop(1, rgb(col, 0)); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, R * 2.6, 0, TAU); ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-    if (em > 0.01 && P.isReady()) {
-      ctx.globalAlpha = out * clamp(em, 0, 1); ctx.scale(em, em);
-      if (f.sunny) { ctx.rotate(spin * 0.5); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(P.sunDisc(), -R, -R, 2 * R, 2 * R); }
-      else { var lp = new Path2D(); lp.arc(0, 0, R, PI * 0.28, PI * 1.72); lp.arc(R * 0.42, 0, R * 0.82, PI * 1.58, PI * 0.42, true); lp.closePath(); ctx.rotate(-0.35 + spin * 0.2); ctx.save(); ctx.clip(lp); ctx.fillStyle = '#EDE6CE'; ctx.fillRect(-R, -R, 2 * R, 2 * R); ctx.globalAlpha *= 0.6; ctx.scale(R / 110, R / 110); ctx.fillStyle = ctx.createPattern(P.pearl(), 'repeat'); ctx.fillRect(-140, -140, 280, 280); ctx.restore(); ctx.lineWidth = 1.3 * u; ctx.strokeStyle = rgb(GILT, 0.95); ctx.stroke(lp); }
-    }
-    ctx.restore();
-    var wash = smooth(0.95, 1.14, c) * (1 - smooth(1.14, 1.62, c)); // and the light of it takes the whole room for a moment
-    if (wash > 0.01) {
-      var bx = L.cx, by = L.cardY + L.cardH * 0.46, br = Math.max(L.w, L.h) * (0.3 + 0.9 * smooth(0.95, 1.5, c)), bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-      bg.addColorStop(0, rgb([255, 252, 238], wash)); bg.addColorStop(0.28, rgb([255, 230, 170], 0.72 * wash)); bg.addColorStop(0.7, rgb([255, 214, 140], 0.2 * wash)); bg.addColorStop(1, 'rgba(255,214,140,0)');
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = bg; ctx.fillRect(0, 0, L.w, L.h);
-      ctx.translate(bx, by); ctx.scale(1, 0.022); var sg = ctx.createRadialGradient(0, 0, 0, 0, 0, L.w * 1.1); sg.addColorStop(0, rgb([255, 252, 238], wash)); sg.addColorStop(0.5, rgb([255, 226, 160], 0.5 * wash)); sg.addColorStop(1, 'rgba(255,226,160,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, L.w * 1.1, 0, TAU); ctx.fill(); ctx.restore();
-    }
-    ctx.restore();
+    if (!st.flash) return;
+    var f = st.flash, u = L.u, b = moodLayout(L, {step:'energy', list:[]}).bar;
+    var sp = energySprites(f.mood, u, Math.min(3, Math.max(2, Math.round(root.devicePixelRatio || 1))), st.ground);
+    root.TSNocturne.drawReading(ctx, L, st, {
+      x:b.x + f.energy*b.w, y:b.y + b.h/2, angle:f.angle + (f.energy-.5)*EN_ROLL,
+      ring:sp.ring, star:sp.star
+    });
   }
 
-  /* ---------- one frame ---------- */
   function prepare(st, i) { var f = faceOf(st, i, true), kind = i === 0 ? 'chart' : 'pic'; if (f) { sheenOf(kind, 0.5, st); sparksOf(kind, st); } return !!f; } // cut one face, and find its gold, ahead of the moment it is turned
   function render(ctx, w, h, st) {
     var L = layout(w, h, st.capUnits), sk = sky(st.sky, st.geo), i, peek = st.peek || 0;
@@ -10969,6 +11291,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     luminary(ctx, L, st, sk, peek);
     timeReadout(ctx, L, st, sk, peek);
     grabber(ctx, L, st, sk, st.share || firstCardOnly || (st.mood && st.mood.a > 0.5) ? 0 : 1);
+    if (st.flash) root.TSNocturne.readingRoom(ctx,L,st,energyRoom(L,st));
     L.mood = moodScreen(ctx, L, st);
     if (st.oracle) {
       ctx.restore();
@@ -12261,6 +12584,11 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   }
   function capAlpha(t) {
     if (V.duty) return 0;
+    if (V.flash) {
+      var fade = (t - V.flash.t0 - 1.82) / .35;
+      if (V.flash.skip != null) fade = Math.max(fade, (t - V.flash.skip) / .2);
+      return clamp(fade, 0, 1);
+    }
     if (V.oracle) return 1 - clamp((t - V.oracle.t0) / .29, 0, 1);
     if (V.mood && !D.open) return 0;
     if (V.multiplayerUntil && !reduced && !V.note) return clamp((V.multiplayerUntil-t)/.32,0,1);
@@ -12329,7 +12657,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       var d = E.mod(hourNow() - V.hour + 12, 24) - 12;
       if (Math.abs(d) < 0.03 || reduced) { V.hour = null; V.homing = false; } else V.hour += d * Math.min(1, dt * 7);
     }
-    if (V.flash && (t - V.flash.t0 > Sc.CEREMONY + 0.05 || (V.flash.skip && t - V.flash.skip > 0.25))) V.flash = null;
+    if (V.flash && (t - V.flash.t0 > Sc.CEREMONY + 0.05 || (V.flash.skip && t - V.flash.skip > 0.25))) { V.flash = null; syncAsk(); }
     if (V.press && drag && !drag.moved && faceUp0(t)) { V.bz.hold = clamp((t - V.press.t - 0.14) / 0.5, 0, 1); V.bz.hx = V.press.x; V.bz.hy = V.press.y; V.bz.x = V.bz.on ? V.bz.x : V.press.x; V.bz.y = V.bz.on ? V.bz.y : V.press.y; if (V.bz.hold >= 1) { var pr = V.press; drag.fired = true; toggleBz(pr.x, pr.y); } }
     else if (V.bz.hold) { V.bz.hold = 0; V.press = null; }
     if (V.kickAt !== null && t >= V.kickAt) { V.kick = { t: V.kickAt, a: 0.11 }; V.kickAt = null; }
@@ -12346,10 +12674,15 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     var m = V.mood;
     if (m) {
       if (!V.oracle && !(drag && drag.kind === 'mood') && m.pos !== m.to) m.pos = reduced || Math.abs(m.to - m.pos) < 0.002 ? m.to : m.pos + (m.to - m.pos) * Math.min(1, dt * 10);
-      if (m.a !== m.aTo) m.a = reduced || Math.abs(m.aTo - m.a) < 0.01 ? m.aTo : m.a + (m.aTo - m.a) * Math.min(1, dt * 8);
+      if (V.flash && !m.aTo) {
+        m.a = 1 - clamp((t - V.flash.t0) / .28, 0, 1);
+        if (V.flash.skip != null) m.a = Math.min(m.a, 1 - clamp((t - V.flash.skip) / .2, 0, 1));
+      }
+      else if (m.a !== m.aTo) m.a = reduced || Math.abs(m.aTo - m.a) < 0.01 ? m.aTo : m.a + (m.aTo - m.a) * Math.min(1, dt * 8);
       if (m.aTo === 0 && m.a === 0) {
         V.mood = null;
         if (transitView()) { V.pos = V.to = 0; sync(); }
+        else if (!V.flash) syncAsk();
       }
       if (m.step === 'energy') energyTick(m, t, dt);
       if (m.fly) {
@@ -12505,8 +12838,8 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     var inMotion = a && (a.opening || a.closing);
     $('askTools').hidden = !active || !!inMotion;
     $('setBtn').disabled = !!inMotion;
-    $('flipBtn').hidden = !!a || inviting() || !!V.mood || !!V.oracle;
-    $('skyBtn').hidden = !!a || inviting() || transitView();
+    $('flipBtn').hidden = !!a || inviting() || !!V.mood || !!V.oracle || !!V.flash;
+    $('skyBtn').hidden = !!a || inviting() || transitView() || !!V.mood || !!V.flash;
     $('reseal').disabled = active || inviting();
     if (!active) {
       $('askChoices').textContent = $('askSeal').textContent = '';
@@ -12787,7 +13120,12 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     V.why = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
     goTo(Math.max(1, here())); V.bake = []; var keep = V.kinds[0]; dealKinds(); if (V.kinds.indexOf(keep) < 0) V.kinds[0] = keep; else { V.kinds[V.kinds.indexOf(keep)] = V.kinds[0]; V.kinds[0] = keep; } // the three to come are dealt new ways; the chart keeps the one it came by
     if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
-    if (!reduced) V.flash = { t0: performance.now() / 1000 + 0.03, ramp: G.MOOD[mood].ramp, sunny: ['great', 'celebrating', 'restless'].indexOf(mood) >= 0 };
+    if (!reduced) {
+      // Open the picture through the seal. Only the other cards wait to be flipped.
+      V.ign[V.to] = null;
+      V.flash = { t0: performance.now()/1000, mood: mood, energy: op.energy == null ? .5 : op.energy,
+        angle: V.mood && V.mood.st0 != null ? .16*(clock - V.mood.st0) : 0, card: V.to };
+    }
     sync();
   }
 
@@ -12814,7 +13152,10 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       return;
     }
     if (inviting()) return;
-    if (V.flash && !V.flash.skip && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { skipCeremony(); e.preventDefault(); return; }
+    if (V.flash) {
+      if (!V.flash.skip && ['Enter', ' ', 'Escape'].indexOf(e.key) >= 0) { skipCeremony(); e.preventDefault(); }
+      return;
+    }
     var m = V.mood, dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (m && m.aTo === 1) {
       if (e.key === ' ' && e.target === document.body) {
@@ -12835,7 +13176,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   /* ---------- the firefly bead on the rim of the chart: held, it goes round with the finger and says a word in each house ---------- */
   function beadShown(t) {
-    if (!D.bead || S.pendingDiet || V.duty || V.ask || V.bz.on || V.mood || V.peekTo === 1 || V.boot < 3) return false;
+    if (!D.bead || S.pendingDiet || V.duty || V.flash || V.ask || V.bz.on || V.mood || V.peekTo === 1 || V.boot < 3) return false;
     var phase = castPhase(t == null ? clock : t);
     return phase == null || phase >= .90;
   }
@@ -13003,7 +13344,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     else if (!S.hintSwipe && !b.told.swipe) { b.told.swipe = true; b.next = { t: clock + 5.2, line: beadLine(say.swipe) }; }
   }
 
-  function hitAt(p) { var during = readingSky(); return Sc.hit(L, { single: transitView(), castPhase: castPhase(clock), flight: V.bead.flight, guardian: speaker(), pos: V.pos, peek: V.peekTo, mood: V.mood, moon: !during && L && L.sk ? L.sk.moonLon : D.ctx.moonLon, planets: during ? D.transit : D.planets, transit: during ? D.transit : null, bzOn: V.bz.on && !!D.bz, asp: !!D.sky, bead: beadShown() && V.bead.a !== null && faceUp0(clock) ? V.bead.a : null, beadUp: beadShown() && D.open ? [false, 1, 2, 3].map(function (i) { return !!i && V.ign[i] !== null && clock - V.ign[i] > 0.9; }) : null }, p.x, p.y); }
+  function hitAt(p) { var during = readingSky(); return Sc.hit(L, { single: transitView(), castPhase: castPhase(clock), flight: V.bead.flight, guardian: speaker(), pos: V.pos, peek: V.peekTo, mood: V.mood, moon: !during && L && L.sk ? L.sk.moonLon : D.ctx.moonLon, planets: during ? D.transit : D.planets, transit: during ? D.transit : null, bzOn: V.bz.on && !!D.bz, asp: !!D.sky, bead: beadShown() && V.bead.a !== null && faceUp0(clock) ? V.bead.a : null, beadUp: beadShown() && D.open ? [false, 1, 2, 3].map(function (i) { return !!i && (V.ign[i] === null || clock - V.ign[i] > 0.9); }) : null }, p.x, p.y); }
   function leanTo(p, amount) { // the light on the gold, and the lean of the card, follow the pointer
     if (!L || reduced) return;
     if (amount === undefined) amount = 1;
@@ -13012,6 +13353,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   }
   canvas.addEventListener('pointerdown', function (e) {
     if (!L || V.oracle || drag) return;
+    if (V.flash) { if (!V.flash.skip) skipCeremony(); return; }
     if (asking()) { askDown(e); return; }
     if (inviting()) return;
     if (V.duty) return;
@@ -13063,7 +13405,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
   }
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', function (e) { if (drag && drag.kind === 'ask') { askUp(e, true); return; } if (drag && drag.kind === 'bead') beadDrop(drag.moved, true); if (drag && drag.kind === 'peek') closeSky(); if (drag && drag.kind === 'row') V.to = Math.round(drag.pos0); if (drag && drag.kind === 'mood' && V.mood) V.mood.to = Math.round(V.mood.pos); drag = null; });
-  function skipCeremony() { var f = V.flash; f.skip = clock; for (var i = 1; i < 4; i++) if (V.ign[i] !== null && V.ign[i] < 1e8 && V.ign[i] > clock + 0.08) V.ign[i] = clock + 0.08; } // nothing that makes the reader wait is forced on them
+  function skipCeremony() { V.flash.skip = clock; }
   function tap(z) {
     if (z.zone === 'bead') { if (z.win > 0) beadCardTap(z.win); return; }
     var m = V.mood;
@@ -13258,7 +13600,15 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     if (!reduced) { V.t0 = clock + 0.2; V.travel = 0; V.kickAt = V.t0 + 0.85 + Sc.REVEAL; } // the cards are dealt again, on the plain ground
     V.pos = 0; V.rebuilt = null; $('restartBtn').blur(); beginVisit();
   }
-  $('reseal').addEventListener('click', function () { drawVersion++; S.opened = null; clearNote(); V.why = {}; V.ign[1] = V.ign[2] = V.ign[3] = null; save(); compute(); sync(); closeSheet(); dealKinds(); if (!reduced) { V.rebuilt = clock + 0.35; V.kickAt = V.rebuilt + Sc.REVEAL; } say('resealed', 3600); });
+  $('reseal').addEventListener('click', function () {
+    drawVersion++; S.opened = null; clearNote(); stopReading(); closeSky();
+    V.pos = V.to = 0; V.bake = []; V.mood = V.flash = null; V.why = {};
+    V.bead.say = V.bead.pending = V.bead.react = null;
+    V.ign[1] = V.ign[2] = V.ign[3] = null;
+    save(); compute(); sync(); closeSheet(); dealKinds();
+    if (!reduced) { V.rebuilt = clock + 0.35; V.kickAt = V.rebuilt + Sc.REVEAL; }
+    say('resealed', 3600);
+  });
 
   /* ---------- saving ---------- */
   var lastUrl = '', shareFile = null, profileVersion = 0;
