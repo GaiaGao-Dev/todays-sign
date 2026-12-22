@@ -1,0 +1,70 @@
+﻿id,中文名,English,栏,现有图标可代替,要新画,新图标文件名,画好之前暂用,画什么
+park,公园,Park,去哪,,是,k-park.png,a-picnic,圆形徽章里：一棵圆冠大树，树下一张铸铁长椅，一盏老式路灯，白天的淡蓝天和一小片草地。
+restaurant,餐馆,Restaurant,吃,,是,k-restaurant.png,a-dinner-party,一只盖着圆顶银盖的餐盘，盖顶一个小提钮，盘边一副刀叉，盖下漏出一缕热气。
+burger,汉堡炸鸡,Burgers & fried chicken,吃,,是,k-burger.png,g-fries,一个侧面看去层次分明的汉堡：芝麻面包、生菜、番茄、肉饼、融化的芝士，插一根小旗签。
+chinese,中餐馆,Chinese,吃,,是,k-chinese.png,g-mapo,一只白底红纹的中式外卖纸盒（带金属提手），盒口冒一点热气，旁边斜搁一双筷子。
+worship,寺庙·教堂,Temple or church,去哪,,是,k-worship.png,a-museum,一扇拱形彩色玻璃窗，窗台上点着一支蜡烛（不画任何一种宗教的标志）。
+gym,健身房,Gym,去哪,,是,k-gym.png,a-run,一只铸铁壶铃立在一小块木地板上，把手缠一圈皮条，旁边斜靠一根跳绳。
+bubble_tea,奶茶店,Bubble tea,喝,,是,k-bubble_tea.png,g-matcha,一杯透明塑料杯的珍珠奶茶：杯底一层黑亮的珍珠，杯口封膜，一根粗吸管斜插，杯身一圈金线。
+mall,商场,Mall,去哪,,是,k-mall.png,a-thrift,三只叠在一起的纸质购物袋，丝带提手，袋口露出一角包装纸。
+theatre,剧场,Theatre,去哪,,是,k-theatre.png,a-comedy,一座小舞台的拱形台框，两边垂着红丝绒大幕，台口正中挂一对一哭一笑的金色面具。
+yoga,瑜伽·普拉提,Yoga & pilates,去哪,,是,k-yoga.png,a-spa,一卷半展开的瑜伽垫，垫上压一块瑜伽砖，砖边搭一条叠好的毛巾。
+food_hall,美食广场,Food hall,吃,,是,k-food_hall.png,a-night-market,室内美食广场的一个小摊柜台：顶上一排挂灯泡，柜台上并排摆三四样不同的小吃（一碗面、一串烤物、一份甜点）。
+escape_room,密室逃脱,Escape room,去哪,,是,k-escape_room.png,a-arcade,一把古铜钥匙插在一只带三圈密码转盘的铁挂锁上，锁身刻细花纹。
+ramen,拉面店,Ramen shop,吃,g-ramen,否,,,
+dumplings,饺子馆,Dumpling house,吃,g-late-dumplings,否,,,
+dimsum,早茶点心,Dim sum,吃,g-dimsum,否,,,
+hotpot,火锅,Hot pot,吃,g-hot-pot,否,,,
+noodles,面馆,Noodle shop,吃,g-pepper-noodles,否,,,
+sushi,寿司,Sushi,吃,g-omakase,否,,,
+dessert,甜品店,Dessert shop,吃,g-chocolate-tart,否,,,
+ice_cream,冰淇淋,Ice cream,吃,g-pistachio-gelato,否,,,
+japanese,日料,Japanese,吃,g-miso-soup-rice,否,,,
+korean,韩餐,Korean,吃,g-kbbq,否,,,
+thai,泰餐,Thai,吃,g-green-curry,否,,,
+vietnamese,越南菜,Vietnamese,吃,g-pho,否,,,
+indian,印度菜,Indian,吃,g-dal,否,,,
+italian,意大利菜,Italian,吃,g-cacio-e-pepe,否,,,
+pizza,披萨,Pizza,吃,g-margherita,否,,,
+mexican,墨西哥菜,Mexican,吃,g-al-pastor,否,,,
+mediterranean,地中海·中东菜,Mediterranean,吃,g-mezze,否,,,
+seafood,海鲜,Seafood,吃,g-whole-fish,否,,,
+grill,烤肉牛排,Steak & barbecue,吃,g-steak-frites,否,,,
+french,法餐,French,吃,g-onion-soup,否,,,
+salad,沙拉·轻食碗,Salads & bowls,吃,g-chopped-salad,否,,,
+vegetarian,素食,Vegetarian,吃,g-broccoli-rabe,否,,,
+brunch,早午餐,Brunch & diner,吃,g-pancakes,否,,,
+deli,三明治·贝果,Deli & bagels,吃,g-bagel,否,,,
+bakery,面包房,Bakery,吃,g-croissant,否,,,
+izakaya,居酒屋,Izakaya,喝,g-hot-sake,否,,,
+juice,果汁店,Juice bar,喝,g-lemonade,否,,,
+tea_house,茶馆,Tea house,喝,g-jasmine,否,,,
+cocktail_bar,鸡尾酒吧,Cocktail bar,喝,a-cocktail-bar,否,,,
+wine_bar,葡萄酒吧,Wine bar,喝,a-wine-bar,否,,,
+pub,酒馆·啤酒,Pub & beer,喝,g-stout,否,,,
+bar,酒吧,Bar,喝,a-speakeasy,否,,,
+cafe,咖啡馆,Café,喝,g-flat-white,否,,,
+garden,花园·植物园,Garden,去哪,a-botanical,否,,,
+waterfront,水边,Waterfront,去哪,a-water-walk,否,,,
+viewpoint,观景点,Viewpoint,去哪,a-rooftop,否,,,
+ferry,渡轮,Ferry,去哪,a-ferry,否,,,
+museum,博物馆,Museum,去哪,a-museum,否,,,
+gallery,画廊,Gallery,去哪,a-gallery,否,,,
+aquarium,水族馆,Aquarium,去哪,a-aquarium,否,,,
+cinema,电影院,Cinema,去哪,a-late-movie,否,,,
+live_music,现场音乐,Live music,去哪,a-live-show,否,,,
+nightclub,夜店,Club,去哪,a-dance,否,,,
+karaoke,KTV,Karaoke,去哪,a-karaoke,否,,,
+bowling,保龄球,Bowling,去哪,a-bowling,否,,,
+arcade,电玩城,Arcade,去哪,a-arcade,否,,,
+climbing,攀岩馆,Climbing gym,去哪,a-climb,否,,,
+pool,游泳馆,Swimming pool,去哪,a-swim,否,,,
+spa,水疗·汗蒸,Spa & sauna,去哪,a-spa,否,,,
+massage,按摩,Massage,去哪,a-massage,否,,,
+nails,美甲,Nails,去哪,a-manicure,否,,,
+hair,理发·吹造型,Hair,去哪,a-blowout,否,,,
+bookstore,书店,Bookshop,去哪,a-bookstore,否,,,
+library,图书馆,Library,去哪,a-bookstore,否,,,
+market,市集,Market,去哪,a-farmers-market,否,,,
+thrift,古着·二手,Thrift & vintage,去哪,a-thrift,否,,,
+flowers,花店·植物,Flowers & plants,去哪,a-flower-market,否,,,
