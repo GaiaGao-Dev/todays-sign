@@ -59,7 +59,7 @@
       { parts: { lunch: 1, afternoon: 0.3, dinner: 1, late: 1 }, effort: 2, has: ['pork', 'egg', 'gluten', 'soy'], flavor: ['salty'], color: ['yellow'], temp: 'hot', styles: ['comforting', 'indulgent'], icon: 'g-ramen' }),
     K('dumplings', 'eat', '饺子馆', 'Dumpling house', [{ amenity: R_, cuisine: 'dumplings?|jiaozi|xiaolongbao|soup_dumplings?|gyoza|momo|pierogi|mandu|baozi' }, { amenity: R_, '~name': 'dumpling|饺子|包子|小笼' }], ['dumpling_restaurant'],
       { parts: { morning: 0.4, lunch: 1, afternoon: 0.4, dinner: 1, late: 1 }, effort: 2, has: ['pork', 'gluten'], flavor: ['salty'], color: ['white'], temp: 'hot', styles: ['classic', 'comforting', 'share'], share: true, icon: 'g-late-dumplings' }),
-    K('dimsum', 'eat', '早茶点心', 'Dim sum', [{ amenity: R_, cuisine: 'dim_sum|dimsum|yum_cha' }, { amenity: R_, '~name': 'dim sum|dimsum|yum cha|点心|茶楼|飲茶|饮茶' }], ['dim_sum_restaurant', 'cantonese_restaurant'],
+    K('dimsum', 'eat', '早茶点心', 'Dim sum', [{ amenity: R_, cuisine: 'dim_sum|dimsum|yum_cha' }, { amenity: R_, '~name': 'dim sum|dimsum|yum cha|点心|茶楼|飲茶|饮茶' }], ['dim_sum_restaurant'],
       { parts: { morning: 1, lunch: 1, afternoon: 0.6, dinner: 0.5 }, effort: 2, has: ['pork', 'shellfish', 'gluten'], flavor: ['salty'], color: ['white'], temp: 'hot', styles: ['share', 'playful', 'classic'], share: true, icon: 'g-dimsum' }),
     K('hotpot', 'eat', '火锅', 'Hot pot', [{ amenity: R_, cuisine: 'hot_?pot|shabu_?shabu|shabu-shabu|steamboat|malatang|mala' }, { amenity: R_, '~name': 'hot ?pot|火锅|火鍋|shabu|麻辣烫' }], ['hot_pot_restaurant'],
       { parts: { lunch: 0.6, dinner: 1, late: 0.8 }, effort: 3, has: ['meat', 'spicy'], flavor: ['spicy'], color: ['red'], temp: 'hot', styles: ['share', 'bold', 'playful'], share: true, icon: 'g-hot-pot' }),
@@ -70,7 +70,7 @@
     // ---- drink, the particular ones that would otherwise be taken for a restaurant or a café ----
     K('izakaya', 'drink', '居酒屋', 'Izakaya', [{ amenity: 'restaurant|bar|pub', cuisine: 'izakaya|sake|yakitori_bar' }, { amenity: 'restaurant|bar|pub', '~name': 'izakaya|居酒屋' }], ['japanese_izakaya_restaurant'],
       { parts: { dinner: 1, late: 1 }, effort: 2, alcohol: true, has: ['fish', 'soy'], flavor: ['salty', 'sweet'], color: ['white'], temp: 'warm', styles: ['share', 'comforting', 'classic'], share: true, icon: 'g-hot-sake' }),
-    K('bubble_tea', 'drink', '奶茶店', 'Bubble tea', [{ amenity: 'cafe|fast_food', cuisine: 'bubble_tea|boba|tapioca|taiwanese_tea|milk_tea' }, { amenity: 'cafe|fast_food', '~name': 'boba|bubble ?tea|奶茶|珍珠|tapioca|milk ?tea' }], ['cafe'],
+    K('bubble_tea', 'drink', '奶茶店', 'Bubble tea', [{ amenity: 'cafe|fast_food', cuisine: 'bubble_tea|boba|tapioca|taiwanese_tea|milk_tea' }, { amenity: 'cafe|fast_food', '~name': 'boba|bubble ?tea|奶茶|珍珠|tapioca|milk ?tea' }], [], // Google has no type for it: a paid source would find it by name
       { parts: { morning: 0.3, lunch: 1, afternoon: 1, dinner: 0.6, late: 0.4 }, effort: 1, has: ['dairy'], flavor: ['sweet'], color: ['yellow'], temp: 'cold', styles: ['playful', 'indulgent'],
         icon: 'k-bubble_tea', stand: 'g-matcha', draw: '一杯透明塑料杯的珍珠奶茶：杯底一层黑亮的珍珠，杯口封膜，一根粗吸管斜插，杯身一圈金线。' }),
     K('juice', 'drink', '果汁店', 'Juice bar', [{ amenity: 'cafe|fast_food|bar', cuisine: 'juice|smoothies?|acai|juice_bar|fresh_juice' }, { shop: 'juice' }, { amenity: 'cafe|fast_food', '~name': 'juice|smoothie|果汁' }], ['juice_shop', 'acai_shop'],
@@ -168,13 +168,13 @@
       { parts: { dinner: 1, late: 1 }, effort: 4, el: 'fire', wel: 'fire', color: ['red'], styles: ['adventurous', 'bold'], icon: 'a-live-show' }),
     K('nightclub', 'go', '夜店', 'Club', [{ amenity: 'nightclub' }], ['night_club'],
       { parts: { dinner: 0.3, late: 1 }, effort: 5, alcohol: true, el: 'fire', wel: 'fire', color: ['red'], styles: ['bold', 'playful'], icon: 'a-dance' }),
-    K('karaoke', 'go', 'KTV', 'Karaoke', [{ amenity: 'karaoke_box' }, { leisure: 'karaoke' }, { amenity: 'bar|restaurant|pub', karaoke: 'yes|only' }, { amenity: 'bar|restaurant', '~name': 'karaoke|ktv|カラオケ' }], ['karaoke'],
+    K('karaoke', 'go', 'KTV 包厢', 'Karaoke', [{ amenity: 'karaoke_box' }, { leisure: 'karaoke' }, { amenity: 'bar|restaurant|pub', karaoke: 'yes|only' }, { amenity: 'bar|restaurant', '~name': 'karaoke|ktv|カラオケ' }], ['karaoke'],
       { parts: { afternoon: 0.5, dinner: 1, late: 1 }, effort: 4, el: 'fire', wel: 'fire', color: ['red'], styles: ['playful', 'share', 'bold'], share: true, icon: 'a-karaoke' }),
     K('bowling', 'go', '保龄球', 'Bowling', [{ leisure: 'bowling_alley' }], ['bowling_alley'],
       { parts: { lunch: 0.6, afternoon: 1, dinner: 1, late: 0.6 }, effort: 3, el: 'earth', wel: 'fire', color: ['yellow'], styles: ['playful', 'share'], share: true, icon: 'a-bowling' }),
     K('arcade', 'go', '电玩城', 'Arcade', [{ leisure: 'amusement_arcade' }], ['video_arcade', 'amusement_center'],
       { parts: { lunch: 1, afternoon: 1, dinner: 1, late: 0.5 }, effort: 3, el: 'fire', wel: 'fire', color: ['red'], styles: ['playful', 'indulgent', 'share'], share: true, icon: 'a-arcade' }),
-    K('escape_room', 'go', '密室逃脱', 'Escape room', [{ leisure: 'escape_game' }], ['amusement_center'],
+    K('escape_room', 'go', '密室逃脱', 'Escape room', [{ leisure: 'escape_game' }], [], // Google has no type of its own for it
       { parts: { lunch: 0.6, afternoon: 1, dinner: 1, late: 0.4 }, effort: 3, el: 'metal', wel: 'air', color: ['white'], styles: ['adventurous', 'playful', 'share'], share: true,
         icon: 'k-escape_room', stand: 'a-arcade', draw: '一把古铜钥匙插在一只带三圈密码转盘的铁挂锁上，锁身刻细花纹。' }),
     K('climbing', 'go', '攀岩馆', 'Climbing gym', [{ leisure: 'sports_centre|fitness_centre|climbing', sport: 'climbing|bouldering' }, { sport: 'climbing|bouldering', '~name': 'climb|boulder|攀岩' }], ['adventure_sports_center'],
@@ -368,12 +368,12 @@
     s = s.replace(/"[^"]*"/g, ' ').replace(/\s+/g, ' ').trim(); // comments say nothing a clock can read
     if (!s) return null;
     var low = s.toLowerCase();
-    if (/^(ph|sh)\b/.test(low) || /^(mo|tu|we|th|fr|sa|su)[^;]*\b(ph|sh)\b/.test(low) && !/^(mo|tu|we|th|fr|sa|su)(\s*[-,]\s*(mo|tu|we|th|fr|sa|su))*\s*,\s*(ph|sh)\b/.test(low)) return { skip: true };
+    if (/^(ph|sh)\b/.test(low) || /^(mo|tu|we|th|fr|sa|su)\b[^;]*\b(ph|sh)\b/.test(low) && !/^(mo|tu|we|th|fr|sa|su)(\s*[-,]\s*(mo|tu|we|th|fr|sa|su))*\s*,\s*(ph|sh)\b/.test(low)) return { skip: true };
     low = low.replace(/,\s*(ph|sh)\b/g, ''); // "Sa,Su,PH 10:00-14:00": the holidays are skipped, the days kept
     var rule = { days: null, months: null, day: null, spans: [] }, rest = low, m;
     m = /^((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:\s*-\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))?(?:\s+\d{1,2}\b)?)\s*:?\s*/.exec(rest);
     if (m) { var mo = parseMonths(m[1]); if (!mo) return null; rule.months = mo.months; rule.day = mo.day; rest = rest.slice(m[0].length); }
-    m = /^((?:mo|tu|we|th|fr|sa|su)(?:\s*[-,]\s*(?:mo|tu|we|th|fr|sa|su))*)\s*:?\s*/.exec(rest);
+    m = /^((?:mo|tu|we|th|fr|sa|su)\b(?:\s*[-,]\s*(?:mo|tu|we|th|fr|sa|su)\b)*)\s*:?\s*/.exec(rest);
     if (m) { rule.days = parseDays(m[1]); if (!rule.days) return null; rest = rest.slice(m[0].length); }
     rest = rest.trim();
     if (rest === '' && (rule.days || rule.months)) return { days: rule.days, months: rule.months, day: rule.day, spans: [{ a: 0, b: 1440 }] }; // "Mo-Fr" alone: open those days, hours not given
@@ -560,7 +560,7 @@
   }
 
   /* ---------- words ---------- */
-  var MOOD_WORD = { great: ['great', '很好'], calm: ['calm', '平静'], tired: ['tired', '累'], low: ['low', '低落'], restless: ['restless', '躁'], celebrating: ['like celebrating', '想庆祝'] };
+  var MOOD_WORD = { great: ['great', '很好'], calm: ['calm', '平静'], tired: ['tired', '累'], low: ['low', '低落'], restless: ['restless', '躁'], celebrating: ['celebrating', '想庆祝'] }; // as the engine says them ('You said {M}.')
   var STYLE_WORD = { quiet: ['quiet', '安静'], clean: ['light and clean', '清爽'], comforting: ['comforting', '暖和、不折腾'], bold: ['bold', '带劲'], adventurous: ['something new', '新鲜'], playful: ['playful', '好玩'],
     share: ['good with company', '适合有人一起'], indulgent: ['a treat', '是犒劳'], signature: ['a house favourite', '有招牌'], classic: ['a classic', '经典、不出错'] };
   var FLAVOR_WORD = { sour: ['sour', '酸'], bitter: ['bitter', '苦'], sweet: ['sweet', '甜'], spicy: ['spicy', '辣'], salty: ['salty', '咸'] };
@@ -580,7 +580,7 @@
       if (k.slot === 'go' && at.luckyEl && (k.el === at.luckyEl || k.wel === at.luckyEl)) return { en: 'Today’s lucky element is ' + EL_WORD[at.luckyEl][0] + ', and a ' + k.en.toLowerCase() + ' is ' + EL_WORD[at.luckyEl][0] + ': ' + far[0] + '.', zh: '今天的幸运五行是' + EL_WORD[at.luckyEl][1] + '，' + k.zh + '属' + EL_WORD[at.luckyEl][1] + '：' + far[1] + '。' };
     }
     var st = k.styles.filter(function (s) { return (card.mood && ((MOOD_STYLES[card.mood] || []).indexOf(s) >= 0)) && STYLE_WORD[s]; })[0];
-    if ((top === 'mood' || top === null) && st) return { en: 'You said ' + m[0] + ', and this one is ' + STYLE_WORD[st][0] + ': ' + far[0] + '.', zh: '你说' + m[1] + '，这家' + STYLE_WORD[st][1] + '：' + far[1] + '。' };
+    if ((top === 'mood' || top === null) && st) return { en: 'You said ' + m[0] + ', and this one is ' + STYLE_WORD[st][0] + ': ' + far[0] + '.', zh: '你说' + m[1] + '，' + (k.slot === 'go' ? '这里' : '这家') + STYLE_WORD[st][1] + '：' + far[1] + '。' };
     if (top === 'energy') return { en: 'About the effort you have in you today: ' + far[0] + '.', zh: '跟你今天剩的劲刚好：' + far[1] + '。' };
     if (top === 'natal') return { en: 'Your own chart leans this way: ' + far[0] + '.', zh: '你本命盘偏爱这一类：' + far[1] + '。' };
     return { en: 'You said ' + m[0] + ': ' + far[0] + '.', zh: '你说' + m[1] + '：' + far[1] + '。' };

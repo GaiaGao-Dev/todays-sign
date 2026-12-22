@@ -1,0 +1,77 @@
+{
+ "version": 0.6,
+ "generator": "made up by lab8/nearby/make_fixtures.py: NOT an Overpass answer, NOT real places",
+ "note": "MADE UP for tests: every place, name, tag, hour and position here is invented (lab8/nearby/make_fixtures.py). Only the centre is a real public square.",
+ "centre": {
+  "lat": 30.3093,
+  "lon": -104.0207,
+  "what": "the courthouse square, Marfa, Texas"
+ },
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-21T00:00:00Z",
+  "copyright": "made up, not OpenStreetMap data"
+ },
+ "elements": [
+  {
+   "type": "way",
+   "id": 9000200000,
+   "center": {
+    "lat": 30.3093,
+    "lon": -104.0188249
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "religion": "christian",
+    "name": "Sevenstar Chapel",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000200001,
+   "lat": 30.3326823,
+   "lon": -104.0207,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "diner;american",
+    "opening_hours": "Mo-Sa 07:00-14:00",
+    "name": "Rattle Mesa Diner",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000200002,
+   "lat": 30.2832197,
+   "lon": -104.0207,
+   "tags": {
+    "amenity": "bar",
+    "opening_hours": "Th-Sa 17:00-24:00",
+    "name": "Last Light Saloon",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000200003,
+   "lat": 30.342362,
+   "lon": -103.9823839,
+   "tags": {
+    "tourism": "viewpoint",
+    "name": "Big Sky Lookout",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000200004,
+   "lat": 30.3092998,
+   "lon": -104.027992,
+   "tags": {
+    "shop": "agrarian",
+    "name": "Rattle Mesa Feed",
+    "note": "made up"
+   }
+  }
+ ]
+}

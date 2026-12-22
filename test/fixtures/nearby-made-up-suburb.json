@@ -1,0 +1,345 @@
+{
+ "version": 0.6,
+ "generator": "made up by lab8/nearby/make_fixtures.py: NOT an Overpass answer, NOT real places",
+ "note": "MADE UP for tests: every place, name, tag, hour and position here is invented (lab8/nearby/make_fixtures.py). Only the centre is a real public square.",
+ "centre": {
+  "lat": 42.4494,
+  "lon": -71.2305,
+  "what": "the Battle Green, Lexington, Massachusetts (a town green)"
+ },
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-21T00:00:00Z",
+  "copyright": "made up, not OpenStreetMap data"
+ },
+ "elements": [
+  {
+   "type": "way",
+   "id": 9000100000,
+   "center": {
+    "lat": 42.4481324,
+    "lon": -71.2311253
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "Quillmoor Common",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9000100001,
+   "center": {
+    "lat": 42.4525153,
+    "lon": -71.2280623
+   },
+   "tags": {
+    "amenity": "library",
+    "opening_hours": "Mo-Th 09:00-20:00; Fr-Sa 09:00-17:00; Su off",
+    "name": "Quillmoor Library",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9000100002,
+   "center": {
+    "lat": 42.4505241,
+    "lon": -71.2331388
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "religion": "christian",
+    "name": "Quillmoor Meeting House",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100003,
+   "lat": 42.4462521,
+   "lon": -71.2231118,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "diner",
+    "opening_hours": "Mo-Su 06:00-15:00",
+    "name": "Tin Kettle Diner",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100004,
+   "lat": 42.4488903,
+   "lon": -71.222608,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza",
+    "opening_hours": "Mo-Su 11:00-22:00",
+    "name": "Owl Crust Pizza",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100005,
+   "lat": 42.4483378,
+   "lon": -71.2223382,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "chinese",
+    "opening_hours": "Tu-Su 11:00-21:30",
+    "name": "Plum Moth Kitchen",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100006,
+   "lat": 42.4503368,
+   "lon": -71.2232982,
+   "tags": {
+    "amenity": "cafe",
+    "opening_hours": "Mo-Fr 06:30-16:00; Sa-Su 07:30-15:00",
+    "name": "Wren & Kettle Café",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100007,
+   "lat": 42.4498857,
+   "lon": -71.2229721,
+   "tags": {
+    "shop": "bakery",
+    "opening_hours": "Tu-Su 07:00-14:00",
+    "name": "Hearth Bakery",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100008,
+   "lat": 42.4493997,
+   "lon": -71.2226997,
+   "tags": {
+    "amenity": "ice_cream",
+    "opening_hours": "Apr-Oct Mo-Su 12:00-21:00",
+    "name": "Quill Scoops",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100009,
+   "lat": 42.4384138,
+   "lon": -71.2250818,
+   "tags": {
+    "leisure": "fitness_centre",
+    "opening_hours": "Mo-Fr 05:00-22:00; Sa-Su 07:00-19:00",
+    "name": "Lexi Fitness",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100010,
+   "lat": 42.4521678,
+   "lon": -71.2201919,
+   "tags": {
+    "leisure": "fitness_centre",
+    "sport": "yoga",
+    "opening_hours": "Mo-Sa 07:00-20:00",
+    "name": "Sunrise Yoga Studio",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100011,
+   "lat": 42.4471851,
+   "lon": -71.2222542,
+   "tags": {
+    "shop": "beauty",
+    "beauty": "nails",
+    "opening_hours": "Mo-Sa 09:00-19:00",
+    "name": "Quill Nail Bar",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100012,
+   "lat": 42.4477704,
+   "lon": -71.2222593,
+   "tags": {
+    "shop": "hairdresser",
+    "opening_hours": "Tu-Sa 08:00-17:00",
+    "name": "Brass Comb Barber",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100013,
+   "lat": 42.4454794,
+   "lon": -71.2229128,
+   "tags": {
+    "amenity": "pub",
+    "opening_hours": "Mo-Su 11:30-01:00",
+    "name": "The Quillmoor Tavern",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100014,
+   "lat": 42.4448908,
+   "lon": -71.223218,
+   "tags": {
+    "amenity": "bar",
+    "opening_hours": "We-Sa 17:00-24:00",
+    "name": "Moth Lamp Bar",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100015,
+   "lat": 42.4465872,
+   "lon": -71.2223263,
+   "tags": {
+    "shop": "florist",
+    "opening_hours": "Mo-Sa 09:00-17:00",
+    "name": "Bloom & Branch",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100016,
+   "lat": 42.4495975,
+   "lon": -71.2228262,
+   "tags": {
+    "shop": "books",
+    "opening_hours": "Mo-Sa 10:00-18:00; Su 12:00-17:00",
+    "name": "Quillmoor Paperbark Books",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9000100017,
+   "center": {
+    "lat": 42.4450927,
+    "lon": -71.2465331
+   },
+   "tags": {
+    "leisure": "park",
+    "opening_hours": "sunrise-sunset",
+    "name": "Mill Pond Walk",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9000100018,
+   "center": {
+    "lat": 42.4688365,
+    "lon": -71.2400906
+   },
+   "tags": {
+    "leisure": "garden",
+    "opening_hours": "May-Oct Mo-Su 09:00-17:00",
+    "name": "Old Orchard Garden",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100019,
+   "lat": 42.4437507,
+   "lon": -71.2240765,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "thai",
+    "opening_hours": "Mo-Sa 11:30-21:00",
+    "name": "Kingfisher Thai",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100020,
+   "lat": 42.4491926,
+   "lon": -71.2224608,
+   "tags": {
+    "amenity": "cafe",
+    "cuisine": "bagel",
+    "opening_hours": "Mo-Su 06:00-14:00",
+    "name": "Bagel Barn",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9000100021,
+   "center": {
+    "lat": 42.4654563,
+    "lon": -71.2225777
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "religion": "christian",
+    "name": "St. Quillmoor Parish",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "way",
+   "id": 9000100022,
+   "center": {
+    "lat": 42.4260177,
+    "lon": -71.2305
+   },
+   "tags": {
+    "leisure": "bowling_alley",
+    "opening_hours": "Mo-Su 12:00-23:00",
+    "name": "Pine Bowl Lanes",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100023,
+   "lat": 42.4493998,
+   "lon": -71.236594,
+   "tags": {
+    "amenity": "fuel",
+    "opening_hours": "24/7",
+    "name": "Quillmoor Fuel",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100024,
+   "lat": 42.4564852,
+   "lon": -71.2288067,
+   "tags": {
+    "amenity": "school",
+    "name": "Quillmoor School",
+    "note": "made up"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9000100025,
+   "lat": 42.4470635,
+   "lon": -71.2286719,
+   "tags": {
+    "leisure": "park",
+    "note": "made up"
+   }
+  }
+ ]
+}
