@@ -972,10 +972,27 @@
   }
   function inTheDark(from, to, lat, lon) { return typeof lat === 'number' && typeof lon === 'number' && (sunHeight(from, lat, lon) < DUSK || sunHeight(to, lat, lon) < DUSK); }
 
+  /* ---------- the weather, for an outing ----------
+     On a day that is wet, windy, freezing or scorching nothing out of doors is offered: neither a place of such a kind, nor (the page sees to that, by leaving OUT_ITEMS out of
+     what the engine may offer) an outing of the engine's own. sky: as wear.js reads it, { src: 'nws' or 'month' (none came: the month's ordinary day), t, feels, wet, windy, month }.
+     A market counts as open air unless the map or its name says that it is under a roof. */
+  var OUTSIDE = /^(park|garden|waterfront|viewpoint|ferry|market)$/, ROOFED = /\b(hall|indoors?|covered|shops|arcade|mall)\b|室内|大厅/i, COLD = 5, HOT = 33;
+  var OUT_ITEMS = ['a-amusement', 'a-flea', 'a-hike', 'a-water-walk', 'a-picnic', 'a-botanical', 'a-farmers-market', 'a-run', 'a-ferry', 'a-sunbath', 'a-night-market', 'a-rooftop', 'a-bridge-walk', 'a-night-garden'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function roughSky(sky) { // -> null on a day for being out of doors; otherwise what is the matter with it: [Chinese, English]
+    if (!sky || typeof sky.feels !== 'number') return null; var F = function (c) { return Math.round(c * 1.8 + 32); }, real = sky.src === 'nws', far = sky.feels <= COLD || sky.feels >= HOT;
+    if (real && sky.wet) return sky.wet === 'snow' ? ['今天有雪', 'snow today'] : ['今天有雨', 'rain today'];
+    if (far && !real) return ['按' + sky.month + '月的平常天算', 'as on an ordinary ' + MONTHS[sky.month - 1] + ' day'];
+    if (far) return sky.t <= COLD || sky.t >= HOT ? ['今天外面' + sky.t + '度', 'it is ' + F(sky.t) + ' °F outside'] : ['今天体感' + sky.feels + '度', 'it feels like ' + F(sky.feels) + ' °F'];
+    return real && sky.windy ? ['今天风大', 'windy today'] : null;
+  }
+  function outOfDoors(k, pl) { if (!OUTSIDE.test(k.id)) return false; if (k.id !== 'market') return true; var t = pl.tags || {}; return !(t.indoor === 'yes' || t.covered === 'yes' || (t.building && t.building !== 'no') || ROOFED.test(pl.name || '')); }
+
   /* ---------- the pick ----------
      input: { card: the engine's drawn card (drawCard), restrictions: the diet (as given to the engine), natal: planets (optional) }
      places: from parse() (each with dist and bearing from the person)
      ctx: { at: Date of the turn, radius (optional: radiusFor(card.energy)), engine (optional: TSEngine), have (optional: ids that have a picture),
+            sky (optional: the weather of the next hours, roughSky()),
             only (optional: { slot: [kinds] }, from lacking(): a card that was turned before its places came. What was picked stays; only these slots are
               filled, each with a place of one of its own kinds, and the words keep the dish, the drink or the outing that was picked),
             debug (optional: also give back every candidate ranked, and every place set aside with the gate that did it) }
@@ -997,7 +1014,7 @@
     out.lucky = lucky;
     var low = e !== null && e <= 0.4, full = e !== null && e > FULL; // with little left, nothing that takes more than two (the engine's ENERGY.easy); with a full tank, the better place leads
     var goByEngine = card.picks && card.picks.go, sure = places.filter(function (p) { return p.kind === 'cafe' && p.dist <= radius && speaksOfCoffee(p); }).length;
-    var scored = { go: [], eat: [], drink: [] }, left = ctx.debug ? [] : null, tally = {}; SLOTS.forEach(function (sl) { tally[sl] = { all: 0, shut: 0, hour: 0, diet: 0, drink: 0, energy: 0, dark: 0, unfit: 0, mood: 0, plain: 0 }; }); // tally: how many places of each sort were looked at within the radius, and how many each gate set aside, for the words
+    var scored = { go: [], eat: [], drink: [] }, left = ctx.debug ? [] : null, tally = {}; SLOTS.forEach(function (sl) { tally[sl] = { all: 0, shut: 0, hour: 0, diet: 0, drink: 0, energy: 0, sky: 0, dark: 0, unfit: 0, mood: 0, plain: 0 }; }); var rgh = roughSky(ctx.sky); // tally: how many places of each sort were looked at within the radius, and how many each gate set aside, for the words
     function out_(pl, why) { if (left) left.push({ id: pl.id, name: pl.name, kind: pl.kind, dist: pl.dist, gate: why }); }
     places.forEach(function (pl) {
       var k = BY_ID[pl.kind]; if (!k || k.id === 'stay') return;
@@ -1016,6 +1033,7 @@
       var tv = travel(pl.dist), arrive = new Date(at.getTime() + tv.min * 60000), stay = new Date(arrive.getTime() + 30 * 60000);
       var o1 = openAt(pl.hours, arrive), o2 = openAt(pl.hours, stay);
       if (o1 === false || o2 === false) return no_('shut', 'shut'); // shut when they would get there, or soon after
+      if (rgh && slot === 'go' && outOfDoors(k, pl)) return no_('sky', 'sky'); // nor out of doors in the rain, in a wind or in the frost
       if (BY_LIGHT.test(k.id) && inTheDark(arrive, stay, pl.lat, pl.lon)) return no_('dark', 'dark'); // nobody is sent to a park at night
       var open = o1 === true && o2 === true ? true : null, fest = open && feast(arrive) && !saysOf(pl.hours, arrive), dark = arrive.getHours() >= 22 || arrive.getHours() < 8; if (fest) open = null;
       var no = unfit(k, pl, open, ctx.asking, sure); if (no) return no_('unfit', no);
@@ -1077,7 +1095,7 @@
       var best = list[0], again = 0; list.forEach(function (c) { if (seen[c.pl.id] > 0) again++; });
       for (var i = 1; i < list.length; i++) { var c = list[i]; if (!old && !c.led !== !best.led) { if (c.led) best = c; continue; } if (c.total > best.total + 1e-9 || Math.abs(c.total - best.total) <= 1e-9 && c.pl.id < best.pl.id) best = c; }
       var item = ctx.only ? card.picks[slot] : null, sp = out[slot] = slotOf(best, list, card, lucky, low, ctx.have, full, item);
-      var w = tell(best, list, { slot: slot, card: card, born: born0, sky: sk0, lucky: lucky, used: used, radius: radius, tally: tally[slot], step: step[slot], seenN: again, full: full, item: item }); sp.fit = w.fit; sp.full = w.full; sp.split = w.split;
+      var w = tell(best, list, { slot: slot, card: card, born: born0, sky: sk0, lucky: lucky, used: used, radius: radius, tally: tally[slot], step: step[slot], seenN: again, full: full, item: item, rough: rgh }); sp.fit = w.fit; sp.full = w.full; sp.split = w.split;
     });
     return out;
   }
@@ -1435,14 +1453,17 @@
     else parts.push(step && step.good === 2 ? ['精力很足，' + km + '公里内都看，只留地图上记得详细的，再由星盘来挑。', 'With plenty of energy it looked within ' + km + ' km, kept the places the map knows most about, and let your chart choose.'] : step && step.good === 1 ? ['精力很足，' + km + '公里内都看，不要连锁店，再由星盘来挑。', 'With plenty of energy it looked within ' + km + ' km, left out the chains, and let your chart choose.'] : ['精力很足，' + km + '公里内都看，远近不要紧。', 'With plenty of energy it looked within ' + km + ' km, near or far.']);
     return block('你说的', 'What you said', parts);
   }
-  var SET_ASIDE = [['shut', '关门的', 'shut'], ['hour', '这个点不合适的', 'wrong for this hour'], ['diet', '不合忌口的', 'off your diet'], ['drink', '卖酒的', 'serving alcohol'], ['energy', '太费劲的', 'too tiring'], ['dark', '天黑在户外的', 'outdoors after dark'], ['unfit', '不适合推荐的', 'not fit to suggest'], ['mood', '跟心情不合的', 'wrong for your mood'], ['plain', '地图上记得太少的', 'the map knows little about']];
-  function countBlock(k, slot, best, tally, radius, left, seenN, item) {
+  var SET_ASIDE = [['shut', '关门的', 'shut'], ['hour', '这个点不合适的', 'wrong for this hour'], ['diet', '不合忌口的', 'off your diet'], ['drink', '卖酒的', 'serving alcohol'], ['energy', '太费劲的', 'too tiring'], ['sky', '户外的', 'outdoors'], ['dark', '天黑在户外的', 'outdoors after dark'], ['unfit', '不适合推荐的', 'not fit to suggest'], ['mood', '跟心情不合的', 'wrong for your mood'], ['plain', '地图上记得太少的', 'the map knows little about']];
+  function countBlock(k, slot, best, tally, radius, left, seenN, item, rgh) { // rgh: what is the matter with the weather, where it set places aside
     var is = IS[k.id] || IS.restaurant, tv = best.tv, dw = dirWords(best.pl.bearing), km = Math.round(radius / 1000), parts = [], full = false;
     if (item) parts.push(['卡片先抽到了' + item.zh + '，再去地图上找能对上的店，这家排第一。', 'The card came first (' + item.en + '); then a place for it was looked for on the map, and this one led.']);
     else if (tally && tally.all) {
-      var gone = SET_ASIDE.filter(function (g) { return tally[g[0]] > 0; }).sort(function (a, b) { return tally[b[0]] - tally[a[0]]; }), show = gone.slice(0, 3), rest = 0; gone.slice(3).forEach(function (g) { rest += tally[g[0]]; });
-      parts.push(['从地图上看了' + km + '公里内' + tally.all + FOR[slot][0] + (show.length ? '，去掉' + show.map(function (g) { return g[1] + tally[g[0]] + FOR[slot][2]; }).join('、') + (rest ? '、别的' + rest + FOR[slot][2] : '') : '') + (show.length ? '，剩' + left + FOR[slot][2] : '') + '，它排第一。',
-        'It looked at ' + tally.all + ' ' + FOR[slot][1] + ' within ' + km + ' km on the map' + (show.length ? ', set aside ' + show.map(function (g) { return tally[g[0]] + ' ' + g[2]; }).join(', ') + (rest ? ' and ' + rest + ' more' : '') + ', and of the ' + left + ' left this one led.' : ', and this one led.')]);
+      var gone = SET_ASIDE.filter(function (g) { return tally[g[0]] > 0; }).sort(function (a, b) { return tally[b[0]] - tally[a[0]]; }), show = gone.slice(0, 3), rest = 0;
+      if (rgh && tally.sky && !show.some(function (g) { return g[0] === 'sky'; })) show[2] = gone.filter(function (g) { return g[0] === 'sky'; })[0]; // the weather is always named
+      gone.forEach(function (g) { if (show.indexOf(g) < 0) rest += tally[g[0]]; });
+      var but = function (g, i) { return g[0] === 'sky' && rgh ? i ? ' (' + rgh[1] + ')' : '（' + rgh[0] + '）' : ''; };
+      parts.push(['从地图上看了' + km + '公里内' + tally.all + FOR[slot][0] + (show.length ? '，去掉' + show.map(function (g) { return g[1] + tally[g[0]] + FOR[slot][2] + but(g, 0); }).join('、') + (rest ? '、别的' + rest + FOR[slot][2] : '') : '') + (show.length ? '，剩' + left + FOR[slot][2] : '') + '，它排第一。',
+        'It looked at ' + tally.all + ' ' + FOR[slot][1] + ' within ' + km + ' km on the map' + (show.length ? ', set aside ' + show.map(function (g) { return tally[g[0]] + ' ' + g[2] + but(g, 1); }).join(', ') + (rest ? ' and ' + rest + ' more' : '') + ', and of the ' + left + ' left this one led.' : ', and this one led.')]);
     } else parts.push(['这家是在附近的地图上挑出来的。', 'It was picked from the map around you.']);
     parts.push([(tv.walk ? '走过去' + tv.min + '分钟' : '坐车约' + tv.min + '分钟（粗估）') + '，往' + dw.zh + '。', capital(tv.walk ? (/^(8|11|18|8\d)$/.test(tv.min) ? 'an ' : 'a ') + tv.min + '-minute walk' : 'about ' + tv.min + ' minutes by car or train, roughly') + ', ' + dw.en + '.']);
     if (best.fest) parts.push(['今天过节，去之前先问一声。', 'It is a holiday: ask before you go.']); else if (best.open === true) parts.push(['营业时间地图上有，到的时候开着。', 'By the hours on the map it will be open when you get there.']); else if (k.inside || best.dark) parts.push(['营业时间地图上没写，去之前查一下。', 'The map does not give its hours: check before you go.']);
@@ -1464,7 +1485,7 @@
   // Everything said of one pick: { fit, full: four blocks, split }.
   function tell(best, list, o) {
     var k = best.k, slot = o.slot, nt = best.natal || natalSay(k, slot, o.born), sk = best.sky || skySay(k, o.sky);
-    return { fit: fitWords(k, slot, o.born, nt, dayOf(o.card), o.used, o.card, o.sky, sk, best.pl), full: [natalBlock(k, slot, o.born, nt), skyBlock(k, slot, o.card, o.born, o.sky, sk, best, o.lucky), saidBlock(k, slot, o.card, o.step, o.radius), countBlock(k, slot, best, o.tally, o.radius, list ? list.length : 0, o.seenN, o.item)],
+    return { fit: fitWords(k, slot, o.born, nt, dayOf(o.card), o.used, o.card, o.sky, sk, best.pl), full: [natalBlock(k, slot, o.born, nt), skyBlock(k, slot, o.card, o.born, o.sky, sk, best, o.lucky), saidBlock(k, slot, o.card, o.step, o.radius), countBlock(k, slot, best, o.tally, o.radius, list ? list.length : 0, o.seenN, o.item, o.rough)],
       split: o.item || !list ? null : splitOf(best, list, o.full) };
   }
   /* For a place kept by a page that did not write these words yet: the same, from what was kept (its kind, how far, which way). No counts and no split: they were not kept. */
@@ -1611,6 +1632,7 @@
       return one;
     }
     function allIn(qs, light) { return settled(qs.map(function (q) { return squareIn(q, light); })); }
+    me.spot = function () { return fix ? { lat: Math.round(fix.lat * 100) / 100, lon: Math.round(fix.lon * 100) / 100 } : null; }; // where the person is to about a kilometre, for the weather (wear.js); null until it is known
     me.places = function () { if (!fix) return []; var v = store.version + '|' + fix.lat + ',' + fix.lon; if (v !== listOf) { list = parse(store.elements(), fix.lat, fix.lon); listOf = v; } return list; };
     function about() { var n = 0; me.places().forEach(function (pl) { if (pl.dist <= RADIUS_UNASKED) n++; }); return n; }
     function position(again) {
@@ -1688,7 +1710,7 @@
   };
 
   var api = {
-    KINDS: KINDS, kind: function (id) { return BY_ID[id] || null; }, SLOTS: SLOTS, RADIUS: RADIUS, RADIUS_UNASKED: RADIUS_UNASKED, WALK: WALK, TODAY_SPLIT: TODAY_SPLIT, MARGIN: MARGIN, FULL: FULL, QUALITY: QUALITY, UNKNOWN_HOURS: UNKNOWN_HOURS,
+    roughSky: roughSky, outOfDoors: outOfDoors, OUT_ITEMS: OUT_ITEMS, COLD: COLD, HOT: HOT, KINDS: KINDS, kind: function (id) { return BY_ID[id] || null; }, SLOTS: SLOTS, RADIUS: RADIUS, RADIUS_UNASKED: RADIUS_UNASKED, WALK: WALK, TODAY_SPLIT: TODAY_SPLIT, MARGIN: MARGIN, FULL: FULL, QUALITY: QUALITY, UNKNOWN_HOURS: UNKNOWN_HOURS,
     radiusFor: radiusFor, walkMinutes: walkMinutes, rideMinutes: rideMinutes, travel: travel, round3: round3, distance: distance, bearing: bearing, dirWords: dirWords,
     SOURCES: SOURCES, CREDIT: CREDIT, CREDIT_FULL: CREDIT_FULL, tileAt: tileAt, latAt: latAt, lonAt: lonAt, ownSquares: ownSquares, ringSquares: ringSquares, towards: towards, luckySquares: luckySquares, readTile: readTile, Store: Store, search: search,
     kindOf: kindOf, parse: parse, osmQuality: osmQuality, langCount: langCount, namesOf: namesOf, shortName: shortName, openAt: openAt,
