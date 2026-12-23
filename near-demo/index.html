@@ -11526,7 +11526,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     ctx.beginPath(); ctx.moveTo(bt.x + r, bt.y); ctx.arcTo(bt.x + bt.w, bt.y, bt.x + bt.w, bt.y + bt.h, r); ctx.arcTo(bt.x + bt.w, bt.y + bt.h, bt.x, bt.y + bt.h, r); ctx.arcTo(bt.x, bt.y + bt.h, bt.x, bt.y, r); ctx.arcTo(bt.x, bt.y, bt.x + bt.w, bt.y, r); ctx.closePath(); ctx.fill(); ctx.stroke();
     var tw2 = txt(ctx, m.ok, cx, bt.y + bt.h / 2 + 4 * u, { font: capsFont(m.ok, u, 12.5, 11, '700'), color: m.go ? rgb(INK) : rgb(IVORY), sp: 1.8 * u });
     ctx.fillStyle = rgb(GILT); poly(ctx, G.star4(cx - tw2 / 2 - 13 * u, bt.y + bt.h / 2, 4.6 * u, 0.26)); ctx.fill(); poly(ctx, G.star4(cx + tw2 / 2 + 13 * u, bt.y + bt.h / 2, 4.6 * u, 0.26)); ctx.fill(); }
-    if (m.hint && !m.touched && since > 0.8) txt(ctx, m.hint, cx, bt.y + bt.h + 30 * u, { font: capsFont(m.hint, u, 9.6, 8.4, '700'), color: rgb(GILT, (still ? 0.82 : 0.7 + 0.22 * Math.sin(t * 2.1)) * smooth(0.8, 1.3, since)), sp: 1.8 * u }); // said once everything has landed; it breathes, but never so low that it cannot be read
+    if (m.hint && !m.touched && since > 0.8) txt(ctx, m.hint, cx, m.third ? cy + 122 * u : bt.y + bt.h + 30 * u, { font: capsFont(m.hint, u, 9.6, 8.4, '700'), color: rgb(GILT, (still ? 0.82 : 0.7 + 0.22 * Math.sin(t * 2.1)) * smooth(0.8, 1.3, since)), sp: 1.8 * u }); // said once everything has landed; it breathes, but never so low that it cannot be read
     if (since < .53 && !m.touched) {
       ctx.save();ctx.globalAlpha=A*(1-smooth(0,.47,since));
       ctx.fillStyle='#0a0610';ctx.fillRect(0,0,L.w,L.h);
