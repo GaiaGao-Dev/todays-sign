@@ -12,38 +12,8 @@
   const text = (g, s, x, y, font, col, al, sp) => { g.save(); g.font = font; g.fillStyle = col; g.textAlign = al || 'center'; g.textBaseline = 'alphabetic'; if (sp) g.letterSpacing = sp + 'px'; g.fillText(s, x + (sp && (al || 'center') === 'center' ? sp / 2 : 0), y); g.restore(); };
   const gilt = (g, s, x, y, font, sp, size) => { g.save(); g.font = font; g.textAlign = 'center'; if (sp) g.letterSpacing = sp + 'px'; g.fillStyle = 'rgba(10,5,2,.7)'; g.fillText(s, x + (sp || 0) / 2 + 1, y + 2); g.fillStyle = K.goldFill(g, x - 200, y - size, x + 200, y + size * .3); g.fillText(s, x + (sp || 0) / 2, y); g.restore(); };
 
-  /* ---------- one: two people's wheels, laid one over the other ---------- */
-  const couple = () => {
-    const w = 1500, h = 1000, c = cv(w, h), g = c.getContext('2d'), R0 = K.ROUT + 1.1 * U, R = 372, k = R / R0, y0 = 424, dx = 292, xa = w / 2 - dx, xb = w / 2 + dx;
-    const lay = (q, src) => { q.save(); q.translate(w / 2, h / 2); q.rotate(-PI / 2); q.drawImage(src, -h / 2 * 1.02, -w / 2 * 1.02, h * 1.04, w * 1.04); q.restore(); };
-    // the ground: one colour turns into the other along a line like the one in the card for two; under the words it melts
-    lay(g, P.bare('fire', null)); const seam = []; for (let y = -10; y <= h + 10; y += 6) seam.push([w / 2 + 96 * Math.sin(TAU * y / h) * (.3 + .7 * Math.sin(PI * Math.min(1, Math.max(0, y / h)))), y]);
-    const half = new Path2D(); half.moveTo(w + 80, -80); half.lineTo(seam[0][0], -80); seam.forEach(p => half.lineTo(p[0], p[1])); half.lineTo(seam[seam.length - 1][0], h + 80); half.lineTo(w + 80, h + 80); half.closePath();
-    const over = cv(w, h), q = over.getContext('2d'), mask = cv(w, h), m = mask.getContext('2d'), cutY = y0 + R + 26;
-    m.save(); m.beginPath(); m.rect(0, 0, w, cutY - 90); m.clip(); m.fillStyle = '#000'; m.fill(half); m.restore(); m.save(); m.beginPath(); m.rect(0, cutY - 90, w, h); m.clip(); m.filter = 'blur(2px)'; m.fill(half); m.restore();
-    { const soft = cv(w, h), z = soft.getContext('2d'); z.filter = 'blur(70px)'; z.fill(half); const fade = z.createLinearGradient(0, cutY - 80, 0, cutY + 40); fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)'); m.save(); m.globalCompositeOperation = 'destination-out'; m.fillStyle = (() => { const f = m.createLinearGradient(0, cutY - 80, 0, cutY + 40); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)'); return f; })(); m.fillRect(0, cutY - 80, w, h); m.restore(); z.filter = 'none'; z.globalCompositeOperation = 'destination-out'; z.fillStyle = fade; z.fillRect(0, 0, w, cutY + 40); m.globalCompositeOperation = 'lighter'; m.drawImage(soft, 0, 0); }
-    lay(q, P.bare('water', null)); q.globalCompositeOperation = 'destination-in'; q.drawImage(mask, 0, 0); g.drawImage(over, 0, 0);
-    const line = new Path2D(); seam.filter(p => p[1] < y0).forEach((p, i) => i ? line.lineTo(p[0], p[1]) : line.moveTo(p[0], p[1])); K.wire(g, line, 3, .9);
-    const v = g.createRadialGradient(w / 2, y0, 200, w / 2, y0, w * .66); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,2,6,.55)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
-    const bare = (ground, pl) => K.chart({ ground, mood: null, planets: pl, date: '', fonts: true }), fa = bare('fire', A), fb = bare('water', B);
-    const disc = (src, x, al) => { g.save(); g.globalAlpha = al === undefined ? 1 : al; g.beginPath(); g.arc(x, y0, R, 0, TAU); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(src, x - K.CX * k, y0 - K.CY * k, W * k, H * k); g.restore(); };
-    [xa, xb].forEach(x => { g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = '#000'; g.beginPath(); g.arc(x, y0, R - 2, 0, TAU); g.fill(); g.restore(); });
-    disc(fa, xa); disc(fb, xb);
-    // where they lie over one another both show through, and it is lighter there
-    g.save(); g.beginPath(); g.arc(xb, y0, R, 0, TAU); g.clip(); disc(fa, xa, .5); g.restore();
-    g.save(); g.beginPath(); g.arc(xa, y0, R, 0, TAU); g.clip(); g.beginPath(); g.arc(xb, y0, R, 0, TAU); g.clip(); const l = g.createRadialGradient(w / 2, y0, 10, w / 2, y0, 270); l.addColorStop(0, 'rgba(255,206,120,.34)'); l.addColorStop(1, 'rgba(255,180,90,.05)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = l; g.fillRect(0, 0, w, h); g.restore();
-    [xa, xb].forEach(x => K.wire(g, K.circle(x, y0, R - 1), 2.6, 1));
-    // the threads: a planet of hers and a planet of his that stand together, or a third or a sixth of the circle apart
-    const at = (f, pl, x) => pl.map((p, i) => { const s = f.spots[i]; return { name: p.name, lon: p.lon, x: x + (s.x - K.CX) * k, y: y0 + (s.y - K.CY) * k }; }), pa = at(fa, A, xa), pb = at(fb, B, xb), ties = [];
-    pa.forEach(p => pb.forEach(z => { const d = Math.abs(((p.lon - z.lon + 540) % 360) - 180); [[0, 5], [120, 3.4], [60, 2.4]].forEach(t => { if (Math.abs(d - t[0]) < t[1]) ties.push({ p, q: z, off: Math.abs(d - t[0]) / t[1], kind: t[0] }); }); }));
-    ties.sort((m1, n1) => (m1.kind - n1.kind) || (m1.off - n1.off)); const kept = ties.filter(t => !/uranus|neptune|pluto/.test(t.p.name + t.q.name)).slice(0, 7);
-    kept.forEach((t, i) => { const z = new Path2D(), mx = (t.p.x + t.q.x) / 2, my = (t.p.y + t.q.y) / 2 - 26 + 9 * i; z.moveTo(t.p.x, t.p.y); z.quadraticCurveTo(mx, my, t.q.x, t.q.y); g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(255,190,96,.16)'; g.stroke(z); g.lineWidth = 2.2; g.strokeStyle = 'rgba(255,224,160,.85)'; g.stroke(z); g.restore(); });
-    [[fa, xa], [fb, xb]].forEach(z => g.drawImage(z[0].medals.img, z[1] + (z[0].medals.x - K.CX) * k, y0 + (z[0].medals.y - K.CY) * k, z[0].medals.w * k, z[0].medals.h * k));
-    [pa, pb].forEach(z => z.forEach(p => { if (kept.some(t => t.p === p || t.q === p)) K.wire(g, K.circle(p.x, p.y, K.MED * k * 1.22), 1.4, 1); }));
-    const ty = 890; gilt(g, '1995 · 06 · 14', w / 2 - 330, ty, '400 38px ' + CAPS, 5, 38); gilt(g, '1996 · 02 · 15', w / 2 + 330, ty, '400 38px ' + CAPS, 5, 38); g.fillStyle = K.goldFill(g, w / 2 - 16, ty - 30, w / 2 + 16, ty); g.fill(K.star4(w / 2, ty - 13, 20, .24));
-    gilt(g, 'the night we met · Union Square', w / 2, ty + 58, 'italic 500 34px ' + SERIF, 2, 34);
-    return c;
-  };
+  /* ---------- one: two people's wheels, laid one over the other (two.js) ---------- */
+  const couple = () => window.TSPair.draw({ a: { planets: A, ground: 'fire', date: '1995 · 06 · 14' }, b: { planets: B, ground: 'water', date: '1996 · 02 · 15' }, line: 'the night we met · Union Square' });
 
   /* ---------- two: one person's wheel ---------- */
   const single = () => { const c = cv(W, H), g = c.getContext('2d'), f = face('water', A, ''); g.drawImage(P.bare('water', null), 0, 0); g.drawImage(f, 0, 0); return c; };
@@ -79,7 +49,7 @@
   const INK = '#2a1c12', SOFT = 'rgba(42,28,18,.82)';
   text(o, '同一张星盘，三样能卖的，一样免费的', OW / 2, 122, '700 66px ' + HAN, INK, 'center', 3);
   text(o, '画是今日签自己的，人是编的。样品图，还没有上架', OW / 2, 186, '500 37px ' + HAN, SOFT, 'center', 1);
-  frame(c1, 370, 320, 1260, 840, 26, 54);
+  frame(c1, 452, 300, 1096, 877, 26, 50);
   text(o, '两个人的星盘', OW / 2, 1336, '700 56px ' + HAN, INK, 'center', 3); text(o, '纪念日、结婚、情人节送人', OW / 2, 1398, '500 40px ' + HAN, SOFT, 'center', 1); text(o, '同类的星空图：电子版 $29，印好 $39 起，带框 $134', OW / 2, 1454, '500 40px ' + HAN, SOFT, 'center', 1);
   const ry = 1590, rh = 780, rw = rh / 1.5, X = [120, 740, 1360]; frame(c2, X[0], ry, rw, rh, 20, 0); frame(c3, X[1], ry, rw, rh, 20, 0);
   { // a phone, with today's four on it
