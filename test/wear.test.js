@@ -52,6 +52,16 @@ each((b, d, asc, venus) => ['f', 'm'].forEach(g => Object.keys(SKY).concat('home
 })));
 ok(longest[0] <= 84 && longest[1] <= 170 && longest[2] <= 190 && longest[3] <= 300, 'the words fit their places: ' + longest);
 
+// ---------- the line under the name and the back say the same thing about the weather ----------
+const MORE = { mildwind: sky(15, 17, { wind: 30, windy: true }), mildrain: sky(16, 19, { wet: 'rain' }), swing: sky(14, 24), hotwind: sky(28, 32, { wind: 33, windy: true }), hotrain: sky(24, 27, { wet: 'rain' }), hotswing: sky(16, 30), coolwind: sky(9, 12, { wind: 30, windy: true }) };
+each((b, d, asc, venus) => ['f', 'm'].forEach(g => Object.keys(SKY).concat(Object.keys(MORE)).forEach(k => {
+  const w = W.pick(input(b, d, SKY[k] || MORE[k], { asc: asc, venus: venus, gender: g })), t = W.words(w, E), front = t.fit.zh.split('。')[1], back = t.full[3].zh, name = k + ': ' + front + ' / ' + back;
+  if (k === 'mildwind') ok(!!w.outer, 'something against the wind at sixteen degrees'); if (/扣上|拉上/.test(front)) ok(!!w.outer && !/能脱|不用外套|薄薄/.test(back), 'buttoned up in front, not taken off behind: ' + name); if (/不用外套/.test(back)) ok(!/外套/.test(front), 'no jacket is no jacket: ' + name);
+  eq(/带件外套/.test(front), /带件外套/.test(back), 'a jacket to carry is said on both sides: ' + name); if (/rain/.test(k)) ok(/伞/.test(front), 'the umbrella: ' + name); if (/里面这件/.test(t.full[1].zh)) ok(!!w.outer && !!w.top, '“the one inside” only under something: ' + t.full[1].zh); if (/贴身穿/.test(front)) eq(w.top, 'rollneck', 'only a roll-neck goes next to the skin');
+  ok(!/(^|[.:] )(Sun|Moon) is/.test(t.full[1].en), 'the Sun and the Moon have their article: ' + t.full[1].en);
+  if (w.band === 0) ok(!/料子挑轻的/.test(t.full[1].zh), 'light and airy in the frost is only the layer next to you: ' + t.full[1].zh); if (w.band === 3) ok(!/厚实/.test(t.full[1].zh), 'no thick cloth in the heat: ' + t.full[1].zh);
+  ok(!/undefined|null/.test(name + t.fit.en + t.full[1].en + t.full[3].en), 'nothing missing: ' + name + t.fit.en); })));
+
 // ---------- the weather ----------
 const period = (h, f, more) => Object.assign({ startTime: new Date(Date.UTC(2026, 11, 23, h)).toISOString(), endTime: new Date(Date.UTC(2026, 11, 23, h + 1)).toISOString(), temperature: f, temperatureUnit: 'F', probabilityOfPrecipitation: { value: 0 }, windSpeed: '5 mph', shortForecast: 'Sunny' }, more || {}), reply = l => ({ properties: { periods: l } }), noon = new Date(Date.UTC(2026, 11, 23, 12, 30));
 { const l = []; for (let h = 6; h < 23; h++) l.push(period(h, 30 + h)); const r = W.readHours(reply(l), noon); eq([r.lo, r.hi, r.t], [6, 10, 8], 'the hours from now on, nine of them, in degrees C'); }

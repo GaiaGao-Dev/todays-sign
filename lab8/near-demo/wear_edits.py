@@ -52,6 +52,11 @@ rep("hung(g, st, face.sky, i + 4, backOut((b - 0.24) / 0.5), 2); }", "hung(g, st
 rep("      else if (st.selEl >= 0 && st.selEl === st.todayEl && near > 0.5) {", "      else if (face.five) { var fv = K.FIVE[st.selFive]; if (fv && near > 0.5) K.wire(g, K.circle(fv.x, fv.y, fv.r * 1.42), 1.8, 1); }\n      else if (st.selEl >= 0 && st.selEl === st.todayEl && near > 0.5) {")
 rep("      else if (st.asp && Math.abs(px - K.PEND.sky.x)", "      else if (st.five === i) { if (py > K.CY + K.ROUT + 3 * K.U && py < K.FIVE[2].y + 7 * K.U) K.FIVE.forEach(function (q, j) { if (Math.abs(px - q.x) < Math.max(3.9 * K.U, q.r * 1.3)) z = { zone: 'el', index: -1, five: j }; }); } // the five on the card of what to wear\n      else if (st.asp && Math.abs(px - K.PEND.sky.x)")
 
+# an opening bracket goes to the next line with the word after it
+rep(r"var toks = String(str).match(/[\w’'\-.,:;!?%+]+\s*|[^\w\s]\s*|\s+/g) || [], lines = [], cur = '', i;", r"var toks = String(str).match(/[(\[（《「『“‘]*(?:[\w’'\-.,:;!?%+]+\s*|[^\w\s]\s*)|\s+/g) || [], lines = [], cur = '', i;")
+
+rep(r"match(/\d+ ?(?:分钟|公里|家|个|度)|[\w’'\-.,:;!?%+°]+\s*|[^\w\s]\s*|\s+/g)", r"match(/[(\[（《「『“‘]*(?:\d+ ?(?:分钟|公里|家|个|度)|[\w’'\-.,:;!?%+°]+\s*|[^\w\s]\s*)|\s+/g)") # the same on the back
+
 # ---------------------------------------------------------------- the third question, under the bar: two buttons where there was one
 rep("""ok: { x: L.cx - 92 * u, y: cy + 212 * u, w: 184 * u, h: 44 * u }, bar:""", """ok: m.third ? { x: L.cx - 159 * u, y: cy + 214 * u, w: 152 * u, h: 46 * u } : { x: L.cx - 92 * u, y: cy + 212 * u, w: 184 * u, h: 44 * u }, done: m.third ? { x: L.cx + 7 * u, y: cy + 214 * u, w: 152 * u, h: 46 * u } : null, bar:""")
 rep("""    var bt = M.ok, r = bt.h / 2; ctx.fillStyle = m.go ?""", """    if (m.third) { // the last question stands on the two answers themselves: one tap says both how much is left and whether she is dressed
@@ -114,7 +119,7 @@ rep("var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i);", "
 rep("(nl = nearLine(SLOTS[here() - 1])) && nl.tap);", "(nl = nearLine(ROW()[here() - 1])) && nl.tap);")
 rep("    var f = NEAR.find, none, z, e, live = false, again = true;\n", "    var f = NEAR.find, none, z, e, live = false, again = true; if (k === 'wear') return null; // no shop is owed on the card of the clothes\n")
 rep("var b = V.bead, key = SLOTS[i - 1], row = D.rows[key]; if (!D.bead || !row) return;", "var b = V.bead, key = ROW()[i - 1], row = D.rows[key]; if (!D.bead || !row) return;")
-rep("var lines = D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null;", "var lines = key === 'wear' ? [D.bead.wear || D.bead.card.go[0]] : D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null;")
+rep("var lines = D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null;", "var lines = key === 'wear' ? [D.bead.wear && D.bead.wear.say || D.bead.card.go[0]] : D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null;")
 rep("beadUp: beadShown() && D.open ? [false, 1, 2, 3].map(", "count: LAST() + 1, five: ROW() === WEAR_ROW ? 1 : 0, beadUp: beadShown() && D.open ? [false, 1, 2, 3, 4].map(")
 rep("V.pos = clamp(drag.pos0 - drag.dx / L.step, -0.3, 3.3);", "V.selFive = -1; V.pos = clamp(drag.pos0 - drag.dx / L.step, -0.3, LAST() + 0.3);")
 rep("  function backPages(i) { var r = D.open && i > 0 ? D.rows[SLOTS[i - 1]] : null;", "  function backPages(i) { var r = D.open && i > 0 ? D.rows[ROW()[i - 1]] : null;")
