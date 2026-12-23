@@ -84,8 +84,11 @@ try:
     seal(); time.sleep(7); print('kept:', js("var S = window.__TS2.S, P = window.__TS2.D.person; return JSON.stringify({ btime: S.btime, btz: S.btz, houseSign: P.houseSign, sunSign: P.sunSign, asc: P.ascLon });")); snap('today')
     js('window.__TS2.askMood()'); time.sleep(2.5); snap('mood'); js("window.__TS2.toEnergy(arguments[0])", O.mood); time.sleep(2.5); snap('energy')
     js("var T = window.__TS2; T.setEnergy(T.V.mood, arguments[1]); T.confirmMood(arguments[0], arguments[1]);", O.mood, float(O.energy)); print('cards after', until('window.__TS2.S.opened', 60), 's'); time.sleep(5)
-    for i in (1, 2, 3): js('window.__TS2.goTo(arguments[0])', i); time.sleep(3.5); snap('card%d' % i)
-    for x in json.loads(js("var D = window.__TS2.D; return JSON.stringify(Object.keys(D.rows).map(function (k) { var r = D.rows[k]; return [k, r.tz, r.te, r.nz, r.ne, r.item.near ? r.item.near.why.zh : '(no shop)'].join(' | '); }));")): print('  ', x)
+    for i in (1, 2, 3):
+        js('window.__TS2.goTo(arguments[0])', i); time.sleep(3.5); snap('card%d' % i)
+        if js('var r = window.__TS2.D.rows[["go", "eat", "drink"][arguments[0] - 1]]; return !!(r && r.full);', i): # the picture tapped: the whole reason on the back
+            click(*js('var L = window.__TS2.layout(); return [L.cx, L.cardY + L.cardH * 0.42];')); time.sleep(1.2); snap('card%d-back' % i); print('   card', i, 'lies on its face:', js('return !!(window.__TS2.V.back && window.__TS2.V.back.b)'))
+    for x in json.loads(js("var D = window.__TS2.D; return JSON.stringify(Object.keys(D.rows).map(function (k) { var r = D.rows[k]; return [k, r.tz, r.te, r.nz, r.ne, r.item.near ? (r.item.near.fit || r.item.near.why).zh : '(no shop)'].join(' | '); }));")): print('  ', x)
     print('state:', js("var f = window.__TS2.near().find; return JSON.stringify({ state: f.state, why: f.why, answered: f.answered, failed: f.failed, hours: f.hours, places: f.places().length });"))
     print('a frame takes', js("var T = window.__TS2, a = performance.now(); for (var i = 0; i < 6; i++) T.drawAt && T.drawAt(performance.now() / 1000 + i / 60); return Math.round((performance.now() - a) / 6);"), 'ms here (no graphics card)'); print('errors:', js('return JSON.stringify(window.__errs)'))
     call('DELETE', S)

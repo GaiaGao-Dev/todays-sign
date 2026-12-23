@@ -26,8 +26,8 @@ if n < 1:
     sys.exit('no nearby.js?v= in this page')
 
 # ---------------------------------------------------------------- page.js: what is kept
-rep("hintBead: false, pair: null, pendingDiet: false, askedHour: false };", "hintBead: false, hintBack: false, lately: {}, pair: null, pendingDiet: false, askedHour: false };")
-rep("S.opened = null; S.hintSwipe = S.hintPic = S.hintHold = S.hintBead = false;", "S.opened = null; S.lately = {}; S.hintSwipe = S.hintPic = S.hintHold = S.hintBead = S.hintBack = false; V.back = null;")
+rep("hintBead: false, pair: null, pendingDiet: false, askedHour: false };", "hintBead: false, lately: {}, pair: null, pendingDiet: false, askedHour: false };")
+rep("S.opened = null; S.hintSwipe = S.hintPic = S.hintHold = S.hintBead = false;", "S.opened = null; S.lately = {}; S.hintSwipe = S.hintPic = S.hintHold = S.hintBead = false; V.back = null;")
 
 # a kept place says why; one kept by the page as it was before gets its words now
 rep("D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && S.opened.near && NB) NB.overlay(", "D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && S.opened.near && NB) NB.explain(D.card, S.opened.near, E, D.planets); if (D.card && S.opened.near && NB) NB.overlay(")
@@ -44,7 +44,7 @@ rep("  function nearInput(card) { return { card: card, restrictions: S.R, natal:
   var whyAsked = {};
   function whyFonts(p) { // the letters of these words, in the page's own face, before they are drawn
     if (whyAsked[p.id + D.ctx.key]) return; whyAsked[p.id + D.ctx.key] = true; if (!document.fonts || !document.fonts.load) return;
-    var s = '为什么选这家去这里星盘心情精力它比别家处多出来的分轻点翻回看英文' + p.fit.zh + p.full.map(function (b) { return b.t.zh + b.zh; }).join(''), again = function () { Sc.forgetBacks(); resized = true; };
+    var s = '为什么选这家里次谁说了算星盘心情精力轻点翻回看英文图' + p.fit.zh + p.full.map(function (b) { return b.t.zh + b.zh; }).join(''), again = function () { Sc.forgetBacks(); resized = true; };
     try { Promise.all(['400', '600', '700'].map(function (w) { return document.fonts.load(w + ' 12px "Noto Serif SC"', s); }).concat([document.fonts.load('500 12px "Cormorant Garamond"', 'why'), document.fonts.load('600 12px "Cormorant Garamond"', 'why')])).then(again, again); } catch (err) { /* the words come in the phone's own face */ }
   }
 """)
@@ -54,7 +54,8 @@ rep("    S.opened = op; save(); compute(); ownNow(D.card);", "    S.opened = op;
 # ---------------------------------------------------------------- the words under the card
 rep("return { kick: both(r.lz, r.le), hz: r.name ? r.name[0] :", "var shop = r.full ? r : null; return { kick: shop && Z() && N() ? '' : both(r.lz, r.le), shop: !!shop, note: shop ? [Z() ? r.nz : '', N() ? r.ne : ''].filter(Boolean) : null, hz: r.name ? r.name[0] :")
 rep("bz: Z() ? (why ? r.rz : r.nz) : '', be: N() ? (why ? r.re : r.ne) : '',\n", "bz: Z() ? (why || shop ? r.rz : r.nz) : '', be: N() ? (why || shop ? r.re : r.ne) : '',\n")
-rep("!forExport && !nl && !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : '')", "!forExport && !nl && (shop ? !S.hintBack : !S.hintPic && (r.rz || r.re)) ? (shop ? Z() ? '点图看为什么选这' + (i === 1 ? '里' : '家') : 'TAP THE PICTURE FOR WHY' : both('点图看理由', 'TAP THE PICTURE')) : '')")
+rep("      hint: nearCredit(r, foot ?", "      way: shop && !forExport && !nl && !(V.back && V.back.i === i && V.back.b) ? Z() ? '点图看为什么选这' + (i === 1 ? '里' : '家') : 'TAP THE PICTURE FOR WHY' : '',\n      hint: nearCredit(r, foot ?")
+rep("!forExport && !nl && !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : '')", "!forExport && !nl && !shop && !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : '')")
 rep("capUnits: Z() && N() ? 178 : 134,", "capUnits: Z() && N() ? 184 : 150,")
 
 # ---------------------------------------------------------------- a tap on the picture turns the card over; the next tap its second page, where both languages are on; then back
@@ -63,7 +64,7 @@ rep("  function tap(z) {\n    if (z.zone === 'bead')", """  /* The back of a car
   function backPages(i) { var r = D.open && i > 0 ? D.rows[SLOTS[i - 1]] : null; if (!r || !r.full) return null; var f = r.full, s = NB.splitWords(r.split), mk = function (l) { return { lang: l, title: l === 'zh' ? '为什么选这' + (i === 1 ? '里' : '家') : i === 1 ? 'WHY THIS PLACE' : 'WHY THIS SHOP', blocks: f.map(function (b) { return [b.t[l], b[l]]; }), split: r.split, says: s ? s[l] : '', foot: l === 'zh' && N() ? '轻点看英文' : l === 'zh' ? '轻点翻回' : 'TAP TO TURN BACK' }; }; return [Z() ? mk('zh') : null, N() ? mk('en') : null].filter(Boolean); }
   function turnOver(i) {
     var pages = backPages(i), b = V.back && V.back.i === i ? V.back : null; if (!pages) return false; if (b && !reduced && clock - b.t < 0.42) return true; // let it come to rest first
-    var from = b ? b.b : 0, to = from < pages.length ? from + 1 : 0; V.back = { i: i, a: from, b: to, t: clock }; V.note = null; V.selEl = null; V.selSky = false; if (!S.hintBack) { S.hintBack = true; save(); }
+    var from = b ? b.b : 0, to = from < pages.length ? from + 1 : 0; V.back = { i: i, a: from, b: to, t: clock }; V.note = null; V.selEl = null; V.selSky = false;
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* no matter */ } resized = true; canvas.setAttribute('aria-label', label()); return true;
   }
   function tap(z) {
@@ -87,19 +88,33 @@ rep("""    if (C.kick) txt(ctx, C.kick, x, y, { font: capsFont(C.kick, u, 9.6, 8
     ctx.globalAlpha = alpha;
     if (C.shop) { shopWords(ctx, L, st, C, alpha, age, x, y + (C.kick ? 26 : 6) * u, Wd); return; }
     y += 28 * u;""")
-rep("  // While another hour is being looked at: that hour, and the track it is dragged along.\n", """  /* Under a card with a shop: its name (one line for each language), what it is and how far, then the line on how it goes with the person, always there; the way to the
+rep("  // While another hour is being looked at: that hour, and the track it is dragged along.\n", """  // Chinese in lines that end where a clause ends, as few and as even as they come, by preference after a full stop; where the width allows no such lines, as anywhere else.
+  var PHRASED = {}, PHRASES = 0;
+  function phrased(ctx, str, width, most) {
+    var key = [ctx.font, Math.round(width), most, str].join('|'); if (PHRASED[key]) return PHRASED[key];
+    var ph = String(str).match(/[^，。；：！？]+[，。；：！？」』”’）]*/g) || [], n = ph.length, wd = ph.map(function (p) { return ctx.measureText(p).width; }), best = null, least = Infinity, m, i;
+    if (n > 1 && n < 11) for (m = 0; m < 1 << n - 1; m++) {
+      var lines = [ph[0]], w = [wd[0]], cost = 0; for (i = 1; i < n; i++) if (m >> i - 1 & 1) { if (!/。/.test(ph[i - 1])) cost += 0.06; lines.push(ph[i]); w.push(wd[i]); } else { lines[lines.length - 1] += ph[i]; w[w.length - 1] += wd[i]; }
+      var top = Math.max.apply(null, w); if (lines.length > most || top > width) continue; cost += lines.length * 10; for (i = 0; i < w.length; i++) cost += Math.pow((top - w[i]) / width, 2); if (cost < least) { least = cost; best = lines; }
+    }
+    if (++PHRASES > 60) { PHRASED = {}; PHRASES = 0; } return (PHRASED[key] = best || wrapEven(ctx, str, width, most));
+  }
+  /* Under a card with a shop: its name (one line for each language), what it is and how far, then the line on how it goes with the person, always there; the way to the
      whole reason, and the credit the map asks for. The words keep their size; the small label goes first where both languages are on. */
   function shopWords(ctx, L, st, C, alpha, age, x, y, Wd) {
-    var u = L.u, two = !!(C.bz && C.be), sz, f, lines, i;
+    var u = L.u, two = !!(C.bz && C.be), sz, f, lz = [], le = [], i;
+    if (C.be) { ctx.font = 'italic 500 ' + (two ? 13.6 : 15) * u + 'px ' + SERIF; le = wrapEven(ctx, C.be, Wd, 4); }
+    if (C.bz) { ctx.font = '400 ' + (two ? 12.8 : 13.6) * u + 'px ' + SERIF; lz = phrased(ctx, C.bz, Wd, le.length > 3 ? 2 : 3); }
     if (C.hz) { sz = fit(ctx, C.hz, '600', SERIF, 20 * u, 12.5 * u, Wd, 0.8 * u); incise(ctx, C.hz, x, y, { font: '600 ' + sz + 'px ' + SERIF, color: rgb(IVORY), sp: 0.8 * u }, age - .04, u); y += (C.he ? 20 : 19) * u; }
     if (C.he) { f = C.hz ? 'italic 500' : 'italic 600'; sz = fit(ctx, C.he, f, SERIF, (C.hz ? 16 : 22) * u, 12 * u, Wd); incise(ctx, C.he, x, y, { font: f + ' ' + sz + 'px ' + SERIF, color: rgb(IVORY, C.hz ? 0.82 : 1) }, age - (C.hz ? .27 : .04), u); y += (C.hz ? 17 : 19) * u; }
     ctx.globalAlpha = alpha * smooth(.32, .78, age);
     (C.note || []).forEach(function (l) { var zhl = isZh(l), fz = fit(ctx, l, zhl ? '600' : '500', SERIF, (zhl ? 11 : 12.4) * u, 8.5 * u, Wd, 0.4 * u); words(ctx, l, x, y, (zhl ? '600 ' : '600 ') + fz * (zhl ? 1.06 : 1) + 'px ' + SERIF, '600 ' + fz * (zhl ? 1.02 : 0.86) + 'px ' + FIGS, rgb(GILT, 0.95)); y += 15 * u; });
     y += 5 * u;
-    if (C.bz) { f = '400 ' + (two ? 12.8 : 13.6) * u + 'px ' + SERIF; ctx.font = f; lines = wrapEven(ctx, C.bz, Wd, 3); for (i = 0; i < lines.length; i++) { txt(ctx, lines[i], x, y, { font: f, color: rgb(IVORY, 0.95) }); y += (two ? 17 : 19.5) * u; } }
-    if (C.be) { f = 'italic 500 ' + (two ? 13.6 : 15) * u + 'px ' + SERIF; ctx.font = f; lines = wrapEven(ctx, C.be, Wd, 4); for (i = 0; i < lines.length; i++) { txt(ctx, lines[i], x, y, { font: f, color: rgb(IVORY, two ? 0.76 : 0.95) }); y += (two ? 15 : 17) * u; } }
+    if (C.bz) { f = '400 ' + (two ? 12.8 : 13.6) * u + 'px ' + SERIF; for (i = 0; i < lz.length; i++) { txt(ctx, lz[i], x, y, { font: f, color: rgb(IVORY, 0.95) }); y += (two ? 17 : 19.5) * u; } }
+    if (C.be) { f = 'italic 500 ' + (two ? 13.6 : 15) * u + 'px ' + SERIF; for (i = 0; i < le.length; i++) { txt(ctx, le[i], x, y, { font: f, color: rgb(IVORY, two ? 0.76 : 0.95) }); y += (two ? 15 : 17) * u; } }
     ctx.globalAlpha = alpha * smooth(.55, .96, age);
-    if (C.hint) { f = fit(ctx, C.hint, '700', CAPS, (isZh(C.hint) ? 9.4 : 8.4) * u, 7 * u, L.w - 30 * u, 1.2 * u); txt(ctx, C.hint, x, y + 4 * u, { font: '700 ' + f + 'px ' + CAPS, color: rgb(GILT, 0.5 + 0.4 * (0.5 + 0.5 * Math.sin(st.t * 2.1))), sp: 1.2 * u }); }
+    if (C.way) { f = fit(ctx, C.way, '700', CAPS, (isZh(C.way) ? 10.4 : 8.8) * u, 7 * u, L.w - 30 * u, 1.6 * u); txt(ctx, C.way, x, y + 5 * u, { font: '700 ' + f + 'px ' + CAPS, color: rgb(GILT, 0.62 + 0.36 * (0.5 + 0.5 * Math.sin(st.t * 2.1))), sp: 1.6 * u }); }
+    if (C.hint) { f = fit(ctx, C.hint, '600', CAPS, (isZh(C.hint) ? 8.2 : 7.6) * u, 6.4 * u, L.w - 30 * u, 1 * u); txt(ctx, C.hint, x, y + 20 * u, { font: '600 ' + f + 'px ' + CAPS, color: rgb(GILT, 0.55), sp: 1 * u }); }
     ctx.restore();
   }
   // While another hour is being looked at: that hour, and the track it is dragged along.

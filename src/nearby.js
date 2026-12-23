@@ -477,8 +477,17 @@
     if (alt.not) for (var nk in alt.not) if (nk === '~name' ? rx(alt.not[nk], true).test(name) : valueMatch(tags, nk, alt.not[nk])) return false;
     return any;
   }
+  /* The name says more than the tag: the map files tea chains, cake shops and matcha bars all alike as "café", and a temple's canteen as a food court. */
+  var BOBA = /\b(hey ?tea|machi machi|mixue|biao sugar|gong ?cha|tea ?pulse|coco fresh|yi ?fang|tiger sugar|kung ?fu tea|xing fu tang|the alley|happy lemon|vivi bubble|m[oö]ge|chihiro|wanpo|onezo|tbaar|teazzi|chagee|share ?tea|chatime|quickly|truedan|jenjudan|molly tea|nayuki|naisnow|feng ?cha|presotea|yaya tea|teado|debutea|jooy|boba|bubble ?tea|milk ?tea)\b|奶茶|茶饮|喜茶|蜜雪|奈雪|霸王茶姬|贡茶|貢茶|一芳|幸福堂|鹿角巷/i;
+  var CAKES = /cup ?cakes?\b|\bcakes?\b|p[aâ]tisserie|\bpastr|\bdesserts?\b|mango mango|cocohodo|蛋糕|甜品/i, BREAD = /\bbakery\b|\bbakeshop\b|tous les jours|paris baguette|面包|麵包|베이커리/i, LEAVES = /\bmatcha\b|\bchai\b|\btea ?(house|room|makers?|garden)\b|茶[馆館室舍]/i, STALLS = /\b(hall|court|market|food|eatery|plaza|gallery|mall)\b|[广廣][场場]|食/i;
+  var COFFEE = /coffee|caf[eé]|caff|espresso|roast|brew|\bbeans?\b|grind|starbucks|blue bottle|stumptown|bluestone|blank street|luckin|devoci[oó]n|la colombe|la cabra|gregory.?s|qahwah|咖啡|카페|珈琲/i;
+  function speaksOfCoffee(pl) { return COFFEE.test((pl.name || '') + ' ' + (pl.tags && pl.tags.cuisine || '')); }
+  function byName(tags, name) {
+    if (tags.amenity === 'food_court') return STALLS.test(name) ? '' : 'none'; if (tags.amenity !== 'cafe') return '';
+    return BOBA.test(name) ? 'bubble_tea' : /coffee|espresso|咖啡/i.test(name) ? '' : CAKES.test(name) ? 'dessert' : BREAD.test(name) ? 'bakery' : LEAVES.test(name) ? 'tea_house' : '';
+  }
   function kindOf(tags) {
-    var name = tags.name || '';
+    var name = tags.name || '', said = byName(tags, name); if (said) return BY_ID[said] || null;
     for (var i = 0; i < KINDS.length; i++) for (var j = 0; j < KINDS[i].osm.length; j++) if (altMatch(tags, name, KINDS[i].osm[j])) return KINDS[i];
     return null;
   }
@@ -946,8 +955,9 @@
      parlour is never suggested, and a spa only where it has a site of its own to look at first. asking: while the opening hours, which bring the site too, are still being asked for. */
   var PLOT = /\b(malls?|triangle|median|strip|sitting area)$/i;
   var STORE = /\b(home depot|lowe'?s|target|wal-?mart|costco|sam'?s club|bj'?s wholesale|best buy|kohl'?s|marshalls|t\.?j\.? ?maxx|burlington|ross dress|dollar (tree|general)|family dollar|five below|big lots|staples|petco|petsmart)\b/i; // errands, whatever the map files them under
-  function unfit(k, pl, open, asking) {
+  function unfit(k, pl, open, asking, sure) { // sure: how many of the cafés about have a name that speaks of coffee; with a few such, the rest (a billiard room, a florist) are not offered as cafés
     var t = pl.tags || {}; if (k.slot === 'go' && STORE.test(pl.name)) return 'an errand';
+    if (k.id === 'cafe') return sure >= 4 && !speaksOfCoffee(pl) ? 'its name says something else' : ''; if (k.id === 'bubble_tea') return /chicken|bbq|grill|kitchen|restaurant|noodle|burger|sushi/i.test(pl.name) ? 'its name says something else' : '';
     if (k.id === 'market') return open === true || asking ? '' : 'not its day';
     if (k.id === 'park') return PLOT.test(pl.name) && !pl.notable ? 'a strip of green' : '';
     if (k.id === 'worship') return pl.notable ? '' : 'a congregation';
@@ -986,7 +996,7 @@
     var hash = E.hash || function (s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; } return h >>> 0; };
     out.lucky = lucky;
     var low = e !== null && e <= 0.4, full = e !== null && e > FULL; // with little left, nothing that takes more than two (the engine's ENERGY.easy); with a full tank, the better place leads
-    var goByEngine = card.picks && card.picks.go;
+    var goByEngine = card.picks && card.picks.go, sure = places.filter(function (p) { return p.kind === 'cafe' && p.dist <= radius && speaksOfCoffee(p); }).length;
     var scored = { go: [], eat: [], drink: [] }, left = ctx.debug ? [] : null, tally = {}; SLOTS.forEach(function (sl) { tally[sl] = { all: 0, shut: 0, hour: 0, diet: 0, drink: 0, energy: 0, dark: 0, unfit: 0, mood: 0, plain: 0 }; }); // tally: how many places of each sort were looked at within the radius, and how many each gate set aside, for the words
     function out_(pl, why) { if (left) left.push({ id: pl.id, name: pl.name, kind: pl.kind, dist: pl.dist, gate: why }); }
     places.forEach(function (pl) {
@@ -1008,7 +1018,7 @@
       if (o1 === false || o2 === false) return no_('shut', 'shut'); // shut when they would get there, or soon after
       if (BY_LIGHT.test(k.id) && inTheDark(arrive, stay, pl.lat, pl.lon)) return no_('dark', 'dark'); // nobody is sent to a park at night
       var open = o1 === true && o2 === true ? true : null, fest = open && feast(arrive) && !saysOf(pl.hours, arrive), dark = arrive.getHours() >= 22 || arrive.getHours() < 8; if (fest) open = null;
-      var no = unfit(k, pl, open, ctx.asking); if (no) return no_('unfit', no);
+      var no = unfit(k, pl, open, ctx.asking, sure); if (no) return no_('unfit', no);
       // what they said: sixty
       var fit = moodStyles.length ? carried(k.styles, moodStyles) / Math.min(2, moodStyles.length) : 0.5;
       if (k.share) fit += share < 0 ? -0.5 : 0.25;
@@ -1130,7 +1140,7 @@
     vietnamese: { n: ['越南菜馆', 'a Vietnamese place'], t: ['清汤河粉，加一把香草', 'rice noodles in clear broth, with herbs'], moon: ['清汤河粉，热的、软的', 'soft rice noodles in hot clear broth'], mercury: ['香草和小碟，自己动手配', 'herbs and little dishes you mix yourself'] },
     indian: { n: ['印度菜馆', 'an Indian place'], t: ['香料炖的菜，配饼配饭', 'spiced stews with bread and rice'], jupiter: ['香料味从远处来，几样分着吃', 'spices from far off, several dishes to share'], mars: ['香料下得重，吃着发热', 'plenty of spice, and you feel the heat'] },
     italian: { n: ['意大利菜馆', 'an Italian place'], t: ['面、番茄、橄榄油', 'pasta, tomato and olive oil'], venus: ['适合坐下慢慢吃，两个人也好', 'food to sit over, and good for two'], jupiter: ['大盘的面往桌子中间一放', 'big plates of pasta in the middle of the table'] },
-    pizza: { n: ['披萨店', 'a pizza place'], t: ['一张饼切开，一人一块', 'one pie, a slice each'], mercury: ['切一块拿着就走', 'a slice in the hand and off you go'], mars: ['高温炉子里烤出来的', 'baked in a very hot oven'] },
+    pizza: { n: ['披萨店', 'a pizza place'], t: ['一张饼切开，一人一块', 'one pie, a slice each'], mercury: ['一人一块，吃得快', 'a slice each, and quick to eat'], mars: ['高温炉子里烤出来的', 'baked in a very hot oven'] },
     burger: { n: ['汉堡炸鸡店', 'a burger or chicken place'], t: ['肉和油炸的，上手就吃', 'meat and fries, eaten with your hands'], mars: ['煎肉、热油，上手就吃', 'seared meat and hot oil, eaten by hand'], sun: ['一个汉堡，就是一顿的主角', 'one burger is the whole show'] },
     mexican: { n: ['墨西哥菜馆', 'a Mexican place'], t: ['辣椒、青柠、玉米饼', 'chilli, lime and corn tortillas'], mars: ['辣椒带头', 'chilli leads'], uranus: ['酸的辣的甜的一起来', 'hot, sour and sweet all at once'] },
     mediterranean: { n: ['地中海菜馆', 'a Mediterranean place'], t: ['鹰嘴豆泥、烤肉、柠檬', 'hummus, grilled things and lemon'], sun: ['橄榄、柠檬、番茄，颜色亮堂', 'olives, lemon and tomato, bright on the plate'], jupiter: ['小碟铺一桌，味道从远处来', 'small plates, from far away'] },
@@ -1147,7 +1157,7 @@
     izakaya: { n: ['居酒屋', 'an izakaya'], t: ['小菜配酒，慢慢坐', 'small plates with a drink, taken slowly'], neptune: ['清酒配小菜', 'sake with small plates'], jupiter: ['一桌小菜，人多热闹', 'a table of small plates, good with company'] },
     bubble_tea: { n: ['奶茶店', 'a bubble tea shop'], t: ['甜的、凉的，还能嚼', 'sweet, cold and something to chew'], venus: ['甜的，加什么自己挑', 'sweet, with whatever you want in it'], moon: ['奶打底的一杯甜的', 'a sweet cup with milk underneath'] },
     juice: { n: ['果汁店', 'a juice bar'], t: ['水果打的，酸甜、凉的', 'fruit, blended and cold'], sun: ['晒足太阳的果子，颜色亮', 'fruit that has had its sun, bright in the cup'], venus: ['果子的甜，颜色也好看', 'the sweetness of fruit, and the colour too'] },
-    tea_house: { n: ['茶馆', 'a tea house'], t: ['一壶茶，坐着不用赶', 'a pot of tea and no hurry'], saturn: ['茶是苦的，得慢慢喝', 'tea is bitter and wants time'], moon: ['一壶热的，坐着歇会儿', 'something warm in a pot, and a seat'] },
+    tea_house: { n: ['茶馆', 'a tea house'], t: ['一杯茶，慢慢喝', 'tea, and no hurry'], saturn: ['茶是苦的，得慢慢喝', 'tea is bitter and wants time'], moon: ['一杯热的，歇一会儿', 'something warm in a cup, and a rest'] },
     cocktail_bar: { n: ['鸡尾酒吧', 'a cocktail bar'], t: ['一杯一杯现调', 'each glass mixed to order'], neptune: ['灯不亮，酒是调出来的', 'low light and mixed drinks'], venus: ['颜色和香气跟酒一样要紧', 'colour and scent matter as much as the drink'] },
     wine_bar: { n: ['葡萄酒吧', 'a wine bar'], t: ['一杯酒，坐着说话', 'a glass of wine and room to talk'], venus: ['一杯酒，两个人坐着说话', 'a glass of wine, and two people talking'], neptune: ['一杯葡萄酒，慢慢喝', 'a glass of wine, taken slowly'] },
     pub: { n: ['啤酒馆', 'a pub'], t: ['一大杯啤酒，随便坐', 'a pint and any seat you like'], jupiter: ['大杯，人多热闹', 'big glasses and company'], neptune: ['啤酒加闲聊', 'beer and idle talk'] },
@@ -1302,7 +1312,7 @@
   };
   var ANGLE = { 0: ['合相', 'a conjunction'], 60: ['六合', 'a sextile'], 90: ['相刑', 'a square'], 120: ['相拱', 'a trine'], 180: ['相冲', 'an opposition'] };
   var MOOD_ASKS = { // what each mood asks for, by what the card is for: it is true of every kind that answers that mood (ANSWERS)
-    great: { go: ['有看头、好玩', 'places worth seeing, or fun'], eat: ['吃着高兴', 'cheerful food'], drink: ['喝着高兴', 'a cheerful drink'] }, calm: { go: ['安静、慢一点', 'quiet, slow places'], eat: ['清淡或不折腾', 'light food, or no fuss'], drink: ['能安静坐一会儿', 'a quiet sit with a drink'] },
+    great: { go: ['有看头、好玩', 'places worth seeing, or fun'], eat: ['吃着高兴', 'cheerful food'], drink: ['喝着高兴', 'a cheerful drink'] }, calm: { go: ['安静、慢一点', 'quiet, slow places'], eat: ['清淡或不折腾', 'light food, or no fuss'], drink: ['不闹、能慢慢喝', 'a quiet, unhurried drink'] },
     tired: { go: ['不费劲、能歇着', 'places that ask little of you'], eat: ['热乎、省事', 'warm food and no fuss'], drink: ['能歇口气', 'a drink to catch your breath over'] }, low: { go: ['温和、不闹', 'gentle, quiet places'], eat: ['让人踏实', 'comforting food'], drink: ['暖和或带点甜', 'something warm or a little sweet'] },
     restless: { go: ['能动起来、新鲜', 'places to move, or see something new'], eat: ['味道重、吃着带劲', 'food with some kick'], drink: ['提神、带劲', 'a drink to wake you up'] }, celebrating: { go: ['热闹、或者犒劳自己', 'places for fun, or a treat for yourself'], eat: ['能一起分、算犒劳', 'food to share, or a treat'], drink: ['能碰个杯', 'something to raise a glass with'] }
   };
@@ -1351,10 +1361,9 @@
   /* The short line: two sentences, from the birth chart only. The first says which body or sign of theirs, the second what in this shop answers it. Of the reasons that
      weigh nearly alike the day chooses one, and one already said on another card of the same day gives way (used), so that it does not read the same every time. */
   var FIT = [96, 150]; // the longest a short line may be, where there is a choice: Chinese counted double, English in letters
-  var COFFEE = /coffee|caf[eé]|caff|espresso|roast|咖啡|카페|珈琲/i;
   function fitWords(k, slot, born, nt, day, used, card, sky, sk, pl) { // day: a number that goes up by one each day
     var turn = day + SLOTS.indexOf(slot), way = turn % 2;
-    var filed = pl && (k.id === 'cafe' ? !COFFEE.test((pl.name || '') + ' ' + (pl.tags && pl.tags.cuisine || '')) : k.id === 'hair' && /beauty|skin|esthetic|aesthetic|\bspa\b|lash|nail|美容|皮肤/i.test(pl.name || '') && !/hair|salon|barber|cuts?\b|发|髮/i.test(pl.name || '')); // the map files many a shop under a kind its own name does not speak of: then it is said that the map says so
+    var filed = pl && (k.id === 'cafe' ? !speaksOfCoffee(pl) : k.id === 'hair' && /beauty|skin|esthetic|aesthetic|\bspa\b|lash|nail|美容|皮肤/i.test(pl.name || '') && !/hair|salon|barber|cuts?\b|发|髮/i.test(pl.name || '')); // the map files many a shop under a kind its own name does not speak of: then it is said that the map says so
     var is = IS[k.id] || IS.restaurant, here = filed ? '地图上记的是' : slot === 'go' ? '这里是' : '这家是', thisIs = filed ? ' The map lists it as ' : ' This is ', can = [], t = TIES[k.id] || tie({}, {}), b;
     if (born) {
       for (b in t.p) { var x = t.p[b] * born.s[b]; if (x >= 0.28 && is[b]) born.why[b].slice(0, 3).forEach(function (r, i) { if (x >= STRONG || /^(own|exalt|h1|h10)$/.test(r.k)) can.push({ key: r.k + b, w: 0.6 * x * (i ? 0.62 + 0.3 * r.n / born.why[b][0].n : 1), say: opening(r.k, b, born, RULE[b][slot], way, SUITS[slot][Math.floor(turn / 2) % 3]), ans: is[b] }); }); }
@@ -1448,7 +1457,10 @@
     };
   }
   function splitOf(best, list, full) { return leadOf(list, full)(best); }
-  function splitWords(s) { return s ? { zh: '它比别家多出来的分：星盘 ' + s[0] + '% · 心情 ' + s[1] + '% · 精力 ' + s[2] + '%', en: 'What put it ahead: chart ' + s[0] + '% · mood ' + s[1] + '% · energy ' + s[2] + '%' } : null; }
+  function splitWords(s) { // what had no say is left out: a mood that only drew the circle would read as "0%"
+    function say(names) { return names.map(function (n, i) { return s[i] > 0 ? n + ' ' + s[i] + '%' : ''; }).filter(Boolean).join(' · '); }
+    return s ? { zh: '这次谁说了算：' + say(['星盘', '心情', '精力']), en: 'What put it ahead: ' + say(['chart', 'mood', 'energy']) } : null;
+  }
   // Everything said of one pick: { fit, full: four blocks, split }.
   function tell(best, list, o) {
     var k = best.k, slot = o.slot, nt = best.natal || natalSay(k, slot, o.born), sk = best.sky || skySay(k, o.sky);
