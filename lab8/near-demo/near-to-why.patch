@@ -1,0 +1,284 @@
+diff --git a/index.html b/index.html
+index d090906..4dd869a 100644
+--- a/index.html
++++ b/index.html
+@@ -229,5 +229,5 @@ select option { color: #111; }
+ <div id="fontwarm" aria-hidden="true"><span class="a4"></span><span class="a6"></span><span class="a7"></span><span class="i5"></span><span class="i6"></span><span class="c4"></span><span class="c6"></span><span class="c7"></span><span class="b"></span></div>
+ 
+-<script src="nearby.js?v=7b73ee34"></script>
++<script src="nearby.js?v=75ef6c8c"></script>
+ <script>
+ /* Today's Sign — deterministic card engine.
+@@ -9963,5 +9963,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     for (i = 0; i < toks.length; i++) {
+       var next = cur + toks[i];
+-      if (cur && ctx.measureText(next.replace(/\s+$/, '')).width > width && !/^[，。、；：！？）》」』”’·]/.test(toks[i])) { lines.push(cur.replace(/\s+$/, '')); cur = toks[i]; }
++      if (cur && ctx.measureText(next.replace(/\s+$/, '')).width > width && !/^[，。、；：！？）》」』”’·,.;:!?)]/.test(toks[i])) { lines.push(cur.replace(/\s+$/, '')); cur = toks[i]; }
+       else cur = next;
+     }
+@@ -10015,4 +10015,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   // Dust in the air, and a few four-pointed stars: the only things in the room that drift.
+   function motes(ctx, L, st, a) {
++    if (st.back && st.back.b) a *= 0.12; // hardly any in front of what is being read
+     if (a <= 0.02 || st.reduced) return;
+     ctx.save(); ctx.globalCompositeOperation = 'lighter';
+@@ -10619,4 +10620,59 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     g.restore();
+   }
++  /* The back of a card with a shop: why this one, in four short blocks. The ground is the painting's own back, dimmed, with a dark leaf laid in it and gold wire round that; no
++     flat sheet over the cards. Cut once for each page at the size it is shown at, as large as the words fit. */
++  var BACKS = {}, BACK_IN = 40, SPLIT_C = [[240, 200, 119], [214, 128, 122], [104, 176, 170]], TURN = { edge: 0.17, open: 0.23, end: 0.5 };
++  var FIGS = '"Noto Serif SC","Songti SC",serif';
++  function runs(ctx, str) { return String(str).match(/[0-9%°]+|[^0-9%°]+/g) || []; }
++  function wide(ctx, str, f, fd) { var w = 0; runs(ctx, str).forEach(function (r) { ctx.font = /^[0-9%°]/.test(r) ? fd : f; w += ctx.measureText(r).width; }); ctx.font = f; return w; }
++  function words(ctx, str, x, y, f, fd, color, align) { // a line of text whose figures are set in FIGS: the letters' own face writes 1 like a small I
++    var w = align === 'left' ? 0 : wide(ctx, str, f, fd), px = align === 'left' ? x : x - w / 2; ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
++    runs(ctx, str).forEach(function (r) { ctx.font = /^[0-9%°]/.test(r) ? fd : f; ctx.fillText(r, px, y); px += ctx.measureText(r).width; }); ctx.font = f;
++  }
++  function parted(ctx, str, width) {
++    var toks = String(str).match(/\d+ ?(?:分钟|公里|家|个|度)|[\w’'\-.,:;!?%+°]+\s*|[^\w\s]\s*|\s+/g) || [];
++    function at(w) { var lines = [], cur = ''; toks.forEach(function (t) { var next = cur + t; if (cur && ctx.measureText(next.replace(/\s+$/, '')).width > w && !/^[，。、；：！？）》」』”’·,.;:!?)]/.test(t)) { lines.push(cur.replace(/\s+$/, '')); cur = t; } else cur = next; }); if (cur.trim()) lines.push(cur.replace(/\s+$/, '')); return lines; }
++    var best = at(width), n = best.length, w, l; if (n > 1) for (w = width; w > width * 0.86 && ctx.measureText(best[best.length - 1]).width < width * 0.2; w -= width * 0.02) { l = at(w); if (l.length > n) break; best = l; } return best;
++  }
++  function backPage(st, pg, px) {
++    var key = [st.ground, pg.lang, px, pg.title, pg.foot, pg.says].join('|') + pg.blocks.map(function (b) { return b.join(''); }).join(''); if (BACKS[key]) return BACKS[key];
++    var w = Math.max(320, Math.min(1320, Math.round(px))), c = canvasOf(w, w * 1.5), g = c.getContext('2d'), k = w / K.W, zhl = pg.lang === 'zh', x0 = 92, wd = K.W - 2 * x0, i, size, plan, top = 74, foot = K.H - 82;
++    g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(K.back({ ground: st.ground }), 0, 0);
++    g.save(); g.clip(K.edgePath(0)); g.fillStyle = 'rgba(6,8,12,0.38)'; g.fillRect(0, 0, K.W, K.H);
++    var leaf = roundRect(BACK_IN, BACK_IN, K.W - 2 * BACK_IN, K.H - 2 * BACK_IN, 20), lg = g.createLinearGradient(0, 0, 0, K.H); lg.addColorStop(0, 'rgba(13,13,18,0.93)'); lg.addColorStop(0.5, 'rgba(8,10,15,0.95)'); lg.addColorStop(1, 'rgba(14,12,14,0.93)'); g.fillStyle = lg; g.fill(leaf);
++    if (P.pearl) { g.save(); g.clip(leaf); g.globalAlpha = 0.05; g.fillStyle = g.createPattern(P.pearl(), 'repeat'); g.fillRect(0, 0, K.W, K.H); g.restore(); }
++    K.wire(g, leaf, 1.8, 0.95); K.wire(g, roundRect(BACK_IN + 9, BACK_IN + 9, K.W - 2 * BACK_IN - 18, K.H - 2 * BACK_IN - 18, 14), 0.7, 0.55, true);
++    [[BACK_IN + 26, BACK_IN + 26], [K.W - BACK_IN - 26, BACK_IN + 26], [BACK_IN + 26, K.H - BACK_IN - 26], [K.W - BACK_IN - 26, K.H - BACK_IN - 26]].forEach(function (q) { K.bead(g, q[0], q[1], 3.4, 0.95); });
++    function rule(y, half) { var p = new Path2D(); p.moveTo(K.W / 2 - half, y); p.lineTo(K.W / 2 - 12, y); p.moveTo(K.W / 2 + 12, y); p.lineTo(K.W / 2 + half, y); K.wire(g, p, 0.9, 0.7, true); K.bead(g, K.W / 2, y, 3, 0.95); }
++    function body(s) { return zhl ? '400 ' + s + 'px ' + SERIF : '500 ' + s * 1.1 + 'px ' + SERIF; }
++    function figs(s) { return '400 ' + s * (zhl ? 0.96 : 0.9) + 'px ' + FIGS; }
++    function lay(s) { // how it all falls at this size: the lines of each block, and how high they stand together
++      var lh = s * (zhl ? 1.5 : 1.3), h = 0, out = pg.blocks.map(function (b) { g.font = body(s); var l = parted(g, b[1], wd - (zhl ? 0 : s * 0.4)); h += s * 1.5 + l.length * lh; return l; }); return { lines: out, lh: lh, h: h, s: s };
++    }
++    var room = foot - top - 62 - (pg.split ? 92 : 14) - 30; for (size = 37; size > 25; size -= 0.5) { plan = lay(size); if (plan.h + 3 * 20 <= room) break; }
++    var spare = Math.max(0, room - plan.h), gap = Math.min(size * 1.1, Math.max(14, spare / 3)), y = top + 36;
++    g.textAlign = 'center'; txt(g, pg.title, K.W / 2, y, { font: '700 ' + (zhl ? 34 : 27) + 'px ' + CAPS, color: rgb(GILT), sp: zhl ? 6 : 4 }); rule(y + 24, 150); y += 52 + Math.max(0, (spare - 3 * gap) * 0.4);
++    pg.blocks.forEach(function (b, n) {
++      y += plan.s * 1.02; txt(g, b[0], x0, y, { font: '700 ' + plan.s * (zhl ? 1 : 1.08) + 'px ' + SERIF, color: rgb(GILT), align: 'left', sp: zhl ? 1.5 : 0.6 }); y += plan.s * 0.42;
++      plan.lines[n].forEach(function (l) { y += plan.lh; words(g, l, x0, y - plan.lh * 0.16, body(plan.s), figs(plan.s), rgb(IVORY, 0.95), 'left'); }); y += plan.s * 0.06 + gap;
++    });
++    if (pg.split) { // where its lead came from: a bar in three stuffs, and the figures
++      var by = foot - 70, bx = x0, sum = wd; pg.split.forEach(function (v, n) { var ww = sum * v / 100; if (ww > 0.5) { var bg = g.createLinearGradient(0, by, 0, by + 12); bg.addColorStop(0, rgb(SPLIT_C[n], 0.95)); bg.addColorStop(1, rgb(SPLIT_C[n], 0.6)); g.fillStyle = bg; g.fillRect(bx, by, ww, 12); } bx += ww; });
++      var bp = new Path2D(); bp.rect(x0, by, wd, 12); K.wire(g, bp, 0.9, 0.9, true); var fz = fit(g, pg.says, '600', SERIF, zhl ? 28 : 31, 20, wd - 20); words(g, pg.says, K.W / 2, by + 45, '600 ' + fz + 'px ' + SERIF, '600 ' + fz * (zhl ? 0.94 : 0.86) + 'px ' + FIGS, rgb(IVORY, 0.92));
++    }
++    txt(g, pg.foot, K.W / 2, foot + 10, { font: '700 ' + (zhl ? 23 : 19) + 'px ' + CAPS, color: rgb(GILT, 0.8), sp: zhl ? 3 : 2.4 });
++    g.restore(); g.save(); g.globalCompositeOperation = 'destination-in'; g.fillStyle = '#000'; g.fill(K.edgePath(0)); g.restore();
++    var ks = Object.keys(BACKS); if (ks.length > 5) delete BACKS[ks[0]]; c._at = plan.s; return (BACKS[key] = c);
++  }
++  function forgetBacks() { BACKS = {}; }
++  function sideOf(st, i) { // which side of a card that is being turned over is seen now, how far it has come round, and how bright it still is
++    var b = st.back; if (!b || b.i !== i || st.reveals && st.ign && st.ign[i] > 1e8) return null; var k = st.reduced || st.still ? 99 : b.k, side = k < TURN.open ? b.a : b.b;
++    return { page: side ? b.pages[side - 1] : null, fl: k >= TURN.end ? 1 : k < TURN.edge ? Math.max(0.02, Math.cos(PI / 2 * easeIn(k / TURN.edge))) : k < TURN.open ? 0.02 : Math.max(0.02, easeOut((k - TURN.open) / (TURN.end - TURN.open))), lit: k < TURN.open ? 0 : 1 - easeOut((k - TURN.open) / 0.4) };
++  }
++  function backSide(g, st, bk, o) {
++    var f = backPage(st, bk.page, o.px); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(f, 0, 0, K.W, K.H);
++    g.save(); g.clip(K.edgePath(0)); if (bk.lit > 0.01) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,236,196,' + 0.5 * bk.lit + ')'; g.fillRect(0, 0, K.W, K.H); g.globalCompositeOperation = 'source-over'; }
++    if (o.dim > 0.01) { g.fillStyle = 'rgba(4,6,10,' + 0.56 * o.dim + ')'; g.fillRect(0, 0, K.W, K.H); } g.restore();
++  }
+   // A card in its place. The one in front leans toward the hand as a thing with depth would: the side under the finger goes
+   // back and grows smaller, the far side comes forward. A canvas cannot draw that in one piece, so the card is drawn flat
+@@ -10626,4 +10682,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var tau = revealOf(st, i, intro), kind = kindOf(st, i), up = tau !== null && tau >= R_SLIT, b = up ? tau - R_SLIT : -1, whole = up && b >= OPEN_T[kind], face = faceOf(st, i, up);
+     var fl = kind > 1 || tau === null || tau <= 0 ? 1 : tau < R_FLIP ? Math.max(0.02, Math.cos(PI / 2 * easeIn(tau / R_FLIP))) : tau < R_SLIT ? 0.02 : Math.max(0.02, easeOut(b / OPEN_T[kind])), sx = kind === 0 ? fl : 1, sy = kind === 1 ? fl : 1, turn = 1 - fl; // door and lid turn edge-on; the others stay flat
++    var bk = whole && i > 0 ? sideOf(st, i) : null; if (bk) { sx *= bk.fl; turn = Math.max(turn, 1 - bk.fl); } // turned over by a tap, like a door
+     var pop = up ? 1 + 0.085 * (1 - easeOut(b / 0.6)) : tau !== null && tau > 0 ? 1 + 0.03 * Math.min(1, tau / R_FLIP) : 1; // it comes up a little too large and settles
+     var deal = st.reduced ? 1 : easeOut((intro - 0.1 * i) / 0.62), dy = (1 - deal) * (L.h - sl.y + 40 * L.u), rot = (1 - deal) * (i - 1.5) * 0.16 + (sl.rot || 0);
+@@ -10652,7 +10709,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (Math.abs(lx) > 0.003 || Math.abs(ly) > 0.003) {
+       var bw = Math.max(64, Math.round(L.cardW * dp)), bh = Math.ceil(bw * 1.5); if (!SHEET || SHEET.width !== bw || SHEET.height !== bh) SHEET = canvasOf(bw, bh); // a whole card's worth, whatever size this one is shown at: nothing is made anew while the row is dragged
+-      var g = SHEET.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh); g.setTransform(bw / K.W, 0, 0, bw / K.W, 0, 0); g.save(); inside(g, st, sk, i, o); g.restore();
++      var g = SHEET.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh); g.setTransform(bw / K.W, 0, 0, bw / K.W, 0, 0); g.save(); if (bk && bk.page) backSide(g, st, bk, o); else inside(g, st, sk, i, o); g.restore();
+       var wd = sl.w * pop, ht = sl.h * pop, D = LEAN_D * sl.w, sa = lx * LEAN_A, sb = ly * LEAN_A, cw = wd / LEAN_NX, ch = ht / LEAN_NY, kx = bw / wd, ky = bw * 1.5 / ht, e = 0.7, jx, jy;
+-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
++      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; if (bk) ctx.scale(sx, sy);
+       for (jy = 0; jy < LEAN_NY; jy++) for (jx = 0; jx < LEAN_NX; jx++) { // each square as it would be seen there: x and y both shrink as the card goes back
+         var xc = -wd / 2 + (jx + 0.5) * cw, yc = -ht / 2 + (jy + 0.5) * ch, s = 1 - (xc * sa + yc * sb) / D, el = jx ? e : 0, er = jx < LEAN_NX - 1 ? e : 0, et = jy ? e : 0, eb = jy < LEAN_NY - 1 ? e : 0;
+@@ -10663,4 +10720,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+       ctx.scale(k * sx * pop, k * sy * pop); ctx.translate(-K.W / 2, -K.H / 2);
+       if (up && !whole && kind > 1) both(ctx, st, sk, i, o, kind, b);
++      else if (bk && bk.page) backSide(ctx, st, bk, o);
+       else { inside(ctx, st, sk, i, o); if (!up && kind > 1 && tau !== null && tau > 0) gather(ctx, kind, tau, i); }
+     }
+@@ -10838,4 +10896,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (C.kick) txt(ctx, C.kick, x, y, { font: capsFont(C.kick, u, 9.6, 8.4, '700'), color: rgb(GILT), sp: 1.9 * u });
+     ctx.globalAlpha = alpha;
++    if (C.shop) { shopWords(ctx, L, st, C, alpha, age, x, y + (C.kick ? 26 : 6) * u, Wd); return; }
+     y += 28 * u;
+     if (C.hz) { sz = fit(ctx, C.hz, '600', SERIF, 21 * u, 13 * u, Wd, 0.8 * u); incise(ctx, C.hz, x, y, { font: '600 ' + sz + 'px ' + SERIF, color: rgb(IVORY), sp: 0.8 * u }, age - .04, u); y += (C.he ? 22 : 28) * u; }
+@@ -10855,4 +10914,19 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     ctx.restore();
+   }
++  /* Under a card with a shop: its name (one line for each language), what it is and how far, then the line on how it goes with the person, always there; the way to the
++     whole reason, and the credit the map asks for. The words keep their size; the small label goes first where both languages are on. */
++  function shopWords(ctx, L, st, C, alpha, age, x, y, Wd) {
++    var u = L.u, two = !!(C.bz && C.be), sz, f, lines, i;
++    if (C.hz) { sz = fit(ctx, C.hz, '600', SERIF, 20 * u, 12.5 * u, Wd, 0.8 * u); incise(ctx, C.hz, x, y, { font: '600 ' + sz + 'px ' + SERIF, color: rgb(IVORY), sp: 0.8 * u }, age - .04, u); y += (C.he ? 20 : 19) * u; }
++    if (C.he) { f = C.hz ? 'italic 500' : 'italic 600'; sz = fit(ctx, C.he, f, SERIF, (C.hz ? 16 : 22) * u, 12 * u, Wd); incise(ctx, C.he, x, y, { font: f + ' ' + sz + 'px ' + SERIF, color: rgb(IVORY, C.hz ? 0.82 : 1) }, age - (C.hz ? .27 : .04), u); y += (C.hz ? 17 : 19) * u; }
++    ctx.globalAlpha = alpha * smooth(.32, .78, age);
++    (C.note || []).forEach(function (l) { var zhl = isZh(l), fz = fit(ctx, l, zhl ? '600' : '500', SERIF, (zhl ? 11 : 12.4) * u, 8.5 * u, Wd, 0.4 * u); words(ctx, l, x, y, (zhl ? '600 ' : '600 ') + fz * (zhl ? 1.06 : 1) + 'px ' + SERIF, '600 ' + fz * (zhl ? 1.02 : 0.86) + 'px ' + FIGS, rgb(GILT, 0.95)); y += 15 * u; });
++    y += 5 * u;
++    if (C.bz) { f = '400 ' + (two ? 12.8 : 13.6) * u + 'px ' + SERIF; ctx.font = f; lines = wrapEven(ctx, C.bz, Wd, 3); for (i = 0; i < lines.length; i++) { txt(ctx, lines[i], x, y, { font: f, color: rgb(IVORY, 0.95) }); y += (two ? 17 : 19.5) * u; } }
++    if (C.be) { f = 'italic 500 ' + (two ? 13.6 : 15) * u + 'px ' + SERIF; ctx.font = f; lines = wrapEven(ctx, C.be, Wd, 4); for (i = 0; i < lines.length; i++) { txt(ctx, lines[i], x, y, { font: f, color: rgb(IVORY, two ? 0.76 : 0.95) }); y += (two ? 15 : 17) * u; } }
++    ctx.globalAlpha = alpha * smooth(.55, .96, age);
++    if (C.hint) { f = fit(ctx, C.hint, '700', CAPS, (isZh(C.hint) ? 9.4 : 8.4) * u, 7 * u, L.w - 30 * u, 1.2 * u); txt(ctx, C.hint, x, y + 4 * u, { font: '700 ' + f + 'px ' + CAPS, color: rgb(GILT, 0.5 + 0.4 * (0.5 + 0.5 * Math.sin(st.t * 2.1))), sp: 1.2 * u }); }
++    ctx.restore();
++  }
+   // While another hour is being looked at: that hour, and the track it is dragged along.
+   function timeReadout(ctx, L, st, sk, alpha) {
+@@ -12152,4 +12226,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+       var sl = slot(L, st, i); if (x < sl.x || x > sl.x + sl.w || y < sl.y || y > sl.y + sl.h) continue;
+       if (sl.dim > 0.5) return { zone: 'side', index: i };
++      if (st.back && st.back.i === i && st.back.b) return { zone: 'back', win: i, px: (x - sl.x) / (sl.w / K.W), py: (y - sl.y) / (sl.h / K.H) }; // it lies turned over: a tap anywhere on it turns it on
+       var px = (x - sl.x) / (sl.w / K.W), py = (y - sl.y) / (sl.h / K.H), dx = px - K.CX, dy = py - K.CY, r = Math.sqrt(dx * dx + dy * dy), z = null;
+       var tr = i === 0 && st.transit ? transitAt(st.transit, px, py, st.guardian) : -1;
+@@ -12179,5 +12254,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   }
+ 
+-  root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, DUTY: root.TSMoon.duration, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, readyEnergy: readyEnergy, sunSpin: sunSpin, flowRate: flowRate, gearTurn: gearTurn, beadXY: beadXY, beadRest: beadRest, cardPoint: function (L, st, x, y) { var sl = slot(L, st, 0); return [(x - sl.x) / (sl.w / K.W), (y - sl.y) / (sl.h / K.H)]; }, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
++  root.TSScene = { REVEAL: R_OPEN + 0.5, CEREMONY: CER, DUTY: root.TSMoon.duration, PEEL_T: PEEL_T, PEEL_BACK: PEEL_BACK, render: render, layout: layout, hit: hit, geo: geo, sky: sky, moonPhase: moonPhase, slot: slot, prepare: prepare, forgetBacks: forgetBacks, backPage: backPage, readyEnergy: readyEnergy, sunSpin: sunSpin, flowRate: flowRate, gearTurn: gearTurn, beadXY: beadXY, beadRest: beadRest, cardPoint: function (L, st, x, y) { var sl = slot(L, st, 0); return [(x - sl.x) / (sl.w / K.W), (y - sl.y) / (sl.h / K.H)]; }, SERIF: SERIF, SANS: SANS, CAPS: CAPS };
+   // ---- [she asks: begin] ----
+   /* The first card carries the calendar, then on the same drum the hour and
+@@ -12617,5 +12692,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+ 
+   /* ---------- what is kept on the device ---------- */
+-  var S = { lang: 'both', birth: '', btime: '', btz: 'here', gender: '', R: {}, opened: null, hintSwipe: false, hintPic: false, hintHold: false, hintBead: false, pair: null, pendingDiet: false, askedHour: false }; // pair: { name, birth } of one other person, kept on this device only. btz: a city of birthplace.js; or, from before there were cities, 'here' or hours from Greenwich. askedHour: the hour of birth has been given or declined, and is not asked for again
++  var S = { lang: 'both', birth: '', btime: '', btz: 'here', gender: '', R: {}, opened: null, hintSwipe: false, hintPic: false, hintHold: false, hintBead: false, hintBack: false, lately: {}, pair: null, pendingDiet: false, askedHour: false }; // pair: { name, birth } of one other person, kept on this device only. btz: a city of birthplace.js; or, from before there were cities, 'here' or hours from Greenwich. askedHour: the hour of birth has been given or declined, and is not asked for again
+   try {
+     var sv = firstVisit ? null : JSON.parse(localStorage.getItem(KEY) || 'null'), old = null;
+@@ -12722,5 +12797,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (S.opened && S.opened.near && S.opened.key !== c.key) { delete S.opened.near; save(); } /* the places kept with a card go with its day (nearby.js) */
+     D.open = !!(D.person && S.opened && S.opened.key === c.key && S.opened.half === D.half && E.MOODS[S.opened.mood]);
+-    D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && S.opened.near && NB) NB.overlay(D.card, S.opened.near, E, HAVE); if (D.card && PX) PX.load(pickIds(D.card)); // her pictures of the three are sent for as soon as the three are known
++    D.card = D.open ? E.drawCard(cardInput(S.opened), n) : null; if (D.card && S.opened.near && NB) NB.explain(D.card, S.opened.near, E, D.planets); if (D.card && S.opened.near && NB) NB.overlay(D.card, S.opened.near, E, HAVE); if (D.card && PX) PX.load(pickIds(D.card)); // her pictures of the three are sent for as soon as the three are known
+     D.house = D.person ? E.mod(c.moonSign - D.person.houseSign, 12) + 1 : 0;
+     D.bead = D.person ? E.beadTalk(D.person, c, { mood: D.open ? S.opened.mood : null, natal: D.planets, sky: D.transit, guard: previewGuardian() }) : null; if (D.bead && D.bead.guard && window.TSClips && window.TSClips.has(D.bead.guard.who) && !(window.TSPuppet && window.TSPuppet.has(D.bead.guard.who) && window.TS_PUPPET !== false)) window.TSClips.want(D.bead.guard.who);
+@@ -12774,5 +12849,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+         D.rows[r.key] = { key: r.key, item: r.item, lz: stay ? (/今天/.test(r.label) ? '今天歇着' : '今晚歇着') : r.label, le: stay ? 'STAY IN' : e2.label.toUpperCase(), tz: r.title, te: e2.title, nz: r.note || '', ne: e2.note || '', rz: wz.reasons[r.key] || '', re: we.reasons[r.key] || '' };
+         if (at >= 0) D.picks[at] = { item: r.item, ramp: TAG_RAMP[tag] || 'gold', fx: TAG_FX[tag] === undefined ? 2 : TAG_FX[tag] };
+-        if (r.item.near) { D.rows[r.key].rz = r.item.near.why.zh; D.rows[r.key].re = r.item.near.why.en; D.rows[r.key].name = NB.titles(r.item.near, Z(), N()); } /* a real place says why it was chosen; name: its two lines, the name on its sign always among them (nearby.js) */
++        if (r.item.near) { var nr = r.item.near, rw = D.rows[r.key]; rw.name = NB.titles(nr, Z(), N()); if (nr.fit) { rw.rz = nr.fit.zh; rw.re = nr.fit.en; rw.full = nr.full; rw.split = nr.split; whyFonts(nr); } else { rw.rz = nr.why.zh; rw.re = nr.why.en; } } /* a real place says why it was chosen; name: its two lines, the name on its sign always among them (nearby.js) */
+       });
+       D.lucky = { zh: wz.lucky.name, en: we.lucky.name };
+@@ -12834,6 +12909,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (!r) return { kick: both('今日宜', 'TODAY'), hz: Z() ? '先说说今天的心情' : '', he: N() ? 'First, how are you today?' : '', bz: Z() ? '说了，这张牌才会翻开。明天的要到明天才给。' : '', be: N() ? 'This card turns over once you say. Tomorrow’s waits for tomorrow.' : '', hint: both('轻点翻牌', 'TAP TO TURN') };
+     var why = V.why[r.key] && (r.rz || r.re), foot = i === 3 && D.alc, nl = forExport ? null : nearLine(r.key);
+-    return { kick: both(r.lz, r.le), hz: r.name ? r.name[0] : Z() ? r.tz : '', he: r.name ? r.name[1] : N() ? r.te : '', bz: Z() ? (why ? r.rz : r.nz) : '', be: N() ? (why ? r.re : r.ne) : '',
+-      hint: nearCredit(r, foot ? ['21+', Z() ? '理性饮酒' : '', N() ? 'ENJOY RESPONSIBLY' : ''].filter(Boolean).join(' · ') : !forExport && !nl && !S.hintPic && (r.rz || r.re) ? both('点图看理由', 'TAP THE PICTURE') : ''), near: nl && nl.lines, nearLive: !!nl && nl.live };
++    var shop = r.full ? r : null; return { kick: shop && Z() && N() ? '' : both(r.lz, r.le), shop: !!shop, note: shop ? [Z() ? r.nz : '', N() ? r.ne : ''].filter(Boolean) : null, hz: r.name ? r.name[0] : Z() ? r.tz : '', he: r.name ? r.name[1] : N() ? r.te : '', bz: Z() ? (why || shop ? r.rz : r.nz) : '', be: N() ? (why || shop ? r.re : r.ne) : '',
++      hint: nearCredit(r, foot ? ['21+', Z() ? '理性饮酒' : '', N() ? 'ENJOY RESPONSIBLY' : ''].filter(Boolean).join(' · ') : !forExport && !nl && (shop ? !S.hintBack : !S.hintPic && (r.rz || r.re)) ? (shop ? Z() ? '点图看为什么选这' + (i === 1 ? '里' : '家') : 'TAP THE PICTURE FOR WHY' : both('点图看理由', 'TAP THE PICTURE')) : ''), near: nl && nl.lines, nearLive: !!nl && nl.live };
+   }
+   // Tapping a sign, a lancet or a planet puts its note where the day's words were, until the next tap.
+@@ -13049,5 +13124,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (V.hour !== null) { var h = E.mod(V.hour, 24), pt = E.DAYPARTS[E.context(st).part]; tm = { big: two(Math.floor(h)) + ' : ' + two(Math.floor((h - Math.floor(h)) * 60)), small: both(pt.zh, pt.en.toUpperCase()), hour: h, hint: both('左右拖动', 'DRAG SIDEWAYS') }; }
+     return {
+-      t: t, lang: S.lang, geo: geo, sky: st, reduced: reduced, capUnits: Z() && N() ? 178 : 134,
++      t: t, lang: S.lang, geo: geo, sky: st, reduced: reduced, capUnits: Z() && N() ? 184 : 150,
+       ground: ground, chartGround: chartGround(), look: D.look, accent: E.ELS[D.todayEl], counter: G.COUNTER[ground], todayEl: D.todayEl, youEl: D.youEl, todayW: D.todayW, youW: D.youW, readingSky: during, guardian: speaker(), planets: during ? D.transit : D.planets, transit: D.person ? D.transit : null, aspect: D.sky, selSky: !!V.selSky, selEl: V.selEl === null ? -1 : V.selEl, selSign: V.selSign === null ? -1 : V.selSign, selPlanet: V.selPlanet === null ? -1 : V.selPlanet,
+       bz: D.bz ? bzData() : null, bzAnim: { on: V.bz.on, k: t - V.bz.t, x: V.bz.x, y: V.bz.y, hold: V.bz.hold, hx: V.bz.hx, hy: V.bz.hy }, selBz: V.selBz, kick: V.kick, pulse: V.pulse, par: V.lean, rebuilt: V.rebuilt, own: V.own, reveals: V.kinds,
+@@ -13058,5 +13133,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+       single: !!V.ask || inviting() || transitView(), oracle: V.oracle || null,
+       transitView: transitView(), transitAt: V.transitAt, castPhase: castPhase(t), invite: inviting(), ask: V.ask, travel: easeOut(V.travel), pos: V.pos, open: D.open, picks: D.picks, labels: labels(), date: asking() || inviting() || transitView() ? '' : D.date, ign: V.ign, t0: V.t0, sheen: sheen(t), fonts: fontsReady, person: !!D.person,
+-      capA: capAlpha(t), titleRoom: titleRoom, controlsBottom: controlsBottom, brandZh: Z() ? '今日签' : '', brandEn: N() ? 'TODAY’S SIGN' : '', cap: caption(), tagToday: both('今', 'TODAY', ' '), tagYou: both('你', 'YOU', ' '), tagBoth: Z() ? '今 · 你' : 'YOU · TODAY', dateLine: asking() || inviting() || transitView() ? '' : D.dateLine, peek: V.peek, time: tm, mood: moodState(), flash: V.flash, boot: V.boot
++      capA: capAlpha(t), titleRoom: titleRoom, controlsBottom: controlsBottom, brandZh: Z() ? '今日签' : '', brandEn: N() ? 'TODAY’S SIGN' : '', cap: caption(), back: backState(t), tagToday: both('今', 'TODAY', ' '), tagYou: both('你', 'YOU', ' '), tagBoth: Z() ? '今 · 你' : 'YOU · TODAY', dateLine: asking() || inviting() || transitView() ? '' : D.dateLine, peek: V.peek, time: tm, mood: moodState(), flash: V.flash, boot: V.boot
+     };
+   }
+@@ -13064,4 +13139,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   // the next deal not like this one. The seed is drawn once when the page opens; after that everything follows from it.
+   function dealKinds() { var a = [0, 1, 2, 3, 4, 5], r = G.rng(V.seed + 7919 * (++V.deals)), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } V.kinds = a.slice(0, 4); }
++  function backState(t) { var b = V.back; if (!b) return null; if (Math.abs(V.pos - b.i) > 0.55 || !backPages(b.i) || (b.b === 0 && t - b.t > 0.7)) { V.back = null; return null; } return { i: b.i, a: b.a, b: b.b, k: reduced ? 99 : t - b.t, pages: backPages(b.i) }; }
+   function bzData() { D.bz.fonts = fontsReady; D.bz.en = N(); return D.bz; }
+   function parNow(t) { var k = clamp(1 - (t - V.parAt - 1.2) / 0.9, 0, 1); return [V.par[0] * k, V.par[1] * k]; } // the lean of the hand, let go after a moment
+@@ -13401,5 +13477,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   // Another moment of birth is another chart: what was turned for the old one is turned face down.
+   function dropCards() {
+-    drawVersion++; S.opened = null; V.bake = []; V.why = {}; V.ign[1] = V.ign[2] = V.ign[3] = null; V.bead.pending = null;
++    drawVersion++; S.opened = null; V.bake = []; V.why = {}; V.back = null; V.ign[1] = V.ign[2] = V.ign[3] = null; V.bead.pending = null;
+   }
+   function skipHour() { // they do not know it: the chart stays the estimate for noon, and they are not asked again
+@@ -13632,5 +13708,16 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   if (NB) { T.how[0] += ' The places near you: ' + NB.CREDIT_FULL + '. Your location is used on this page only and is not kept; the map’s servers see which squares of the map were fetched (about two kilometres a side) and which shops’ opening hours were asked for.'; T.how[1] += '附近的店来自地图数据：' + NB.CREDIT_FULL + '。你的位置只在这一页里用，不保存；地图服务器看得到取了哪几格地图（每格约两公里见方），和问了哪些店的营业时间。'; }
+   function nearCtx(only) { var c = { at: now(), engine: E, have: HAVE, deal: NEAR.tries }; if (only) c.only = only; return c; } // deal: one question about the opening hours is asked for each, however often it is looked through
+-  function nearInput(card) { return { card: card, restrictions: S.R, natal: D.planets }; }
++  function nearInput(card) { return { card: card, restrictions: S.R, natal: D.planets, seen: latelySeen() }; }
++  /* A shop that came up on this phone in the last ten days steps back (nearby.js: REST). Kept for that: the number the map gives the shop and the day of the card, no name and no position.
++     What came up today does not count, so that the same day keeps the same card. */
++  function dayNo(key) { var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(key || ''); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : 0; }
++  function latelySeen() { var out = {}, today = dayNo(D.ctx.key), id, ago; if (!S.lately || typeof S.lately !== 'object') S.lately = {}; for (id in S.lately) { ago = today - dayNo(S.lately[id]); if (ago > NB.REST_DAYS || ago < 0) delete S.lately[id]; else if (ago > 0) out[id] = ago; } return out; }
++  function latelyKeep(op) { if (!op.near) return; latelySeen(); SLOTS.forEach(function (k) { if (op.near[k] && op.near[k].id) S.lately[op.near[k].id] = op.key; }); }
++  var whyAsked = {};
++  function whyFonts(p) { // the letters of these words, in the page's own face, before they are drawn
++    if (whyAsked[p.id + D.ctx.key]) return; whyAsked[p.id + D.ctx.key] = true; if (!document.fonts || !document.fonts.load) return;
++    var s = '为什么选这家去这里星盘心情精力它比别家处多出来的分轻点翻回看英文' + p.fit.zh + p.full.map(function (b) { return b.t.zh + b.zh; }).join(''), again = function () { Sc.forgetBacks(); resized = true; };
++    try { Promise.all(['400', '600', '700'].map(function (w) { return document.fonts.load(w + ' 12px "Noto Serif SC"', s); }).concat([document.fonts.load('500 12px "Cormorant Garamond"', 'why'), document.fonts.load('600 12px "Cormorant Garamond"', 'why')])).then(again, again); } catch (err) { /* the words come in the phone's own face */ }
++  }
+   function nearStart() {
+     NEAR.asked = true; try { document.fonts.load('700 12px "Noto Serif SC"', NEAR_WORDS); } catch (err) { /* the words come in the phone's own face */ }
+@@ -13654,5 +13741,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+       NEAR.filling = false; resized = true; if (S.opened !== op) return;
+       NEAR.miss = got.miss; if (!got.near) { sync(); return; }
+-      op.near = op.near || { v: 1 }; SLOTS.forEach(function (k) { if (got.near[k]) op.near[k] = got.near[k]; }); save(); compute(); sync();
++      op.near = op.near || { v: 1 }; SLOTS.forEach(function (k) { if (got.near[k]) op.near[k] = got.near[k]; }); latelyKeep(op); save(); compute(); sync();
+     });
+   }
+@@ -13708,6 +13795,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   }
+   function opened(op, mood) {
+-    S.opened = op; save(); compute(); ownNow(D.card); V.bead.pending = mood; if (!NEAR.miss) nearFill(); /* turned while the places were still on their way (nearby.js) */
+-    V.why = {}; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
++    S.opened = op; if (NB) latelyKeep(op); save(); compute(); ownNow(D.card); V.bead.pending = mood; if (!NEAR.miss) nearFill(); /* turned while the places were still on their way (nearby.js) */
++    V.why = {}; V.back = null; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
+     goTo(Math.max(1, here())); V.bake = []; var keep = V.kinds[0]; dealKinds(); if (V.kinds.indexOf(keep) < 0) V.kinds[0] = keep; else { V.kinds[V.kinds.indexOf(keep)] = V.kinds[0]; V.kinds[0] = keep; } // the three to come are dealt new ways; the chart keeps the one it came by
+     if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
+@@ -13998,5 +14085,13 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   canvas.addEventListener('pointercancel', function (e) { if (drag && drag.kind === 'ask') { askUp(e, true); return; } if (drag && drag.kind === 'bead') beadDrop(drag.moved, true); if (drag && drag.kind === 'peek') closeSky(); if (drag && drag.kind === 'row') V.to = Math.round(drag.pos0); if (drag && drag.kind === 'mood' && V.mood) V.mood.to = Math.round(V.mood.pos); drag = null; });
+   function skipCeremony() { V.flash.skip = clock; }
++  /* The back of a card with a shop: why this one, in full. V.back: { i: the card, a: the side it turns from, b: the side it turns to (0 the picture, 1 and up its pages), t }. */
++  function backPages(i) { var r = D.open && i > 0 ? D.rows[SLOTS[i - 1]] : null; if (!r || !r.full) return null; var f = r.full, s = NB.splitWords(r.split), mk = function (l) { return { lang: l, title: l === 'zh' ? '为什么选这' + (i === 1 ? '里' : '家') : i === 1 ? 'WHY THIS PLACE' : 'WHY THIS SHOP', blocks: f.map(function (b) { return [b.t[l], b[l]]; }), split: r.split, says: s ? s[l] : '', foot: l === 'zh' && N() ? '轻点看英文' : l === 'zh' ? '轻点翻回' : 'TAP TO TURN BACK' }; }; return [Z() ? mk('zh') : null, N() ? mk('en') : null].filter(Boolean); }
++  function turnOver(i) {
++    var pages = backPages(i), b = V.back && V.back.i === i ? V.back : null; if (!pages) return false; if (b && !reduced && clock - b.t < 0.42) return true; // let it come to rest first
++    var from = b ? b.b : 0, to = from < pages.length ? from + 1 : 0; V.back = { i: i, a: from, b: to, t: clock }; V.note = null; V.selEl = null; V.selSky = false; if (!S.hintBack) { S.hintBack = true; save(); }
++    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* no matter */ } resized = true; canvas.setAttribute('aria-label', label()); return true;
++  }
+   function tap(z) {
++    if (z.zone === 'back') { turnOver(z.win); return; }
+     if (z.zone === 'bead') { if (z.win > 0) beadCardTap(z.win); return; }
+     var m = V.mood;
+@@ -14038,4 +14133,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     if (z.zone === 'sign') { V.selSign = z.index; V.selEl = V.selPlanet = null; V.note = signCap(z.index); return; }
+     if (z.zone === 'el') { V.kick = { t: clock, a: 0.2 }; V.selSign = V.selPlanet = null; if (z.win === 0) { V.selEl = z.index; V.note = westCap(z.index); } else { V.selEl = D.todayEl; V.note = elCap(D.todayEl); } return; }
++    if (z.zone === 'pic' && turnOver(z.win)) return;
+     if (z.zone === 'pic') { var key = SLOTS[z.win - 1]; V.why[key] = !V.why[key]; V.note = null; V.selEl = null; if (!S.hintPic) { S.hintPic = true; save(); } return; }
+     clearNote();
+@@ -14125,5 +14221,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var C = readingSky() && here() === 0 ? caption() : D.capFront;
+     var s = [both('今日签', 'Today’s Sign'), D.date, C.kick, C.hz, C.he, C.bz, C.be, C.hint];
+-    SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) s.push([both(r.lz, r.le)].concat(r.name || [Z() ? r.tz : '', N() ? r.te : '']).filter(Boolean).join(' ') + '. ' + [Z() ? r.nz : '', N() ? r.ne : ''].concat((nearLine(k) || { lines: [] }).lines).filter(Boolean).join(' ')); });
++    SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) s.push([both(r.lz, r.le)].concat(r.name || [Z() ? r.tz : '', N() ? r.te : '']).filter(Boolean).join(' ') + '. ' + [Z() ? r.nz : '', N() ? r.ne : ''].concat(r.full ? [Z() ? r.rz : '', N() ? r.re : ''] : []).concat(V.back && V.back.b && SLOTS[V.back.i - 1] === k ? backPages(V.back.i).map(function (p) { return p.title + ': ' + p.blocks.map(function (b) { return b.join(': '); }).join(' ') + ' ' + p.says; }) : []).concat((nearLine(k) || { lines: [] }).lines).filter(Boolean).join(' ')); });
+     return s.filter(Boolean).join('. ');
+   }
+@@ -14194,5 +14290,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     V.castAt = V.ask = V.duty = V.multiplayerUntil = null; stopReading();
+     V.bead.day = V.bead.sig = ''; V.bead.demo = V.bead.say = V.bead.niche = V.bead.sky = V.bead.next = V.bead.pending = null;
+-    S.birth = ''; S.btime = ''; S.btz = 'here'; S.gender = ''; S.R = {}; S.opened = null; S.hintSwipe = S.hintPic = S.hintHold = S.hintBead = false; V.bead.shown = false; V.bead.a = null; save();
++    S.birth = ''; S.btime = ''; S.btz = 'here'; S.gender = ''; S.R = {}; S.opened = null; S.lately = {}; S.hintSwipe = S.hintPic = S.hintHold = S.hintBead = S.hintBack = false; V.back = null; V.bead.shown = false; V.bead.a = null; save();
+     clearNote(); V.why = {}; V.ign = [null, null, null, null]; V.bake = []; V.bz.on = false; V.bz.t = -99; V.bz.hold = 0; V.press = null; V.mood = null; V.flash = null; V.to = 0; V.rebuilt = null;
+     compute(); sync(); closeSky(); closeSheet(); dealKinds();
+@@ -14202,5 +14298,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+   $('reseal').addEventListener('click', function () {
+     drawVersion++; S.opened = null; clearNote(); stopReading(); closeSky();
+-    V.pos = V.to = 0; V.bake = []; V.mood = V.flash = null; V.why = {};
++    V.pos = V.to = 0; V.bake = []; V.mood = V.flash = null; V.why = {}; V.back = null;
+     V.bead.say = V.bead.pending = V.bead.react = null;
+     V.ign[1] = V.ign[2] = V.ign[3] = null;
+@@ -14224,5 +14320,5 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+     var x = c.getContext('2d', { willReadFrequently: true }), k = wPx / 390, st = state(t);
+     if (!transitView()) { st.planets = D.planets; st.readingSky = false; }
+-    st.duty = st.castPhase = null; st.bead = null; st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15;
++    st.duty = st.castPhase = null; st.bead = null; st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15; if (st.back) { st.back.k = 99; }
+     var note = V.note; V.note = null; st.cap = caption(true); V.note = note; if (st.cap.hint && !/21\+|OpenStreetMap/.test(st.cap.hint)) st.cap.hint = '';
+     x.setTransform(k, 0, 0, k, 0, 0); Sc.render(x, 390, hPx / k, st);

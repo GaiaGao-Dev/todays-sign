@@ -706,7 +706,7 @@
   var TODAY_MIX = { duty: 0.40, house: 0.33, lever: 0.16, dir: 0.11 }; // how today's thirty are shared
   var DICE = 3; // the day's own choice among near equals, in points: far less than it was, since the sky now moves the cards from day to day
   var REST = 16, REST_DAYS = 10; // a shop that came up on this phone lately steps back, most of all yesterday's, and is let in again over ten days: a birth chart is the same every day, and would bring the same shop back
-  var INSIDE = { mood: 0.95, energy: 0.8, full: 0.75 }, CUT = { part: 0.2, least: 5 };
+  var INSIDE = { mood: 0.95, energy: 0.8, full: 0.75 }, CUT = { part: 0.2, least: 5, owes: 40 };
   function gain(slot, what) { return SCALE * (INSIDE[what] || 1) * Math.sqrt(SHARE[what === 'full' ? 'energy' : what]) / SPREAD[slot][what]; }
   var TODAY_SPLIT = { lever: 0.45, dir: 0.30, lean: 0.25 }; // how the twenty-five for today are shared: the slot's lever, the lucky direction, the transits' lean
   var PRIOR = 6; // the engine's PRIOR: one old unit is six of the new
@@ -1055,7 +1055,8 @@
         if (full) { var gates = [0.11, 0.05], g; for (g = 0; g < 2; g++) { var better = list.filter(function (c) { return c.qual >= gates[g]; }); if (enough(better, slot)) { st.good = 2 - g; list.forEach(function (c) { if (c.qual < gates[g]) { tally[slot].plain++; out_(c.pl, 'plain'); } }); list = better; break; } } }
       }
       if (full) { var up = list.map(function (c) { return c.qual; }).sort(function (a, b) { return a - b; }), gq = gain(slot, 'full') * es / 0.5 * QUALITY.full; list.forEach(function (c) { var lo = 0, hi; while (up[lo] < c.qual) lo++; hi = lo; while (hi < up.length && up[hi] === c.qual) hi++; var was = c.parts.quality; c.parts.quality = gq * (list.length > 1 ? (lo + hi - 1) / 2 / (list.length - 1) : 0.5); c.raw.energy = QUALITY.full * c.parts.quality / gq + (1 - QUALITY.full) * (c.parts.energy / (gq / QUALITY.full * (1 - QUALITY.full))); c.total += c.parts.quality - was; c.score.taste += c.parts.quality - was; }); }
-      var by = list.slice().sort(function (a, b) { return b.parts.natal + b.parts.today - a.parts.natal - a.parts.today; }), few = Math.max(CUT.least, Math.ceil(list.length * CUT.part)); by.forEach(function (c, i) { c.led = i < few; });
+      var by = list.slice().sort(function (a, b) { return b.parts.natal + b.parts.today - a.parts.natal - a.parts.today; }), few = Math.max(CUT.least, Math.ceil(list.length * CUT.part)), ask = leadOf(list, full), any = false;
+      if (enough(list, slot)) by.forEach(function (c, i) { c.led = i < few && ask(c, true)[0] >= CUT.owes; if (c.led) any = true; }); if (!any) by.forEach(function (c, i) { c.led = i < few; }); // the chart keeps its own part of the list; and of those, the ones that owe it at least two fifths of their lead, where there are any
       scored[slot] = list;
     });
     function first(a, b) { return (b.led ? 1 : 0) - (a.led ? 1 : 0) || b.total - a.total; } // the chart's own part of the list, then the sum of points
@@ -1393,7 +1394,7 @@
     return block('你的本命盘', 'Your birth chart', parts);
   }
   function houseSays(k, h, sky, born) { // why today's Moon, or a house that stands well today, speaks for this kind: said with the plain clause that ties the two (AT_HOME)
-    var c = AT_HOME[k.id][h], from = born && !born.timed ? ['（没填时辰，宫位从太阳座数起）', ' (with no birth hour, houses are counted from your Sun sign)'] : ['', ''];
+    var c = AT_HOME[k.id][h], from = born && !born.timed ? ['（没有上升，宫位从太阳座数起）', ' (with no rising sign, houses are counted from your Sun sign)'] : ['', ''];
     return h === sky.moon ? ['今天的月亮走到你第' + HAN_N[h] + '宫（' + ABOUT[h][0] + '），' + c[0] + from[0] + '。', 'Today’s Moon is in your ' + NTH[h] + ' house (' + ABOUT[h][1] + '), and ' + c[1] + from[1] + '.']
       : ['你第' + HAN_N[h] + '宫（' + ABOUT[h][0] + '）今天很顺，' + c[0] + from[0] + '。', 'Your ' + NTH[h] + ' house (' + ABOUT[h][1] + ') stands well today, and ' + c[1] + from[1] + '.'];
   }
@@ -1439,11 +1440,14 @@
     if (seenN) parts.push(['这十天给过你的' + seenN + FOR[slot][2] + '往后排了。', seenN + ' you were given in the last ten days stepped back.']);
     return block('怎么挑出来的', 'How it was picked', parts);
   }
-  function splitOf(best, list, full) { // where this one's lead over the rest of its list came from, of a hundred: [chart, mood, energy]
-    var get = [function (c) { return c.parts.natal + c.parts.today; }, function (c) { return c.parts.mood; }, function (c) { return c.parts.energy + (full ? c.parts.quality : 0); }], v = get.map(function (g) { var s = 0; list.forEach(function (c) { s += g(c); }); return Math.max(0, g(best) - s / list.length); }), sum = v[0] + v[1] + v[2];
-    if (sum <= 0) { v = get.map(function (g) { return Math.max(0, g(best)); }); sum = v[0] + v[1] + v[2] || 1; }
-    var out = v.map(function (x) { return Math.round(100 * x / sum); }), off = 100 - out[0] - out[1] - out[2], top = out.indexOf(Math.max.apply(null, out)); out[top] += off; return out;
+  function leadOf(list, full) { // -> a function that says, for one of the list, where its lead over the rest comes from, of a hundred: [chart, mood, energy]
+    var get = [function (c) { return c.parts.natal + c.parts.today; }, function (c) { return c.parts.mood; }, function (c) { return c.parts.energy + (full ? c.parts.quality : 0); }], mean = get.map(function (g) { var s = 0; list.forEach(function (c) { s += g(c); }); return s / list.length; });
+    return function (c, strict) { // strict: a place that has no lead owes nothing to anybody
+      var v = get.map(function (g, i) { return Math.max(0, g(c) - mean[i]); }), sum = v[0] + v[1] + v[2]; if (sum <= 1e-9 && strict) return [0, 0, 0]; if (sum <= 1e-9) { v = get.map(function (g) { return Math.max(0, g(c)); }); sum = v[0] + v[1] + v[2] || 1; }
+      var out = v.map(function (x) { return Math.round(100 * x / sum); }), off = 100 - out[0] - out[1] - out[2]; out[out.indexOf(Math.max.apply(null, out))] += off; return out;
+    };
   }
+  function splitOf(best, list, full) { return leadOf(list, full)(best); }
   function splitWords(s) { return s ? { zh: '它比别家多出来的分：星盘 ' + s[0] + '% · 心情 ' + s[1] + '% · 精力 ' + s[2] + '%', en: 'What put it ahead: chart ' + s[0] + '% · mood ' + s[1] + '% · energy ' + s[2] + '%' } : null; }
   // Everything said of one pick: { fit, full: four blocks, split }.
   function tell(best, list, o) {
