@@ -1,0 +1,291 @@
+diff --git a/index.html b/index.html
+index 7a7b447..957a9cb 100644
+--- a/index.html
++++ b/index.html
+@@ -231 +231,2 @@ select option { color: #111; }
+-<script src="nearby.js?v=b75cfdd9"></script>
++<script src="nearby.js?v=abcfed8a"></script>
++<script src="wear.js?v=ee3a63ff"></script>
+@@ -3620,0 +3622,2 @@ select option { color: #111; }
++  // On the card of what to wear hang the five elements, from the one whose colour goes best with this person today to the one to wear little of: each a little smaller than the one before.
++  var FIVE = [4.1, 3.45, 3.1, 2.8, 2.45].map(function (r, i) { return { x: (0.505 + [-0.186, -0.088, 0.002, 0.086, 0.163][i]) * W, y: (1.236 + [0, 0.012, 0.016, 0.012, 0.002][i]) * W, r: r * U }; });
+@@ -3806,2 +3809,2 @@ select option { color: #111; }
+-    var own = o.own !== false && !!(root.TSPics && root.TSPics.ready(o.id)); // her own picture of the thing has come: the card is cut with it (and cut again if it comes after)
+-    var key = ['pic', o.ground, o.mood, o.accent, o.id, o.zh, o.en, o.gilt, o.plain, o.fonts, o.sky ? o.sky.a + o.sky.b + o.sky.type : '', own ? 'own' : ''].join('|'); if (FACE[key]) return FACE[key];
++    var fit = o.fit && root.TSWardrobe ? o.fit : null, own = !fit && o.own !== false && !!(root.TSPics && root.TSPics.ready(o.id)); // her own picture of the thing has come: the card is cut with it (and cut again if it comes after)
++    var key = ['pic', o.ground, o.mood, o.accent, o.id, o.zh, o.en, o.gilt, o.plain, o.fonts, o.sky ? o.sky.a + o.sky.b + o.sky.type : '', own ? 'own' : '', fit ? JSON.stringify([fit.rank, root.TSWardrobe.layout(fit)]) : ''].join('|'); if (FACE[key]) return FACE[key];
+@@ -3810 +3813 @@ select option { color: #111; }
+-    var px = Math.round(R * (o.kind === 'drink' ? 1.96 : 1.86)), hers = own ? root.TSPics.get(o.id, px) : null, pic = hers || (root.TSFood && root.TSFood.has(o.id) ? root.TSFood.draw(o.id, px, o.gilt !== false) : null);
++    var px = Math.round(R * (o.kind === 'drink' || fit ? 1.96 : 1.86)), hers = fit ? root.TSWardrobe.draw(fit, px) : own ? root.TSPics.get(o.id, px) : null, pic = hers || (root.TSFood && root.TSFood.has(o.id) ? root.TSFood.draw(o.id, px, o.gilt !== false) : null);
+@@ -3819 +3822 @@ select option { color: #111; }
+-    var el = ELS[o.today] || 'none', sk = o.sky && PLANET[o.sky.a] && PLANET[o.sky.b] && GLYPH[o.sky.type] ? o.sky : null, at = sk ? PEND.el : PEND.one;
++    var el = ELS[o.today] || 'none', sk = !fit && o.sky && PLANET[o.sky.a] && PLANET[o.sky.b] && GLYPH[o.sky.type] ? o.sky : null, at = sk ? PEND.el : PEND.one;
+@@ -3820,0 +3824 @@ select option { color: #111; }
++    else if (fit) { spray(g, FIVE[0].x + 1.2 * U, PEND.el.y, fit.rank[0], -1); spray(g, FIVE[4].x - 1.2 * U, PEND.el.y, fit.rank[0], 1); }
+@@ -3822 +3826,2 @@ select option { color: #111; }
+-    if (o.today >= 0) c.charm = hang('p|' + el + (sk ? '|l' : ''), at.x, at.y, at.r, ENAMEL[el] || ENAMEL.none, { text: EL_ZH[ELS.indexOf(el)] });
++    if (fit) c.five = fit.rank.map(function (e, i) { var q = FIVE[i]; return hang('f|' + i + e, q.x, q.y, q.r, ENAMEL[e], { text: EL_ZH[ELS.indexOf(e)], ringed: i === 0 }); });
++    else if (o.today >= 0) c.charm = hang('p|' + el + (sk ? '|l' : ''), at.x, at.y, at.r, ENAMEL[el] || ENAMEL.none, { text: EL_ZH[ELS.indexOf(el)] });
+@@ -3887 +3892 @@ select option { color: #111; }
+-  root.TSCard = { W: W, H: H, U: U, CX: CX, CY: CY, RIN: RIN, ROUT: ROUT, RCORE: RCORE, MED: MED, CORNER: CORNER, CHARM: CHARM, PEND: PEND, ENAMEL: ENAMEL, PLANET: PLANET, ELS: ELS, WEST: WEST, chart: chart, chartCharms: chartCharms, picture: picture, back: back, edgePath: edgePath, finish: finish, shade: shade,
++  root.TSCard = { W: W, H: H, U: U, CX: CX, CY: CY, RIN: RIN, ROUT: ROUT, RCORE: RCORE, MED: MED, CORNER: CORNER, CHARM: CHARM, PEND: PEND, FIVE: FIVE, ENAMEL: ENAMEL, PLANET: PLANET, ELS: ELS, WEST: WEST, chart: chart, chartCharms: chartCharms, picture: picture, back: back, edgePath: edgePath, finish: finish, shade: shade,
+@@ -9962 +9967 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var toks = String(str).match(/[\w’'\-.,:;!?%+]+\s*|[^\w\s]\s*|\s+/g) || [], lines = [], cur = '', i;
++    var toks = String(str).match(/[(\[（《「『“‘]*(?:[\w’'\-.,:;!?%+]+\s*|[^\w\s]\s*)|\s+/g) || [], lines = [], cur = '', i;
+@@ -9988,0 +9994 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
++  function rowOf(st) { for (var n = st.count || 4, a = [], i = 0; i < n; i++) a.push(i); return a; } // the chart and what was dealt with it: three cards, or four with the clothes
+@@ -10081 +10087 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    return K.picture({ ground: st.ground, mood: st.look, accent: st.accent, today: st.todayEl, sky: st.aspect, id: pk.item.id, kind: KIND[i - 1], zh: lb[0], en: lb[1], fonts: !!st.fonts, own: st.own ? !!st.own[pk.item.id] : undefined }); // own: whether this face may be cut with her picture of the thing (the page says; where it says nothing, whenever the picture has come)
++    return K.picture({ ground: st.ground, mood: st.look, accent: st.accent, today: st.todayEl, sky: st.aspect, id: pk.item.id, fit: pk.item.fit, kind: pk.slot || KIND[i - 1], zh: lb[0], en: lb[1], fonts: !!st.fonts, own: st.own ? !!st.own[pk.item.id] : undefined }); // own: whether this face may be cut with her picture of the thing (the page says; where it says nothing, whenever the picture has come)
+@@ -10598 +10604 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-      else { subject(g, st, face.subject, i, backOut((b - 0.06) / 0.5), live); hung(g, st, face.charm, i, backOut((b - 0.16) / 0.5), 2); hung(g, st, face.sky, i + 4, backOut((b - 0.24) / 0.5), 2); }
++      else { subject(g, st, face.subject, i, backOut((b - 0.06) / 0.5), live); hung(g, st, face.charm, i, backOut((b - 0.16) / 0.5), 2); hung(g, st, face.sky, i + 4, backOut((b - 0.24) / 0.5), 2); (face.five || []).forEach(function (h, j) { hung(g, st, h, i + 5 + j, backOut((b - 0.14 - 0.045 * j) / 0.5), 2); }); }
+@@ -10601,0 +10608 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
++      else if (face.five) { var fv = K.FIVE[st.selFive]; if (fv && near > 0.5) K.wire(g, K.circle(fv.x, fv.y, fv.r * 1.42), 1.8, 1); }
+@@ -10633 +10640 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var toks = String(str).match(/\d+ ?(?:分钟|公里|家|个|度)|[\w’'\-.,:;!?%+°]+\s*|[^\w\s]\s*|\s+/g) || [];
++    var toks = String(str).match(/[(\[（《「『“‘]*(?:\d+ ?(?:分钟|公里|家|个|度)|[\w’'\-.,:;!?%+°]+\s*|[^\w\s]\s*)|\s+/g) || [];
+@@ -10876,2 +10883,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    for (i = 0; i < 4; i++) {
+-      var px = L.cx + (i - 1.5) * 15 * u, on = 1 - Math.min(1, Math.abs(i - st.pos)), r = (2.6 + 1.2 * on) * u;
++    var many = st.count || 4; for (i = 0; i < many; i++) {
++      var px = L.cx + (i - (many - 1) / 2) * 15 * u, on = 1 - Math.min(1, Math.abs(i - st.pos)), r = (2.6 + 1.2 * on) * u;
+@@ -11496 +11503,9 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var bt = M.ok, r = bt.h / 2; ctx.fillStyle = m.go ? rgb([255, 236, 190], 0.96) : rgb(INK, 0.86); ctx.strokeStyle = rgb(GILT, 0.85); ctx.lineWidth = 1; // the same button as the first question's
++    if (m.third) { // the last question stands on the two answers themselves: one tap says both how much is left and whether she is dressed
++      var q3 = M.ok.y - (m.third.z && m.third.e ? 32 : 18) * u; if (m.third.z) txt(ctx, m.third.z, cx, q3, { font: '600 ' + 16 * u + 'px ' + SERIF, color: rgb(IVORY, 0.96), sp: 1.2 * u }); if (m.third.e) txt(ctx, m.third.e, cx, q3 + (m.third.z ? 18 : 0) * u, { font: 'italic 500 ' + (m.third.z ? 13.6 : 17) * u + 'px ' + SERIF, color: rgb(IVORY, m.third.z ? 0.78 : 0.96) });
++      [[M.ok, m.third.a, true], [M.done, m.third.b, false]].forEach(function (q) {
++        var b3 = q[0], w3 = q[1], lit = m.go && m.goW === q[2], r3 = b3.h / 2, p3 = new Path2D(); p3.moveTo(b3.x + r3, b3.y); p3.arcTo(b3.x + b3.w, b3.y, b3.x + b3.w, b3.y + b3.h, r3); p3.arcTo(b3.x + b3.w, b3.y + b3.h, b3.x, b3.y + b3.h, r3); p3.arcTo(b3.x, b3.y + b3.h, b3.x, b3.y, r3); p3.arcTo(b3.x, b3.y, b3.x + b3.w, b3.y, r3); p3.closePath();
++        ctx.save(); if (m.go && !lit) ctx.globalAlpha *= 0.45; ctx.fillStyle = lit ? rgb([255, 236, 190], 0.96) : rgb(INK, 0.86); ctx.strokeStyle = rgb(GILT, 0.85); ctx.lineWidth = 1; ctx.fill(p3); ctx.stroke(p3);
++        var mx3 = b3.x + b3.w / 2, my3 = b3.y + b3.h / 2, two3 = w3[0] && w3[1]; if (w3[0]) txt(ctx, w3[0], mx3, my3 + (two3 ? -1.5 : 4.5) * u, { font: '700 ' + (two3 ? 12.4 : 13.4) * u + 'px ' + CAPS, color: lit ? rgb(INK) : rgb(IVORY), sp: 1.2 * u }); if (w3[1]) txt(ctx, w3[1], mx3, my3 + (two3 ? 13 : 4) * u, { font: '700 ' + fit(ctx, w3[1], '700', CAPS, (two3 ? 8.6 : 11) * u, 7 * u, b3.w - 22 * u, 1.1 * u) + 'px ' + CAPS, color: lit ? rgb(INK, two3 ? 0.8 : 1) : rgb(IVORY, two3 ? 0.76 : 1), sp: 1.1 * u }); ctx.restore();
++      });
++    }
++    var bt = M.ok, r = bt.h / 2; if (!m.third) { ctx.fillStyle = m.go ? rgb([255, 236, 190], 0.96) : rgb(INK, 0.86); ctx.strokeStyle = rgb(GILT, 0.85); ctx.lineWidth = 1; // the same button as the first question's
+@@ -11499,2 +11514,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    ctx.fillStyle = rgb(GILT); poly(ctx, G.star4(cx - tw2 / 2 - 13 * u, bt.y + bt.h / 2, 4.6 * u, 0.26)); ctx.fill(); poly(ctx, G.star4(cx + tw2 / 2 + 13 * u, bt.y + bt.h / 2, 4.6 * u, 0.26)); ctx.fill();
+-    if (m.hint && !m.touched && since > 0.8) txt(ctx, m.hint, cx, bt.y + bt.h + 30 * u, { font: capsFont(m.hint, u, 9.6, 8.4, '700'), color: rgb(GILT, (still ? 0.82 : 0.7 + 0.22 * Math.sin(t * 2.1)) * smooth(0.8, 1.3, since)), sp: 1.8 * u }); // said once everything has landed; it breathes, but never so low that it cannot be read
++    ctx.fillStyle = rgb(GILT); poly(ctx, G.star4(cx - tw2 / 2 - 13 * u, bt.y + bt.h / 2, 4.6 * u, 0.26)); ctx.fill(); poly(ctx, G.star4(cx + tw2 / 2 + 13 * u, bt.y + bt.h / 2, 4.6 * u, 0.26)); ctx.fill(); }
++    if (m.hint && !m.touched && since > 0.8) txt(ctx, m.hint, cx, m.third ? cy + 122 * u : bt.y + bt.h + 30 * u, { font: capsFont(m.hint, u, 9.6, 8.4, '700'), color: rgb(GILT, (still ? 0.82 : 0.7 + 0.22 * Math.sin(t * 2.1)) * smooth(0.8, 1.3, since)), sp: 1.8 * u }); // said once everything has landed; it breathes, but never so low that it cannot be read
+@@ -11516 +11531 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    return { list: list, cy: cy, gap: gap, ok: { x: L.cx - 92 * u, y: cy + 212 * u, w: 184 * u, h: 44 * u }, bar: { x: L.cx - EN_RUN * u, y: cy + 4 * u, w: 2 * EN_RUN * u, h: 24 * u } }; // bar: the run of the star along the energy bar, from empty to full
++    return { list: list, cy: cy, gap: gap, ok: m.third ? { x: L.cx - 159 * u, y: cy + 214 * u, w: 152 * u, h: 46 * u } : { x: L.cx - 92 * u, y: cy + 212 * u, w: 184 * u, h: 44 * u }, done: m.third ? { x: L.cx + 7 * u, y: cy + 214 * u, w: 152 * u, h: 46 * u } : null, bar: { x: L.cx - EN_RUN * u, y: cy + 4 * u, w: 2 * EN_RUN * u, h: 24 * u } }; // bar: the run of the star along the energy bar, from empty to full
+@@ -11681 +11696 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var order = [0, 1, 2, 3].sort(function (a, b) { return Math.abs(b - st.pos) - Math.abs(a - st.pos); }); // the one in front is laid last
++    var order = rowOf(st).sort(function (a, b) { return Math.abs(b - st.pos) - Math.abs(a - st.pos); }); // the one in front is laid last
+@@ -12228 +12243,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-      if (x >= b.x && x <= b.x + b.w && y >= b.y - 6 && y <= b.y + b.h + 6) return { zone: 'ok' };
++      if (M.done && x >= M.done.x && x <= M.done.x + M.done.w && y >= M.done.y - 6 && y <= M.done.y + M.done.h + 6) return { zone: 'ok', wear: false };
++      if (x >= b.x && x <= b.x + b.w && y >= b.y - 6 && y <= b.y + b.h + 6) return { zone: 'ok', wear: M.done ? true : undefined };
+@@ -12237,2 +12253,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var order = [0, 1, 2, 3].sort(function (a, b) { return Math.abs(a - st.pos) - Math.abs(b - st.pos); }); // the one in front is asked first
+-    for (var n = 0; n < 4; n++) {
++    var order = rowOf(st).sort(function (a, b) { return Math.abs(a - st.pos) - Math.abs(b - st.pos); }); // the one in front is asked first
++    for (var n = 0; n < order.length; n++) {
+@@ -12260,0 +12277 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
++      else if (st.five === i) { if (py > K.CY + K.ROUT + 3 * K.U && py < K.FIVE[2].y + 7 * K.U) K.FIVE.forEach(function (q, j) { if (Math.abs(px - q.x) < Math.max(3.9 * K.U, q.r * 1.3)) z = { zone: 'el', index: -1, five: j }; }); } // the five on the card of what to wear
+@@ -12747 +12764 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    resetNote: ['“Ask my mood again” turns the three cards face down, to draw once more today. “Start over” also forgets the birthday kept on this device, for the next person.', '「重新问一次心情」把三张牌扣回去，今天再抽一次。「清空重来」连这台设备上记的生日一起忘掉，换个人用。'],
++    resetNote: ['“Ask my mood again” turns the cards face down, to draw once more today. “Start over” also forgets the birthday kept on this device, for the next person.', '「重新问一次心情」把牌扣回去，今天再抽一次。「清空重来」连这台设备上记的生日一起忘掉，换个人用。'],
+@@ -12754 +12771 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    badBirth: ['Enter a full date of birth.', '请填一个完整的生日。'], resealed: ['The three cards are face down again.', '三张牌重新扣上了。'], wiped: ['Cleared. This is today’s sky: add a birthday to begin.', '清空了。现在是今天的天象，填上生日再开始。'],
++    badBirth: ['Enter a full date of birth.', '请填一个完整的生日。'], resealed: ['The cards are face down again.', '牌重新扣上了。'], wiped: ['Cleared. This is today’s sky: add a birthday to begin.', '清空了。现在是今天的天象，填上生日再开始。'],
+@@ -12770 +12787,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  var SLOTS = ['go', 'eat', 'drink'], MOOD_ORDER = ['low', 'tired', 'calm', 'great', 'celebrating', 'restless'];
++  /* What to wear (wear.js chooses and says why, wardrobe.js draws). Whoever says under the bar of energy that she is not dressed yet is dealt four cards, the clothes first; whoever is, three.
++     The answer is kept with the cards of the day (S.opened.wear: the outfit itself), so that they stay as they were turned. ROW(): the cards after the chart, LAST(): how many. */
++  function WR() { return window.TSWear && window.TSWardrobe && window.TSWardrobe.PIECE.coat ? window.TSWear : null; }
++  function ROW() { return D.open && S.opened && S.opened.wear && WR() ? WEAR_ROW : SLOTS; }
++  function LAST() { return ROW().length; }
++  var SLOTS = ['go', 'eat', 'drink'], WEAR_ROW = ['wear', 'go', 'eat', 'drink'], MOOD_ORDER = ['low', 'tired', 'calm', 'great', 'celebrating', 'restless'];
+@@ -12781 +12803 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function cardInput(op) { return { y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: op.mood, energy: op.energy === undefined ? null : op.energy, natal: D.planets, asc: D.asc, system: 'mix', where: 'anywhere', part: op.part, restrictions: S.R, have: HAVE }; }
++  function cardInput(op) { return { have: haveOf(op), y: D.b[0], m: D.b[1], d: D.b[2], gender: S.gender, mood: op.mood, energy: op.energy === undefined ? null : op.energy, natal: D.planets, asc: D.asc, system: 'mix', where: 'anywhere', part: op.part, restrictions: S.R }; }
+@@ -12784,2 +12806,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  var V = { pos: 0, to: 0, ign: [null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, own: {}, picsWait: false, seed: Math.floor(Math.random() * 1e9), deals: 0, kinds: [0, 1, 2, 3], note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0,
+-    bead: { a: null, to: null, on: 0, sign: -1, t0: null, seen: 0, ring: null, say: null, demo: null, shown: false, cross: [], fastUntil: 0, done: false, next: null, told: {}, day: '', sig: '', trail: [], trailA: null, react: null, pending: null, taps: [0, 0, 0, 0] } };
++  var V = { pos: 0, to: 0, ign: [null, null, null, null, null], t0: null, bake: [], tilt: null, tiltAt: -9, selSign: null, selEl: null, selPlanet: null, selBz: null, bz: { on: false, t: -99, x: 0, y: 0, hold: 0 }, press: null, kick: null, kickAt: null, pulse: null, par: [0, 0], parAt: -9, lean: [0, 0], rebuilt: null, own: {}, picsWait: false, seed: Math.floor(Math.random() * 1e9), deals: 0, kinds: [0, 1, 2, 3, 4], selFive: -1, note: null, why: {}, travel: reduced ? 1 : 0, peek: 0, peekTo: 0, hour: null, homing: false, sheet: null, mood: null, flash: null, boot: 0,
++    bead: { a: null, to: null, on: 0, sign: -1, t0: null, seen: 0, ring: null, say: null, demo: null, shown: false, cross: [], fastUntil: 0, done: false, next: null, told: {}, day: '', sig: '', trail: [], trailA: null, react: null, pending: null, taps: [0, 0, 0, 0, 0] } };
+@@ -12856 +12878 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    D.rows = {}; D.picks = [null, null, null]; D.alc = false;
++    D.rows = {}; D.picks = ROW().map(function () { return null; }); D.alc = false;
+@@ -12862 +12884 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-        var e2 = we.rows[i], stay = r.item.kind === 'stay', tag = r.item.color && r.item.color[0] || 'yellow', at = SLOTS.indexOf(r.key);
++        var e2 = we.rows[i], stay = r.item.kind === 'stay', tag = r.item.color && r.item.color[0] || 'yellow', at = ROW().indexOf(r.key);
+@@ -12864 +12886 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-        if (at >= 0) D.picks[at] = { item: r.item, ramp: TAG_RAMP[tag] || 'gold', fx: TAG_FX[tag] === undefined ? 2 : TAG_FX[tag] };
++        if (at >= 0) D.picks[at] = { slot: r.key, item: r.item, ramp: TAG_RAMP[tag] || 'gold', fx: TAG_FX[tag] === undefined ? 2 : TAG_FX[tag] };
+@@ -12867,0 +12890 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
++      if (ROW() === WEAR_ROW) wearRow();
+@@ -12870 +12893,6 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function here() { return clamp(Math.round(V.to), 0, 3); }
++  function wearRow() { // the card of the clothes, from what was kept with it
++    var w = S.opened.wear, t = WR().words(w, E), tag = { wood: 'green', fire: 'red', earth: 'yellow', metal: 'white', water: 'dark' }[w.el], night = S.opened.half === 'night';
++    var r = D.rows.wear = { key: 'wear', item: { id: 'w-' + w.main, kind: 'wear', fit: w }, lz: night ? '今晚穿' : '今天穿', le: night ? 'TO WEAR TONIGHT' : 'TO WEAR TODAY', tz: t.name[0], te: t.name[1], name: [Z() ? t.name[0] : '', N() ? t.name[1] : ''], nz: t.note[0], ne: t.note[1], rz: t.fit.zh, re: t.fit.en, full: t.full, split: null };
++    D.picks[0] = { slot: 'wear', item: r.item, ramp: TAG_RAMP[tag], fx: TAG_FX[tag] }; whyFonts({ id: r.item.id + w.el, fit: { zh: t.fit.zh + t.name[0] + t.note[0] + '这么穿' + [0, 1, 2, 3, 4].map(function (i) { return WR().five(w, E, i).zh.join(''); }).join('') }, full: t.full });
++  }
++  function here() { return clamp(Math.round(V.to), 0, LAST()); }
+@@ -12906 +12934 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var i = clamp(Math.round(V.pos), 0, 3), C = D.capFront;
++    var i = clamp(Math.round(V.pos), 0, LAST()), C = D.capFront;
+@@ -12921 +12949 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var r = D.open ? D.rows[SLOTS[i - 1]] : null, g = V.ign[i];
++    var r = D.open ? D.rows[ROW()[i - 1]] : null, g = V.ign[i];
+@@ -12924 +12952 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var why = V.why[r.key] && (r.rz || r.re), foot = i === 3 && D.alc, nl = forExport ? null : nearLine(r.key);
++    var why = V.why[r.key] && (r.rz || r.re), foot = r.key === 'drink' && D.alc, nl = forExport ? null : nearLine(r.key);
+@@ -12926 +12954 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-      way: shop && !forExport && !nl && !(V.back && V.back.i === i && V.back.b) ? Z() ? '点图看为什么选这' + (i === 1 ? '里' : '家') : 'TAP THE PICTURE FOR WHY' : '',
++      way: shop && !forExport && !nl && !(V.back && V.back.i === i && V.back.b) ? Z() ? r.key === 'wear' ? '点图看为什么这么穿' : '点图看为什么选这' + (r.key === 'go' ? '里' : '家') : 'TAP THE PICTURE FOR WHY' : '',
+@@ -12976,0 +13005 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
++  function fiveCap(i) { var t = WR().five(S.opened.wear, E, i); return { kick: both('今天穿的颜色', 'COLOURS TO WEAR TODAY'), hz: Z() ? t.zh[0] : '', he: N() ? t.en[0] : '', bz: Z() ? t.zh[1] : '', be: N() ? t.en[1] : '' }; } // one of the five charms on the card of the clothes
+@@ -13020,0 +13050,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
++      if (WR()) { var inside = NB ? NB.radiusFor(m.e) <= 0 : m.e < 0.15; st.third = { z: Z() ? (inside ? '在家的衣服换好了吗' : '出门的衣服穿好了吗') : '', e: N() ? (inside ? 'Changed for a day at home?' : 'Dressed to go out?') : '', a: [Z() ? '还没，帮我配' : '', N() ? 'NOT YET, HELP ME' : ''], b: [Z() ? (inside ? '换好了' : '穿好了') : '', N() ? (inside ? 'CHANGED' : 'DRESSED') : ''] }; st.goW = m.goW; } /* the third question: what to wear */
++      if (SKY.wait !== null && clock - SKY.wait > 0.35) { st.hint = both('在看外面的天气…', 'LOOKING AT THE WEATHER…'); st.touched = false; }
+@@ -13025 +13056 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  var SHORT = [['去', 'GO'], ['吃', 'EAT'], ['喝', 'DRINK']], ENERGY_WORDS = [['见底了', 'Running on empty'], ['不多了', 'Not much'], ['还剩一半', 'About half'], ['还不少', 'A good deal'], ['很充足', 'Plenty']];
++  var SHORT = { wear: ['穿', 'WEAR'], go: ['去', 'GO'], eat: ['吃', 'EAT'], drink: ['喝', 'DRINK'] }, ENERGY_WORDS = [['见底了', 'Running on empty'], ['不多了', 'Not much'], ['还剩一半', 'About half'], ['还不少', 'A good deal'], ['很充足', 'Plenty']];
+@@ -13104 +13135 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    return SLOTS.map(function (k, i) { var r = D.rows[k], stay = !!(r && r.item.kind === 'stay'); return [Z() ? (stay ? '歇' : SHORT[i][0]) : '', N() ? (stay ? 'STAY IN' : SHORT[i][1]) : '']; });
++    return ROW().map(function (k) { var r = D.rows[k], stay = !!(r && r.item.kind === 'stay'), w = SHORT[k]; return [Z() ? (stay ? '歇' : w[0]) : '', N() ? (stay ? 'STAY IN' : w[1]) : '']; });
+@@ -13126 +13157 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var i = clamp(Math.round(V.pos), 0, 3), g = V.ign[i]; return i === 0 || g === null || reduced ? 1 : g > 1e8 ? 1 : clamp((t - g - 0.45) / 0.5, 0, 1); } // the words come up after the face does
++    var i = clamp(Math.round(V.pos), 0, LAST()), g = V.ign[i]; return i === 0 || g === null || reduced ? 1 : g > 1e8 ? 1 : clamp((t - g - 0.45) / 0.5, 0, 1); } // the words come up after the face does
+@@ -13149 +13180 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-      transitView: transitView(), transitAt: V.transitAt, castPhase: castPhase(t), invite: inviting(), ask: V.ask, travel: easeOut(V.travel), pos: V.pos, open: D.open, picks: D.picks, labels: labels(), date: asking() || inviting() || transitView() ? '' : D.date, ign: V.ign, t0: V.t0, sheen: sheen(t), fonts: fontsReady, person: !!D.person,
++      transitView: transitView(), transitAt: V.transitAt, castPhase: castPhase(t), invite: inviting(), ask: V.ask, travel: easeOut(V.travel), pos: V.pos, open: D.open, count: LAST() + 1, selFive: V.selFive, picks: D.picks, labels: labels(), date: asking() || inviting() || transitView() ? '' : D.date, ign: V.ign, t0: V.t0, sheen: sheen(t), fonts: fontsReady, person: !!D.person,
+@@ -13155 +13186 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function dealKinds() { var a = [0, 1, 2, 3, 4, 5], r = G.rng(V.seed + 7919 * (++V.deals)), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } V.kinds = a.slice(0, 4); }
++  function dealKinds() { var a = [0, 1, 2, 3, 4, 5], r = G.rng(V.seed + 7919 * (++V.deals)), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } V.kinds = a.slice(0, 5); }
+@@ -13178 +13209 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function turning(t) { for (var i = 1; i < 4; i++) { var g = V.ign[i]; if (g !== null && g < 1e8 && t - g < 0.95) return true; } return V.t0 !== null && t - V.t0 < 1.8; }
++  function turning(t) { for (var i = 1; i <= LAST(); i++) { var g = V.ign[i]; if (g !== null && g < 1e8 && t - g < 0.95) return true; } return V.t0 !== null && t - V.t0 < 1.8; }
+@@ -13184 +13215 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    for (i = 1; i < 4; i++) if (D.open && V.ign[i] !== null && V.ign[i] > 1e8 && V.bake.indexOf(i) < 0 && V.boot >= 3 && Math.abs(V.pos - i) < 0.08 && !(V.mood && V.mood.a > 0.5)) { V.ign[i] = V.flash && !V.flash.skip ? Math.max(t + 0.12, V.flash.t0 + Sc.CEREMONY - 0.4) : t + 0.12; V.kickAt = V.ign[i] + Sc.REVEAL; } // a card turns over the first time it is brought forward: after the ceremony, if there is one
++    for (i = 1; i <= LAST(); i++) if (D.open && V.ign[i] !== null && V.ign[i] > 1e8 && V.bake.indexOf(i) < 0 && V.boot >= 3 && Math.abs(V.pos - i) < 0.08 && !(V.mood && V.mood.a > 0.5)) { V.ign[i] = V.flash && !V.flash.skip ? Math.max(t + 0.12, V.flash.t0 + Sc.CEREMONY - 0.4) : t + 0.12; V.kickAt = V.ign[i] + Sc.REVEAL; } // a card turns over the first time it is brought forward: after the ceremony, if there is one
+@@ -13494 +13525 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    drawVersion++; S.opened = null; V.bake = []; V.why = {}; V.back = null; V.ign[1] = V.ign[2] = V.ign[3] = null; V.bead.pending = null;
++    drawVersion++; S.opened = null; V.bake = []; V.why = {}; V.back = null; V.ign[1] = V.ign[2] = V.ign[3] = V.ign[4] = null; V.bead.pending = null;
+@@ -13621 +13652 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function clearNote() { V.selSign = V.selEl = V.selPlanet = null; V.selBz = null; V.selSky = false; V.note = null; hideToast(); }
++  function clearNote() { V.selFive = -1; V.selSign = V.selEl = V.selPlanet = null; V.selBz = null; V.selSky = false; V.note = null; hideToast(); }
+@@ -13624 +13655 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    V.to = clamp(i, 0, 3);
++    V.to = clamp(i, 0, LAST());
+@@ -13724 +13755,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function nearCtx(only) { var c = { at: now(), engine: E, have: HAVE, deal: NEAR.tries }; if (only) c.only = only; return c; } // deal: one question about the opening hours is asked for each, however often it is looked through
++  if (window.TSWear) { T.how[0] += ' If you are not dressed yet there is a fourth card: the colour from the five elements, the cut from Venus in your birth chart, how warm from the weather. The weather of the next hours comes from the US National Weather Service, asked for a place rounded to about a kilometre and not kept; in rain, snow, wind, frost or great heat nothing out of doors is offered.'; T.how[1] += '还没穿好的话多一张「穿」：颜色看五行，剪裁看你本命盘的金星，冷热看天气。接下来几小时的天气来自美国国家气象局，位置只取到约一公里，不保存；下雨、下雪、风大、太冷或太热的日子，不推荐户外的地方。'; }
++  function nearCtx(only, sky) { var c = { at: now(), engine: E, have: HAVE, deal: NEAR.tries, sky: sky || null }; if (only) c.only = only; return c; } // deal: one question about the opening hours is asked for each, however often it is looked through
+@@ -13743,2 +13775,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function nearDeal(card, request) { // -> what was found for the cards about to be turned (null: nothing in hand yet), or false where the person has gone back
+-    NEAR.tries++; var m = V.mood, go = m && m.go, end, ended = new Promise(function (r) { end = r; }), timer = setTimeout(end, NEAR_WAIT, null), input = nearInput(card), ctx = nearCtx();
++  function nearDeal(card, request, sky) { // -> what was found for the cards about to be turned (null: nothing in hand yet), or false where the person has gone back
++    NEAR.tries++; var m = V.mood, go = m && m.go, end, ended = new Promise(function (r) { end = r; }), timer = setTimeout(end, Math.max(3000, NEAR_WAIT - (SKY.due ? performance.now() - SKY.due : 0)), null), input = nearInput(card), ctx = nearCtx(null, sky); SKY.due = null;
+@@ -13771 +13803 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var f = NEAR.find, none, z, e, live = false, again = true;
++    var f = NEAR.find, none, z, e, live = false, again = true; if (k === 'wear') return null; // no shop is owed on the card of the clothes
+@@ -13781 +13813 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function nearHit(p) { var nl; return !!(L && L.near && !V.mood && !V.flash && !V.duty && V.peekTo !== 1 && here() > 0 && Math.abs(p.y - L.near.y) < L.near.h && (nl = nearLine(SLOTS[here() - 1])) && nl.tap); }
++  function nearHit(p) { var nl; return !!(L && L.near && !V.mood && !V.flash && !V.duty && V.peekTo !== 1 && here() > 0 && Math.abs(p.y - L.near.y) < L.near.h && (nl = nearLine(ROW()[here() - 1])) && nl.tap); }
+@@ -13784 +13816 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var m = V.mood; if (!m || m.go) return; m.go = mood; m.titleOut = clock;
++    var m = V.mood; if (!m || m.go) return; m.go = mood; m.titleOut = clock; if (WR() && !(SKY.going && performance.now() - SKY.t < 900000)) askSky();
+@@ -13788,5 +13820,19 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function confirmMood(mood, energy) {
+-    var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; /* the star answers from this moment */
+-    requestAnimationFrame(function () { setTimeout(function () { if (V.mood === m && m.aTo === 1) openToday(mood, energy); }, 0); }); // one frame, so the lit button is seen first
+-  }
+-  function openToday(mood, energy, near) { // gives back a promise kept once the cards are cut (the page itself does not wait on it; the tools that take frames do); near: the places found for these cards, not given until they have been looked for (nearby.js)
++  function confirmMood(mood, energy, wear) { // wear: true where she asks what to put on
++    var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; m.goW = wear === true; /* the star answers from this moment */
++    requestAnimationFrame(function () { setTimeout(function () { if (V.mood === m && m.aTo === 1) openToday(mood, energy, undefined, wear === true); }, 0); }); // one frame, so the lit button is seen first
++  }
++  /* The weather: the hours to come, asked for once at a deal, for the position rounded to about a kilometre (nearby.js holds it: spot()), four seconds at most. It is asked for as the
++     question of the energy comes up, so that it is mostly there when that is answered. It decides whether anything out of doors is offered (nearby.js: roughSky) and how warm the clothes
++     are. Where it cannot be had (outside the United States, no position, no answer) the month and the latitude stand in for it, and the cards say so. It is kept only as part of an
++     outfit, and never logged. */
++  var SKY = { going: null, t: 0, due: null, wait: null, end: null };
++  function askSky() {
++    var f = NEAR.find, spot = null, stop, ended = new Promise(function (r) { stop = r; }); SKY.t = performance.now(); SKY.end = function () { stop(null); };
++    var where = new Promise(function (ok) { (function look() { spot = f && f.spot ? f.spot() : null; if (spot || !f || f.state === 'no-position' || (SKY.due ? performance.now() - SKY.due > NEAR_WAIT - WR().WAIT : !(V.mood && (V.mood.step === 'energy' || V.mood.go)))) ok(spot); else setTimeout(look, 120); })(); });
++    return (SKY.going = Promise.race([where.then(function (at) { return WR().weather({ at: now(), spot: at }); }), ended]).then(function (w) { SKY.end = null; return w || WR().byMonth(now(), spot ? spot.lat : null); }));
++  }
++  function skyNow() { var g = SKY.going && performance.now() - SKY.t < 900000 ? SKY.going : askSky(); SKY.due = performance.now(); SKY.wait = clock; return g.then(function (w) { SKY.going = SKY.wait = null; return w; }); }
++  var HAVE_IN = null; // the entries with a picture, without the outings that are out of doors: what the engine may offer on a rough day (S.opened.inside)
++  function haveOf(op) { if (!op.inside || !NB) return HAVE; if (!HAVE_IN) { HAVE_IN = {}; Object.keys(HAVE).forEach(function (k) { if (NB.OUT_ITEMS.indexOf(k) < 0) HAVE_IN[k] = HAVE[k]; }); } return HAVE_IN; }
++  function atHome(op, card) { return !!(NB && op.energy !== undefined && NB.radiusFor(op.energy) <= 0) || !!(card.picks.go && card.picks.go.kind === 'stay'); }
++  function openToday(mood, energy, near, wear, sky) { // wear: true where the clothes are wanted; sky: the weather, waited for before anything is picked. // gives back a promise kept once the cards are cut (the page itself does not wait on it; the tools that take frames do); near: the places found for these cards, not given until they have been looked for (nearby.js)
+@@ -13795,0 +13842,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
++    var m0 = V.mood, go0 = m0 && m0.go; function same() { return request === drawVersion && !(go0 && (V.mood !== m0 || m0.go !== go0)); } // nobody has gone back meanwhile
++    if (sky === undefined && WR()) return skyNow().then(function (w) { return same() ? openToday(mood, energy, near, wear, w) : undefined; });
+@@ -13796,0 +13845 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
++    if (NB && sky && NB.roughSky(sky)) op.inside = 1; // nothing out of doors today
+@@ -13798 +13847,2 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    if (near === undefined && NEAR.find && c0) return nearDeal(c0, request).then(function (got) { return got === false ? undefined : openToday(mood, energy, got); });
++    if (near === undefined && NEAR.find && c0) return nearDeal(c0, request, sky).then(function (got) { return got === false ? undefined : openToday(mood, energy, got, wear, sky); });
++    if (wear && WR() && c0) op.wear = WR().pick({ E: E, person: D.person, ctx: D.ctx, planets: D.planets, gender: S.gender, half: D.half, stay: atHome(op, c0), energy: op.energy === undefined ? null : op.energy, mood: mood, weather: sky });
+@@ -13805 +13855 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-      if (current.key !== op.key || current.part !== op.part) { done(openToday(mood, energy)); return; }
++      if (current.key !== op.key || current.part !== op.part) { done(openToday(mood, energy, undefined, wear)); return; }
+@@ -13813 +13863 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    V.why = {}; V.back = null; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = reduced ? null : 1e9; closeMood();
++    V.why = {}; V.back = null; V.bz.on = false; V.bz.t = -99; V.ign[1] = V.ign[2] = V.ign[3] = V.ign[4] = reduced ? null : 1e9; closeMood();
+@@ -13815 +13865 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    if (P.isReady()) { var st0 = state(clock); for (var i = 0; i < 4; i++) Sc.prepare(st0, i); }
++    if (P.isReady()) { var st0 = state(clock); for (var i = 0; i <= LAST(); i++) Sc.prepare(st0, i); }
+@@ -13857 +13907 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-      if (m.step === 'energy') { if (dir) { setEnergy(m, clamp(Math.round((m.e + dir * 0.05) * 20) / 20, 0, 1)); e.preventDefault(); } else if (e.key === 'Enter') { confirmMood(m.moodKey, m.e); e.preventDefault(); } else if (e.key === 'Escape') { m.step = null; m.go = null; } return; }
++      if (m.step === 'energy') { if (dir) { setEnergy(m, clamp(Math.round((m.e + dir * 0.05) * 20) / 20, 0, 1)); e.preventDefault(); } else if (e.key === 'Enter') { confirmMood(m.moodKey, m.e); e.preventDefault(); } else if (WR() && (e.key === 'w' || e.key === 'W')) { confirmMood(m.moodKey, m.e, true); e.preventDefault(); } else if (e.key === 'Escape') { m.step = null; m.go = null; } return; }
+@@ -13971 +14021 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var b = V.bead, key = SLOTS[i - 1], row = D.rows[key]; if (!D.bead || !row) return;
++    var b = V.bead, key = ROW()[i - 1], row = D.rows[key]; if (!D.bead || !row) return;
+@@ -13978 +14028 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var lines = D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null; beadSay(beadLine(D.bead.soft ? D.bead.say.soft : lines[b.taps[i]++ % lines.length]), 3.8); buzz(6);
++    var lines = key === 'wear' ? [D.bead.wear && D.bead.wear.say || D.bead.card.go[0]] : D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null; beadSay(beadLine(D.bead.soft ? D.bead.say.soft : lines[b.taps[i]++ % lines.length]), 3.8); buzz(6);
+@@ -14040 +14090 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function hitAt(p) { if (nearHit(p)) return { zone: 'near' }; var during = readingSky(); return Sc.hit(L, { single: transitView(), castPhase: castPhase(clock), flight: V.bead.flight, guardian: speaker(), pos: V.pos, peek: V.peekTo, mood: V.mood, moon: !during && L && L.sk ? L.sk.moonLon : D.ctx.moonLon, planets: during ? D.transit : D.planets, transit: during ? D.transit : null, bzOn: V.bz.on && !!D.bz, asp: !!D.sky, bead: beadShown() && V.bead.a !== null && faceUp0(clock) ? V.bead.a : null, beadUp: beadShown() && D.open ? [false, 1, 2, 3].map(function (i) { return !!i && (V.ign[i] === null || clock - V.ign[i] > 0.9); }) : null }, p.x, p.y); }
++  function hitAt(p) { if (nearHit(p)) return { zone: 'near' }; var during = readingSky(); return Sc.hit(L, { single: transitView(), castPhase: castPhase(clock), flight: V.bead.flight, guardian: speaker(), pos: V.pos, peek: V.peekTo, mood: V.mood, moon: !during && L && L.sk ? L.sk.moonLon : D.ctx.moonLon, planets: during ? D.transit : D.planets, transit: during ? D.transit : null, bzOn: V.bz.on && !!D.bz, asp: !!D.sky, bead: beadShown() && V.bead.a !== null && faceUp0(clock) ? V.bead.a : null, count: LAST() + 1, five: ROW() === WEAR_ROW ? 1 : 0, beadUp: beadShown() && D.open ? [false, 1, 2, 3, 4].map(function (i) { return !!i && (V.ign[i] === null || clock - V.ign[i] > 0.9); }) : null }, p.x, p.y); }
+@@ -14076 +14126 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    else if (!transitView() && Math.abs(drag.dx) > Math.abs(drag.dy) * 0.8) { V.pos = clamp(drag.pos0 - drag.dx / L.step, -0.3, 3.3); V.note = null; V.selSign = V.selEl = null; V.selSky = false; }
++    else if (!transitView() && Math.abs(drag.dx) > Math.abs(drag.dy) * 0.8) { V.selFive = -1; V.pos = clamp(drag.pos0 - drag.dx / L.step, -0.3, LAST() + 0.3); V.note = null; V.selSign = V.selEl = null; V.selSky = false; }
+@@ -14103 +14153 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function backPages(i) { var r = D.open && i > 0 ? D.rows[SLOTS[i - 1]] : null; if (!r || !r.full) return null; var f = r.full, s = NB.splitWords(r.split), mk = function (l) { return { lang: l, title: l === 'zh' ? '为什么选这' + (i === 1 ? '里' : '家') : i === 1 ? 'WHY THIS PLACE' : 'WHY THIS SHOP', blocks: f.map(function (b) { return [b.t[l], b[l]]; }), split: r.split, says: s ? s[l] : '', foot: l === 'zh' && N() ? '轻点看英文' : l === 'zh' ? '轻点翻回' : 'TAP TO TURN BACK' }; }; return [Z() ? mk('zh') : null, N() ? mk('en') : null].filter(Boolean); }
++  function backPages(i) { var r = D.open && i > 0 ? D.rows[ROW()[i - 1]] : null; if (!r || !r.full) return null; var f = r.full, s = NB && r.split ? NB.splitWords(r.split) : null, mk = function (l) { return { lang: l, title: r.key === 'wear' ? l === 'zh' ? '为什么这么穿' : 'WHY THESE CLOTHES' : l === 'zh' ? '为什么选这' + (r.key === 'go' ? '里' : '家') : r.key === 'go' ? 'WHY THIS PLACE' : 'WHY THIS SHOP', blocks: f.map(function (b) { return [b.t[l], b[l]]; }), split: r.split, says: s ? s[l] : '', foot: l === 'zh' && N() ? '轻点看英文' : l === 'zh' ? '轻点翻回' : 'TAP TO TURN BACK' }; }; return [Z() ? mk('zh') : null, N() ? mk('en') : null].filter(Boolean); }
+@@ -14116 +14166 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-      if (m.go) { if (NEAR.wait) NEAR.wait.end(null); return; } /* a tap waits no longer (nearby.js) */
++      if (m.go) { if (NEAR.wait) NEAR.wait.end(null); if (SKY.end) SKY.end(); return; } /* a tap waits no longer (nearby.js) */
+@@ -14120 +14170 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-      if (m.step === 'energy') { if (z.zone === 'ok') confirmMood(m.moodKey, m.e); else if (z.zone === 'bar') setEnergy(m, z.e); return; }
++      if (m.step === 'energy') { if (z.zone === 'ok') confirmMood(m.moodKey, m.e, z.wear); else if (z.zone === 'bar') setEnergy(m, z.e); return; }
+@@ -14149 +14199 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    if (z.zone === 'el') { V.kick = { t: clock, a: 0.2 }; V.selSign = V.selPlanet = null; if (z.win === 0) { V.selEl = z.index; V.note = westCap(z.index); } else { V.selEl = D.todayEl; V.note = elCap(D.todayEl); } return; }
++    if (z.zone === 'el') { V.kick = { t: clock, a: 0.2 }; V.selSign = V.selPlanet = null; if (z.win === 0) { V.selEl = z.index; V.note = westCap(z.index); } else if (z.five !== undefined) { V.selEl = null; V.selFive = z.five; V.note = fiveCap(z.five); } else { V.selEl = D.todayEl; V.note = elCap(D.todayEl); } return; }
+@@ -14151 +14201 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    if (z.zone === 'pic') { var key = SLOTS[z.win - 1]; V.why[key] = !V.why[key]; V.note = null; V.selEl = null; if (!S.hintPic) { S.hintPic = true; save(); } return; }
++    if (z.zone === 'pic') { var key = ROW()[z.win - 1]; V.why[key] = !V.why[key]; V.note = null; V.selEl = null; if (!S.hintPic) { S.hintPic = true; save(); } return; }
+@@ -14156 +14206 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    else if (D.person) goTo((here() + 1) % 4);
++    else if (D.person) goTo((here() + 1) % (LAST() + 1));
+@@ -14238 +14288 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) s.push([both(r.lz, r.le)].concat(r.name || [Z() ? r.tz : '', N() ? r.te : '']).filter(Boolean).join(' ') + '. ' + [Z() ? r.nz : '', N() ? r.ne : ''].concat(r.full ? [Z() ? r.rz : '', N() ? r.re : ''] : []).concat(V.back && V.back.b && SLOTS[V.back.i - 1] === k ? backPages(V.back.i).map(function (p) { return p.title + ': ' + p.blocks.map(function (b) { return b.join(': '); }).join(' ') + ' ' + p.says; }) : []).concat((nearLine(k) || { lines: [] }).lines).filter(Boolean).join(' ')); });
++    ROW().forEach(function (k) { var r = D.rows[k]; if (r) s.push([both(r.lz, r.le)].concat(r.name || [Z() ? r.tz : '', N() ? r.te : '']).filter(Boolean).join(' ') + '. ' + [Z() ? r.nz : '', N() ? r.ne : ''].concat(r.full ? [Z() ? r.rz : '', N() ? r.re : ''] : []).concat(V.back && V.back.b && ROW()[V.back.i - 1] === k ? backPages(V.back.i).map(function (p) { return p.title + ': ' + p.blocks.map(function (b) { return b.join(': '); }).join(' ') + ' ' + p.says; }) : []).concat((nearLine(k) || { lines: [] }).lines).filter(Boolean).join(' ')); });
+@@ -14273 +14323 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    var C = caption(), F = D.capFront, bits = ['今日签 TODAY’S SIGN 去吃喝歇 GO EAT DRINK STAY IN 木火土金水 0123456789 : · % … 现在 Now 今日宜 轻点这张牌 TAP THE CARD 向左滑，看下一张 SWIPE FOR THE NEXT 轻点翻牌 TAP TO TURN 点图看理由 TAP THE PICTURE 左右拖动 DRAG SIDEWAYS 左右滑动 SWIPE 就这个 THIS ONE 今天心情怎么样 How are you today? 先说说今天的心情 First, how are you today? 说了，这张牌才会翻开。明天的要到明天才给。 This card turns over once you say. Tomorrow’s waits for tomorrow. 21+ 理性饮酒 ENJOY RESPONSIBLY',
++    var C = caption(), F = D.capFront, bits = ['今日签 TODAY’S SIGN 穿去吃喝歇 WEAR GO EAT DRINK STAY IN 出门在家的衣服穿换好了吗还没帮我配 Dressed to go out? Changed for a day at home? NOT YET, HELP ME DRESSED 在看外面的天气 LOOKING AT THE WEATHER 木火土金水 0123456789 : · % … 现在 Now 今日宜 轻点这张牌 TAP THE CARD 向左滑，看下一张 SWIPE FOR THE NEXT 轻点翻牌 TAP TO TURN 点图看理由 TAP THE PICTURE 左右拖动 DRAG SIDEWAYS 左右滑动 SWIPE 就这个 THIS ONE 今天心情怎么样 How are you today? 先说说今天的心情 First, how are you today? 说了，这张牌才会翻开。明天的要到明天才给。 This card turns over once you say. Tomorrow’s waits for tomorrow. 21+ 理性饮酒 ENJOY RESPONSIBLY',
+@@ -14277 +14327 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) bits.push(r.lz, r.le, r.tz, r.te, r.nz, r.ne, r.rz, r.re); });
++    ROW().forEach(function (k) { var r = D.rows[k]; if (r) bits.push(r.lz, r.le, r.tz, r.te, r.nz, r.ne, r.rz, r.re); });
+@@ -14308 +14358 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    clearNote(); V.why = {}; V.ign = [null, null, null, null]; V.bake = []; V.bz.on = false; V.bz.t = -99; V.bz.hold = 0; V.press = null; V.mood = null; V.flash = null; V.to = 0; V.rebuilt = null;
++    clearNote(); V.why = {}; V.ign = [null, null, null, null, null]; V.bake = []; V.bz.on = false; V.bz.t = -99; V.bz.hold = 0; V.press = null; V.mood = null; V.flash = null; V.to = 0; V.rebuilt = null;
+@@ -14317 +14367 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    V.ign[1] = V.ign[2] = V.ign[3] = null;
++    V.ign[1] = V.ign[2] = V.ign[3] = V.ign[4] = null;
+@@ -14337 +14387 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-    st.duty = st.castPhase = null; st.bead = null; st.pos = here(); st.ign = [null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15; if (st.back) { st.back.k = 99; }
++    st.duty = st.castPhase = null; st.bead = null; st.pos = here(); st.selFive = -1; st.ign = [null, null, null, null, null]; st.t0 = null; st.travel = 1; st.mood = null; st.flash = null; st.peek = 0; st.time = null; st.selSign = st.selEl = st.selPlanet = -1; st.selSky = false; st.selBz = null; st.kick = null; st.pulse = null; st.par = [0, 0]; st.rebuilt = null; st.bzAnim = { on: V.bz.on && here() === 0, k: 99, x: 0, y: 0, hold: 0 }; st.reduced = false; st.still = !alive; st.share = true; st.boot = 3; st.capA = 1; if (alive) st.sheen = (t - 1) / 3.6 * 1.3 - 0.15; if (st.back) { st.back.k = 99; }
+@@ -14359 +14409 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  function fileName(ext) { return 'todays-sign-' + D.ctx.key + '-' + [V.bz.on ? 'pillars' : 'chart', 'go', 'eat', 'drink'][here()] + '.' + ext; }
++  function fileName(ext) { return 'todays-sign-' + D.ctx.key + '-' + [V.bz.on ? 'pillars' : 'chart'].concat(ROW())[here()] + '.' + ext; }
+@@ -14405 +14455 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
+-  if (!reduced && D.open) { V.ign[1] = V.ign[2] = V.ign[3] = 1e9; V.bake = [1, 2, 3]; }
++  if (!reduced && D.open) { V.ign[1] = V.ign[2] = V.ign[3] = V.ign[4] = 1e9; V.bake = ROW().map(function (k, i) { return i + 1; }); }

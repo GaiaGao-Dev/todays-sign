@@ -22,6 +22,11 @@ def ids_of_engine():
     js = "const E=require(%s);const a=E.TSEngine||E;console.log(JSON.stringify({gen:a.GEN.map(x=>[x.id,x.kind,x.cat]),do:a.DO.map(x=>[x.id,x.kind,x.cat]),menu:a.MENU.map(x=>x.id)}))" % json.dumps(str(ROOT / 'src' / 'engine.js'))
     return json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
 
+def clothes():  # the pieces of the card of what to wear are filed as w-<piece>
+    if not (ROOT / 'src' / 'wear.js').is_file(): return []
+    js = "console.log(JSON.stringify(Object.keys(require(%s).PIECES)))" % json.dumps(str(ROOT / 'src' / 'wear.js'))
+    return ['w-' + k for k in json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)]
+
 def pack(path, out):
     im = Image.open(path).convert('RGBA'); n = max(im.size)
     if im.size[0] != im.size[1]:  # a picture that is not square is set in the middle of one
@@ -37,7 +42,7 @@ def pack(path, out):
     return {'side': round(side, 3), 'k': round(k, 3)}
 
 def main():
-    E = ids_of_engine(); kind = {i[0]: (i[1], i[2]) for i in E['gen'] + E['do']}; known = set(kind) | set(E['menu'])
+    E = ids_of_engine(); kind = {i[0]: (i[1], i[2]) for i in E['gen'] + E['do']}; worn = clothes(); known = set(kind) | set(E['menu']) | set(worn)
     OUT.mkdir(parents=True, exist_ok=True); files = sorted(p for p in SRC.rglob('*.png')); seen = {}; unknown = []; empty = []; shrunk = []
     for p in files:
         i = p.stem
@@ -60,6 +65,7 @@ def main():
         by.setdefault(k, [0, 0]); by[k][1] += 1; by[k][0] += i in have
     print('packed %d of %d files; %d pictures in docs/pic, %.1f MB, %d px' % (len(seen), len(files), len(have), total / 1e6, PX))
     print('with a picture, by kind:', ', '.join('%s %d/%d' % (k, v[0], v[1]) for k, v in sorted(by.items())))
+    if worn: print('clothes with a picture: %d/%d' % (sum(i in have for i in worn), len(worn)))
     without = sorted(i for i in kind if i not in have)
     print('entries without a picture: %d%s' % (len(without), (' (' + ' '.join(without[:12]) + (' ...' if len(without) > 12 else '') + ')') if without else ''))
     if unknown: print('files whose name is no entry (left out): %d: %s' % (len(unknown), ' '.join(unknown[:20])))
