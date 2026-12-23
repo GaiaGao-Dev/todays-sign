@@ -11,6 +11,7 @@
     go: ['Draw it', '画出来'], busy: ['Drawing…', '正在画…'], keep: ['Save', '存图'], send: ['Send', '发出去'], again: ['Change', '改一下'],
     note: ['Nothing you type leaves this device. Without a time of birth we take noon, and the Moon may be off by a few degrees. Leave the second birthday empty and the picture is of one person.', '填的东西只在这台手机里算，不上传。没填几点就按中午算，月亮可能差几度。第二个生日空着，就画一个人的。'],
     need: ['Please put in your birthday.', '先填你的生日。'], later: ['That date has not come yet.', '这个日子还没到。'], none: ['No city', '不填城市'],
+    hold: ['Or hold a finger on the picture to save it.', '也可以按住图片存。'],
     home: ['Today’s cards, free', '看今天的签，免费'],
     threads: ['What the threads join', '金线连着什么'], noThreads: ['None of your planets stand close enough to be joined, so this picture has no threads.', '你们的行星之间没有离得够近的，所以这张画上没有金线。'], fail: ['It could not be drawn here. Please try another browser.', '这个浏览器画不出来，换一个试试。']
   };
@@ -26,7 +27,7 @@
   function words() {
     document.documentElement.lang = zh ? 'zh-CN' : 'en'; document.title = t(made && !made.two ? 'titleOne' : 'title');
     document.querySelectorAll('[data-t]').forEach(function (n) { n.textContent = t(n.getAttribute('data-t')); });
-    $('tongue').textContent = zh ? 'EN' : '中文'; $('title').textContent = t(made && !made.two ? 'titleOne' : 'title'); $('say').textContent = made ? t(made.two ? 'sayDone' : 'sayOne') : t('say'); $('go').textContent = t('go'); $('note').textContent = t('note'); $('keep').textContent = t('keep'); $('send').textContent = t('send'); $('again').textContent = t('again'); $('home').textContent = t('home');
+    $('tongue').textContent = zh ? 'EN' : '中文'; $('title').textContent = t(made && !made.two ? 'titleOne' : 'title'); $('say').textContent = made ? t(made.two ? 'sayDone' : 'sayOne') : t('say'); $('go').textContent = t('go'); $('note').textContent = t('note'); $('keep').textContent = t('keep'); $('send').textContent = t('send'); $('again').textContent = t('again'); $('home').textContent = t('home'); $('hold').textContent = t('hold');
     $('art').alt = made ? t(made.two ? 'sayDone' : 'sayOne') : t('say'); [$('c1'), $('c2')].forEach(cities); if (made) threads();
   }
   function threads() {
@@ -64,10 +65,17 @@
     }).catch(function (e) { if (window.console) console.error(e); $('frame').className = 'frame'; $('wrong').textContent = t('fail'); }).then(function () { $('go').disabled = false; $('go').textContent = t('go'); });
   });
   function file() { return new File([made.blob], made.two ? 'two-skies.jpg' : 'one-sky.jpg', { type: 'image/jpeg' }); }
-  $('keep').addEventListener('click', function () { var a = document.createElement('a'); a.href = art; a.download = made.two ? 'two-skies.jpg' : 'one-sky.jpg'; document.body.appendChild(a); a.click(); a.remove(); });
+  // where the page is shown inside Claude the file is handed over there; elsewhere the browser saves it
+  var saver = null; if (window.claude && window.claude.use) window.claude.use('downloads').then(function (d) { saver = d; }).catch(function () {});
+  try { $('hold').hidden = !window.matchMedia('(pointer: coarse)').matches; } catch (e) { /* as it is */ }
+  $('keep').addEventListener('click', function () {
+    if (saver) { saver.save({ filename: file().name, data: made.blob }).catch(function (e) { if (!e || e.code !== 'declined') $('hold').hidden = false; }); return; }
+    var a = document.createElement('a'); a.href = art; a.download = made.two ? 'two-skies.jpg' : 'one-sky.jpg'; document.body.appendChild(a); a.click(); a.remove();
+  });
   $('send').addEventListener('click', function () { navigator.share({ files: [file()] }).catch(function () { /* put away without sending */ }); });
   $('again').addEventListener('click', function () { $('done').hidden = true; $('ask').hidden = false; $('d1').focus({ preventScroll: true }); $('ask').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   try { if (!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] }))) $('send').hidden = true; } catch (e) { $('send').hidden = true; }
+  if (document.documentElement.hasAttribute('data-framed')) $('send').hidden = true; // a page shown inside Claude may not open the share sheet itself
   // on the phone that has the daily card, one's own birthday is there already: it is read from the phone and stays on it
   try { var kept = JSON.parse(localStorage.getItem('todays-sign-near-v1') || localStorage.getItem('todays-sign-demo-v1') || 'null'); if (kept && /^\d{4}-\d{2}-\d{2}$/.test(kept.birth || '')) { words(); $('d1').value = kept.birth; if (/^\d{2}:\d{2}$/.test(kept.btime || '')) $('t1').value = kept.btime; if (Born.city(kept.btz)) $('c1').value = kept.btz; } } catch (e) { /* private mode */ }
   words(); P.load(function () {}); // the painting is unpacked while the birthdays are being typed
