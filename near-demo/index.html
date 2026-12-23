@@ -229,7 +229,7 @@ select option { color: #111; }
 <div id="fontwarm" aria-hidden="true"><span class="a4"></span><span class="a6"></span><span class="a7"></span><span class="i5"></span><span class="i6"></span><span class="c4"></span><span class="c6"></span><span class="c7"></span><span class="b"></span></div>
 
 <script src="nearby.js?v=abcfed8a"></script>
-<script src="wear.js?v=bb29e776"></script>
+<script src="wear.js?v=ee3a63ff"></script>
 <script>
 /* Today's Sign — deterministic card engine.
  * No randomness, no network. Same person + same day + same inputs = same card.
@@ -9978,7 +9978,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     return sz;
   }
   function wrap(ctx, str, width, maxLines) {
-    var toks = String(str).match(/[\w’'\-.,:;!?%+]+\s*|[^\w\s]\s*|\s+/g) || [], lines = [], cur = '', i;
+    var toks = String(str).match(/[(\[（《「『“‘]*(?:[\w’'\-.,:;!?%+]+\s*|[^\w\s]\s*)|\s+/g) || [], lines = [], cur = '', i;
     for (i = 0; i < toks.length; i++) {
       var next = cur + toks[i];
       if (cur && ctx.measureText(next.replace(/\s+$/, '')).width > width && !/^[，。、；：！？）》」』”’·,.;:!?)]/.test(toks[i])) { lines.push(cur.replace(/\s+$/, '')); cur = toks[i]; }
@@ -10651,7 +10651,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
     runs(ctx, str).forEach(function (r) { ctx.font = /^[0-9%°]/.test(r) ? fd : f; ctx.fillText(r, px, y); px += ctx.measureText(r).width; }); ctx.font = f;
   }
   function parted(ctx, str, width) {
-    var toks = String(str).match(/\d+ ?(?:分钟|公里|家|个|度)|[\w’'\-.,:;!?%+°]+\s*|[^\w\s]\s*|\s+/g) || [];
+    var toks = String(str).match(/[(\[（《「『“‘]*(?:\d+ ?(?:分钟|公里|家|个|度)|[\w’'\-.,:;!?%+°]+\s*|[^\w\s]\s*)|\s+/g) || [];
     function at(w) { var lines = [], cur = ''; toks.forEach(function (t) { var next = cur + t; if (cur && ctx.measureText(next.replace(/\s+$/, '')).width > w && !/^[，。、；：！？）》」』”’·,.;:!?)]/.test(t)) { lines.push(cur.replace(/\s+$/, '')); cur = t; } else cur = next; }); if (cur.trim()) lines.push(cur.replace(/\s+$/, '')); return lines; }
     var best = at(width), n = best.length, w, l; if (n > 1) for (w = width; w > width * 0.86 && ctx.measureText(best[best.length - 1]).width < width * 0.2; w -= width * 0.02) { l = at(w); if (l.length > n) break; best = l; } return best;
   }
@@ -14039,7 +14039,7 @@ window.TSLayerData={"mercury":[["base",0,0,"data:image/webp;base64,UklGRmKsBQBXR
       b.pending = null; b.react = reduced ? null : clock;
       beadSay(beadLine(D.bead.react), 4.24); return;
     }
-    var lines = key === 'wear' ? [D.bead.wear || D.bead.card.go[0]] : D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null; beadSay(beadLine(D.bead.soft ? D.bead.say.soft : lines[b.taps[i]++ % lines.length]), 3.8); buzz(6);
+    var lines = key === 'wear' ? [D.bead.wear && D.bead.wear.say || D.bead.card.go[0]] : D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null; beadSay(beadLine(D.bead.soft ? D.bead.say.soft : lines[b.taps[i]++ % lines.length]), 3.8); buzz(6);
   }
   // Touching the light only wakes it. A reading starts after real movement.
   function beadPress() {
