@@ -1611,6 +1611,7 @@
       return one;
     }
     function allIn(qs, light) { return settled(qs.map(function (q) { return squareIn(q, light); })); }
+    me.spot = function () { return fix ? { lat: Math.round(fix.lat * 100) / 100, lon: Math.round(fix.lon * 100) / 100 } : null; }; // where the person is to about a kilometre, for the weather (wear.js); null until it is known
     me.places = function () { if (!fix) return []; var v = store.version + '|' + fix.lat + ',' + fix.lon; if (v !== listOf) { list = parse(store.elements(), fix.lat, fix.lon); listOf = v; } return list; };
     function about() { var n = 0; me.places().forEach(function (pl) { if (pl.dist <= RADIUS_UNASKED) n++; }); return n; }
     function position(again) {
