@@ -695,7 +695,18 @@
     if (typeof require === 'function') { try { return require('./engine.js'); } catch (err) { return null; } }
     return null;
   }
-  var WEIGHT = { user: 60, natal: 15, today: 25 }; // the engine's WEIGHT
+  var WEIGHT = { user: 60, natal: 15, today: 25 }; // the engine's WEIGHT, and the shares here until 2026-12-22 (ctx.weigh === 'old' still counts so)
+  /* The shares now, of a hundred: the chart sixty, half of it the birth chart and half today's sky over it; what the person said forty, mood and energy alike (with
+     little left, energy takes more of the forty, as before). They are shares of what really sets one shop apart from the next, not of a sum on paper: each of the
+     four is first brought to the same spread (SPREAD: its standard deviation among the places round two real public spots, over many made-up births, days, hours,
+     moods and energies: lab8/nearby/weights.js measures it) and then weighed by the root of its share. SCALE sets the whole against what is counted in plain points
+     (hours not known, a chain, the part of the day). */
+  var SHARE = { natal: 30, today: 30, mood: 20, energy: 20 }, SCALE = 1.4;
+  var SPREAD = { go: { natal: 0.105, today: 0.109, mood: 0.331, energy: 0.153, full: 0.097 }, eat: { natal: 0.104, today: 0.113, mood: 0.279, energy: 0.099, full: 0.053 }, drink: { natal: 0.073, today: 0.094, mood: 0.213, energy: 0.073, full: 0.07 } };
+  var TODAY_MIX = { duty: 0.40, house: 0.33, lever: 0.16, dir: 0.11 }; // how today's thirty are shared
+  var DICE = 3; // the day's own choice among near equals, in points: far less than it was, since the sky now moves the cards from day to day
+  var REST = 16, REST_DAYS = 10; // a shop that came up on this phone lately steps back, most of all yesterday's, and is let in again over ten days: a birth chart is the same every day, and would bring the same shop back
+  function gain(slot, what) { return SCALE * Math.sqrt(SHARE[what === 'full' ? 'energy' : what]) / SPREAD[slot][what]; }
   var TODAY_SPLIT = { lever: 0.45, dir: 0.30, lean: 0.25 }; // how the twenty-five for today are shared: the slot's lever, the lucky direction, the transits' lean
   var PRIOR = 6; // the engine's PRIOR: one old unit is six of the new
   var MARGIN = { go: 13.2, eat: 9.6, drink: 9.6 }; // the engine's MARGIN: how far under the best a thing may stand and still be chosen. Here it is the spread of the day's own tie-break
@@ -757,6 +768,119 @@
   function travelEffort(dist, radius, full) { var f = Math.min(1, dist / Math.max(radius, 1)); return full ? 0.3 * f : 2 * f; } // the edge of the circle is two more points of effort; with a full tank, hardly any
   var NEARER = 0.25; // what the edge of the circle costs against the doorstep, as a share of what energy means
   var QUALITY = { prior: 8, full: 0.85 }; // how much how good a place is weighs: eight points of a hundred at any energy; with a full tank it is most of what energy means (85%, the rest is nearness)
+
+  /* ---------- the chart's say ----------
+     The owner, 2026-12-22: so far only the energy and the mood seemed to count, the chart did not weigh much. She was right. On paper the chart had forty of a
+     hundred; measured on real streets it decided a fifth to a quarter of what set one shop apart from the next, the birth chart itself 4 to 9 in a hundred, because
+     it spoke only through ten coarse tags (quiet, bold ...) that half the shops share. So the chart now leads (SHARE), and every kind of place has ties of its own:
+
+     TIES: p, the bodies that rule that sort of place, food or drink, the first in full, the second by half; h, the houses of the chart it belongs to. They follow the
+     usual rulerships of the tradition (the Moon over broth, milk, baths and the home; Mercury over books, talk, markets and short errands; Venus over sweets, flowers,
+     gardens and beauty; Mars over fire, iron, chilli and strain; Jupiter over feasts, foreign parts and wide open places; Saturn over old, plain and quiet things;
+     the Sun over stages, high places and whatever is out in front; Uranus over the odd, Neptune over the sea, wine, music and pictures that move, Pluto over cellars,
+     second lives, steam and what is black and strong) and the houses' usual matters (2 taste, 3 the neighbourhood and talk, 4 home, 5 play, 6 the body's daily care,
+     7 two people, 8 what is deep or strong, 9 far places, 10 what is seen, 11 friends, 12 being left in peace). They are a reading, not a finding. */
+  function tie(p, h) { return { p: p, h: h }; }
+  var TIES = {
+    ramen: tie({ moon: 1, mars: 0.5 }, { 4: 1, 12: 0.5 }), dumplings: tie({ moon: 1, jupiter: 0.5 }, { 4: 1, 11: 0.5 }), dimsum: tie({ mercury: 1, jupiter: 0.5 }, { 11: 1, 3: 0.6 }), hotpot: tie({ mars: 1, jupiter: 0.5 }, { 11: 1, 8: 0.6 }),
+    noodles: tie({ mercury: 1, moon: 0.5 }, { 6: 1, 3: 0.6 }), sushi: tie({ neptune: 1, venus: 0.5 }, { 2: 1, 10: 0.6 }), dessert: tie({ venus: 1, moon: 0.4 }, { 5: 1, 2: 0.6 }), ice_cream: tie({ moon: 1, venus: 0.6 }, { 5: 1, 4: 0.4 }),
+    japanese: tie({ saturn: 1, neptune: 0.5 }, { 6: 1, 9: 0.5 }), korean: tie({ mars: 1, pluto: 0.6 }, { 11: 1, 8: 0.5 }), chinese: tie({ jupiter: 1, moon: 0.5 }, { 4: 1, 11: 0.6 }), thai: tie({ mars: 1, venus: 0.5 }, { 9: 1, 8: 0.5 }),
+    vietnamese: tie({ moon: 1, mercury: 0.5 }, { 9: 1, 6: 0.5 }), indian: tie({ jupiter: 1, mars: 0.6 }, { 9: 1, 2: 0.4 }), italian: tie({ venus: 1, jupiter: 0.5 }, { 7: 1, 4: 0.5 }), pizza: tie({ mercury: 1, mars: 0.5 }, { 3: 1, 11: 0.6 }),
+    burger: tie({ mars: 1, sun: 0.5 }, { 1: 1, 5: 0.6 }), mexican: tie({ mars: 1, uranus: 0.5 }, { 9: 1, 5: 0.6 }), mediterranean: tie({ sun: 1, jupiter: 0.6 }, { 9: 1, 7: 0.5 }), seafood: tie({ neptune: 1, moon: 0.4 }, { 2: 1, 8: 0.5 }),
+    grill: tie({ mars: 1, sun: 0.6 }, { 10: 1, 2: 0.6 }), french: tie({ venus: 1, sun: 0.5 }, { 7: 1, 10: 0.6 }), salad: tie({ mercury: 1, venus: 0.4 }, { 6: 1, 1: 0.5 }), vegetarian: tie({ saturn: 1, venus: 0.5 }, { 6: 1, 12: 0.6 }),
+    brunch: tie({ sun: 1, moon: 0.5 }, { 5: 1, 7: 0.5 }), deli: tie({ mercury: 1, saturn: 0.4 }, { 3: 1, 6: 0.6 }), bakery: tie({ moon: 1, venus: 0.6 }, { 4: 1, 3: 0.5 }), food_hall: tie({ mercury: 1, jupiter: 0.6 }, { 11: 1, 3: 0.6 }),
+    restaurant: tie({}, {}),
+    izakaya: tie({ neptune: 1, jupiter: 0.5 }, { 11: 1, 3: 0.5 }), bubble_tea: tie({ venus: 1, moon: 0.6 }, { 5: 1, 3: 0.5 }), juice: tie({ sun: 1, venus: 0.5 }, { 6: 1, 1: 0.6 }), tea_house: tie({ saturn: 1, moon: 0.5 }, { 12: 1, 4: 0.5 }),
+    cocktail_bar: tie({ neptune: 1, venus: 0.6 }, { 5: 1, 8: 0.6 }), wine_bar: tie({ venus: 1, neptune: 0.6 }, { 7: 1, 12: 0.4 }), pub: tie({ jupiter: 1, neptune: 0.4 }, { 11: 1, 3: 0.5 }), bar: tie({ pluto: 1, neptune: 0.5 }, { 8: 1, 11: 0.4 }),
+    cafe: tie({ mercury: 1, pluto: 0.5 }, { 3: 1, 6: 0.6 }),
+    live_music: tie({ neptune: 1, uranus: 0.5 }, { 5: 1, 11: 0.6 }), karaoke: tie({ sun: 1, venus: 0.6 }, { 11: 1, 5: 0.6 }), park: tie({ jupiter: 1, venus: 0.5 }, { 6: 1, 4: 0.5 }), garden: tie({ venus: 1, moon: 0.5 }, { 12: 1, 5: 0.4 }),
+    waterfront: tie({ moon: 1, neptune: 0.6 }, { 12: 1, 4: 0.5 }), viewpoint: tie({ sun: 1, jupiter: 0.5 }, { 10: 1, 9: 0.6 }), ferry: tie({ neptune: 1, mercury: 0.6 }, { 9: 1, 3: 0.6 }), museum: tie({ saturn: 1, jupiter: 0.5 }, { 9: 1, 10: 0.4 }),
+    gallery: tie({ venus: 1, uranus: 0.5 }, { 5: 1, 2: 0.4 }), aquarium: tie({ neptune: 1, moon: 0.6 }, { 12: 1, 5: 0.5 }), cinema: tie({ neptune: 1, sun: 0.4 }, { 5: 1, 12: 0.6 }), theatre: tie({ sun: 1, venus: 0.5 }, { 5: 1, 10: 0.6 }),
+    nightclub: tie({ pluto: 1, venus: 0.5 }, { 5: 1, 8: 0.6 }), bowling: tie({ jupiter: 1, mars: 0.6 }, { 11: 1, 5: 0.6 }), arcade: tie({ uranus: 1, mercury: 0.5 }, { 5: 1, 11: 0.5 }), escape_room: tie({ mercury: 1, pluto: 0.6 }, { 8: 1, 11: 0.6 }),
+    climbing: tie({ mars: 1, saturn: 0.5 }, { 1: 1, 6: 0.6 }), yoga: tie({ saturn: 1, moon: 0.5 }, { 6: 1, 12: 0.6 }), pool: tie({ moon: 1, mars: 0.5 }, { 6: 1, 4: 0.4 }), gym: tie({ mars: 1, sun: 0.5 }, { 6: 1, 1: 0.6 }),
+    spa: tie({ moon: 1, pluto: 0.6 }, { 12: 1, 8: 0.6 }), massage: tie({}, {}), nails: tie({ venus: 1, mercury: 0.5 }, { 1: 1, 2: 0.6 }), hair: tie({ sun: 1, venus: 0.6 }, { 1: 1, 10: 0.6 }),
+    bookstore: tie({ mercury: 1, saturn: 0.5 }, { 3: 1, 9: 0.6 }), library: tie({ saturn: 1, mercury: 0.6 }, { 12: 1, 3: 0.6 }), market: tie({ mercury: 1, moon: 0.6 }, { 3: 1, 2: 0.6 }), mall: tie({ jupiter: 1, venus: 0.6 }, { 2: 1, 11: 0.4 }),
+    thrift: tie({ pluto: 1, saturn: 0.6 }, { 8: 1, 2: 0.5 }), flowers: tie({ venus: 1, moon: 0.4 }, { 7: 1, 5: 0.6 }), worship: tie({ jupiter: 1, saturn: 0.5 }, { 12: 1, 9: 0.6 }), stay: tie({}, {})
+  };
+  var BODIES = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+  var RULES = ['mars', 'venus', 'mercury', 'moon', 'sun', 'mercury', 'venus', 'pluto', 'jupiter', 'saturn', 'uranus', 'neptune'], RULED = { 7: 'mars', 10: 'saturn', 11: 'jupiter' }; // who rules each sign, as the owner's own table has it; and who ruled the three before the far planets were found, who keep a part
+  var OWN = { sun: [4], moon: [3], mercury: [2, 5], venus: [1, 6], mars: [0, 7], jupiter: [8, 11], saturn: [9, 10] }, EXALTED = { sun: 0, moon: 1, mercury: 5, venus: 11, mars: 9, jupiter: 3, saturn: 6 }; // where a body is at home, and where it is honoured. Not for the three far ones: they stay in a sign for years, and would only say how old a person is
+  /* How strong each body stands in this person's chart, 0 to 1, and why, the weightiest reason first: rules the rising sign (asc) or, where no hour is known, the
+     Sun sign (sunr); is the Sun or the Moon; stands in the first, tenth, seventh or fourth house (h1 ...), which wants the hour; is in its own sign or honoured. */
+  function bornWith(E, card, natal) {
+    var p = card.person, nat = natal, out = { s: {}, why: {}, sign: {}, house: {}, timed: false, asc: null }, top = 0; if (!p) return null;
+    try { nat = nat || E.planets(p.jd); } catch (err) { return null; } if (!nat || !nat.length) return null;
+    var timed = p.ascLon !== null && p.ascLon !== undefined, home = p.houseSign === undefined ? p.sunSign : p.houseSign, sum = {}; out.timed = timed; out.asc = timed ? home : null;
+    BODIES.forEach(function (b) { sum[b] = 0; out.why[b] = []; });
+    function add(b, n, why) { if (!b) return; sum[b] += n; out.why[b].push({ k: why, n: n }); }
+    nat.forEach(function (b) { out.sign[b.name] = b.sign; out.house[b.name] = mod12(b.sign - home) + 1; });
+    if (p.moonSign === null && !timed) out.sign.moon = null; // the Moon changed sign that day and the hour is not known: nothing is said of her sign
+    if (timed) { add(RULES[home], 3, 'asc'); add(RULED[home], 1.2, 'asc'); }
+    add(RULES[p.sunSign], timed ? 1.6 : 3, 'sunr'); add(RULED[p.sunSign], timed ? 0.7 : 1.2, 'sunr'); add('sun', 1.2, 'self'); add('moon', 1.2, 'self'); if (out.sign.moon !== null) add(RULES[out.sign.moon], 1, 'moonr');
+    BODIES.forEach(function (b) {
+      var sg = out.sign[b], h = out.house[b]; if (sg === undefined || sg === null) return;
+      if (timed) { if (h === 1) add(b, 2.2, 'h1'); else if (h === 10) add(b, 1.6, 'h10'); else if (h === 7) add(b, 1.1, 'h7'); else if (h === 4) add(b, 1.1, 'h4'); }
+      if (OWN[b] && OWN[b].indexOf(sg) >= 0) add(b, 1.2, 'own'); else if (EXALTED[b] === sg) add(b, 0.8, 'exalt');
+    });
+    BODIES.forEach(function (b) { out.why[b].sort(function (x, y) { return y.n - x.n; }); if (sum[b] > top) top = sum[b]; });
+    BODIES.forEach(function (b) { out.s[b] = top ? sum[b] / top : 0; });
+    return out;
+  }
+  function mod12(n) { return ((n % 12) + 12) % 12; }
+  // What each sign likes. moon: what settles a person, at table; venus: what pleases them; mars: how they go out. f flavours, t warmth, s tags of the kinds, el its element.
+  var LIKES = {
+    moon: [{ f: ['spicy', 'salty'], t: 'hot', s: ['bold', 'playful'] }, { f: ['sweet', 'salty'], t: 'warm', s: ['indulgent', 'classic'] }, { f: ['sour', 'sweet'], t: 'cool', s: ['playful', 'share'] }, { f: ['salty', 'sweet'], t: 'hot', s: ['comforting', 'classic'] },
+      { f: ['sweet', 'salty'], t: 'warm', s: ['signature', 'indulgent'] }, { f: ['bitter', 'sour'], t: 'cool', s: ['clean', 'classic'] }, { f: ['sweet', 'sour'], t: 'cool', s: ['quiet', 'classic'] }, { f: ['bitter', 'spicy'], t: 'hot', s: ['bold', 'indulgent'] },
+      { f: ['spicy', 'sour'], t: 'hot', s: ['adventurous', 'share'] }, { f: ['salty', 'bitter'], t: 'warm', s: ['classic', 'quiet'] }, { f: ['sour', 'bitter'], t: 'cold', s: ['adventurous', 'playful'] }, { f: ['sweet', 'salty'], t: 'warm', s: ['comforting', 'quiet'] }],
+    venus: [{ f: ['spicy'], t: 'hot', s: ['bold', 'playful'], el: 'fire' }, { f: ['sweet'], t: 'warm', s: ['indulgent', 'classic'], el: 'earth' }, { f: ['sour'], t: 'cool', s: ['playful', 'share'], el: 'air' }, { f: ['salty', 'sweet'], t: 'warm', s: ['comforting', 'classic'], el: 'water' },
+      { f: ['sweet'], t: 'hot', s: ['signature', 'indulgent'], el: 'fire' }, { f: ['bitter', 'sour'], t: 'cool', s: ['clean', 'quiet'], el: 'earth' }, { f: ['sweet'], t: 'cool', s: ['classic', 'share'], el: 'air' }, { f: ['bitter', 'spicy'], t: 'hot', s: ['bold', 'signature'], el: 'water' },
+      { f: ['spicy'], t: 'hot', s: ['adventurous', 'share'], el: 'fire' }, { f: ['bitter', 'salty'], t: 'warm', s: ['classic', 'quiet'], el: 'earth' }, { f: ['sour'], t: 'cold', s: ['adventurous', 'playful'], el: 'air' }, { f: ['sweet', 'salty'], t: 'cold', s: ['quiet', 'comforting'], el: 'water' }],
+    mars: [{ s: ['bold', 'playful'], el: 'fire' }, { s: ['indulgent', 'comforting'], el: 'earth' }, { s: ['playful', 'adventurous'], el: 'air' }, { s: ['comforting', 'quiet'], el: 'water' }, { s: ['signature', 'playful'], el: 'fire' }, { s: ['clean', 'quiet'], el: 'earth' },
+      { s: ['share', 'classic'], el: 'air' }, { s: ['bold', 'adventurous'], el: 'water' }, { s: ['adventurous', 'share'], el: 'fire' }, { s: ['classic', 'signature'], el: 'earth' }, { s: ['adventurous', 'playful'], el: 'air' }, { s: ['quiet', 'comforting'], el: 'water' }]
+  };
+  var NEAR_TEMP = { hot: 'warm', warm: 'hot', cool: 'cold', cold: 'cool' };
+  function liking(row, k, slot) { // how far a kind answers what one sign likes, 0 to 1
+    if (!row) return 0.4;
+    var st = carried(k.styles, row.s) / 2;
+    if (slot === 'go') return 0.65 * st + 0.35 * (k.wel === row.el ? 1 : 0);
+    var fl = 0.3; if (k.flavor.length) { fl = 0; row.f.forEach(function (f, i) { var at = k.flavor.indexOf(f); if (at >= 0) fl = Math.max(fl, (at ? 0.6 : 1) * (i ? 0.7 : 1)); }); }
+    return 0.42 * fl + 0.23 * (k.temp === row.t ? 1 : NEAR_TEMP[k.temp] === row.t ? 0.5 : 0) + 0.35 * st;
+  }
+  /* Some kinds would please almost every chart (sweet things: the Moon is strong in everybody), and some swing far wider than others. What counts is what is special to
+     this one, so each kind is held against how it does over three thousand made-up births: [average, spread] with the hour, without it, and for the sky of the day.
+     Made by `node lab8/nearby/weights.js base`. */
+  var BASE = { ramen: [0.423, 0.164, 0.362, 0.137, 0.392, 0.119], dumplings: [0.449, 0.165, 0.383, 0.137, 0.393, 0.117], dimsum: [0.381, 0.185, 0.275, 0.179, 0.386, 0.101], hotpot: [0.331, 0.191, 0.255, 0.18, 0.377, 0.097], noodles: [0.403, 0.19, 0.303, 0.184, 0.392, 0.104], sushi: [0.267, 0.156, 0.196, 0.144, 0.375, 0.084], izakaya: [0.313, 0.173, 0.229, 0.164, 0.374, 0.083], bubble_tea: [0.383, 0.198, 0.311, 0.194, 0.392, 0.107], juice: [0.397, 0.156, 0.35, 0.125, 0.383, 0.096], dessert: [0.363, 0.198, 0.294, 0.197, 0.386, 0.096], ice_cream: [0.45, 0.162, 0.388, 0.135, 0.396, 0.119], tea_house: [0.396, 0.167, 0.313, 0.156, 0.382, 0.095], japanese: [0.326, 0.175, 0.244, 0.161, 0.373, 0.085], korean: [0.366, 0.193, 0.276, 0.188, 0.376, 0.097], chinese: [0.395, 0.179, 0.311, 0.167, 0.388, 0.099], thai: [0.339, 0.176, 0.262, 0.166, 0.38, 0.098], vietnamese: [0.468, 0.152, 0.394, 0.126, 0.396, 0.117], indian: [0.377, 0.188, 0.288, 0.175, 0.382, 0.098], italian: [0.386, 0.181, 0.3, 0.178, 0.384, 0.095], pizza: [0.408, 0.184, 0.296, 0.177, 0.385, 0.102], burger: [0.351, 0.168, 0.277, 0.161, 0.378, 0.097], mexican: [0.329, 0.183, 0.25, 0.171, 0.376, 0.095], mediterranean: [0.471, 0.142, 0.401, 0.111, 0.386, 0.099], seafood: [0.274, 0.155, 0.209, 0.147, 0.376, 0.083], grill: [0.384, 0.167, 0.303, 0.16, 0.38, 0.1], french: [0.405, 0.202, 0.324, 0.199, 0.384, 0.097], salad: [0.325, 0.202, 0.237, 0.19, 0.385, 0.1], vegetarian: [0.332, 0.171, 0.255, 0.159, 0.377, 0.087], brunch: [0.468, 0.158, 0.412, 0.123, 0.388, 0.103], deli: [0.339, 0.188, 0.245, 0.181, 0.382, 0.097], bakery: [0.463, 0.175, 0.396, 0.148, 0.397, 0.119], food_hall: [0.391, 0.186, 0.283, 0.18, 0.389, 0.103], live_music: [0.229, 0.172, 0.15, 0.166, 0.372, 0.08], karaoke: [0.436, 0.158, 0.373, 0.134, 0.387, 0.098], cocktail_bar: [0.302, 0.154, 0.225, 0.145, 0.378, 0.087], wine_bar: [0.332, 0.197, 0.255, 0.193, 0.382, 0.097], pub: [0.313, 0.174, 0.24, 0.162, 0.376, 0.089], bar: [0.251, 0.166, 0.175, 0.152, 0.37, 0.082], cafe: [0.351, 0.198, 0.251, 0.183, 0.383, 0.098], restaurant: [0.297, 0.039, 0.305, 0.036, 0.33, 0], park: [0.314, 0.184, 0.23, 0.169, 0.382, 0.094], garden: [0.356, 0.204, 0.279, 0.206, 0.39, 0.103], waterfront: [0.374, 0.156, 0.307, 0.132, 0.391, 0.117], viewpoint: [0.419, 0.143, 0.359, 0.113, 0.382, 0.096], ferry: [0.264, 0.159, 0.176, 0.152, 0.381, 0.089], museum: [0.296, 0.167, 0.213, 0.16, 0.377, 0.088], gallery: [0.306, 0.192, 0.224, 0.19, 0.38, 0.095], aquarium: [0.294, 0.159, 0.217, 0.156, 0.384, 0.095], cinema: [0.269, 0.17, 0.198, 0.165, 0.373, 0.08], theatre: [0.393, 0.142, 0.334, 0.114, 0.384, 0.097], nightclub: [0.263, 0.17, 0.173, 0.156, 0.376, 0.084], bowling: [0.316, 0.18, 0.227, 0.169, 0.381, 0.097], arcade: [0.279, 0.17, 0.188, 0.152, 0.378, 0.087], escape_room: [0.355, 0.209, 0.247, 0.198, 0.384, 0.101], climbing: [0.289, 0.185, 0.206, 0.182, 0.374, 0.094], yoga: [0.301, 0.175, 0.223, 0.167, 0.381, 0.093], pool: [0.372, 0.151, 0.307, 0.128, 0.39, 0.117], gym: [0.295, 0.173, 0.218, 0.173, 0.378, 0.097], spa: [0.406, 0.168, 0.336, 0.145, 0.39, 0.116], massage: [0.287, 0.093, 0.288, 0.093, 0.33, 0], nails: [0.341, 0.19, 0.255, 0.194, 0.386, 0.097], hair: [0.386, 0.143, 0.323, 0.115, 0.385, 0.099], bookstore: [0.324, 0.193, 0.222, 0.185, 0.384, 0.098], library: [0.291, 0.168, 0.2, 0.155, 0.381, 0.092], market: [0.398, 0.189, 0.297, 0.177, 0.395, 0.109], mall: [0.309, 0.169, 0.221, 0.154, 0.384, 0.097], thrift: [0.295, 0.178, 0.202, 0.167, 0.373, 0.085], flowers: [0.363, 0.191, 0.289, 0.192, 0.386, 0.098], worship: [0.296, 0.178, 0.212, 0.165, 0.379, 0.09], stay: [0.237, 0.063, 0.237, 0.063, 0.33, 0] };
+  var WIDE = 0.12; function above(k, what, v) { var b = BASE[k.id]; return b ? 0.4 + WIDE * Math.max(-3, Math.min(3, (v - b[what * 2]) / Math.max(b[what * 2 + 1], 0.04))) : v; } // so many spreads over or under its own average
+  function natalSay(k, slot, born) { // what the birth chart says of a kind: { v: 0 to 1, body, likes: which of the two it leans on, and how much of each }
+    var t = TIES[k.id] || tie({}, {}), best = null, sum = 0, n = 0, b; if (!born) return { v: 0.4, plain: 0.4, planet: 0.4, taste: 0.4, body: null, lead: null };
+    for (b in t.p) { var x = t.p[b] * (born.s[b] || 0); sum += (n ? 0.5 : 1) * x; n++; if (!best || x > best.x) best = { b: b, x: x }; }
+    var planet = n ? clamp01(sum / 1.25) : 0.3, two = slot === 'go' ? ['mars', 'venus'] : ['moon', 'venus'], a = liking(born.sign[two[0]] === null || born.sign[two[0]] === undefined ? null : LIKES[two[0]][born.sign[two[0]]], k, slot), c = liking(LIKES.venus[born.sign.venus], k, slot);
+    var v = 0.6 * planet + 0.4 * (0.5 * a + 0.5 * c); return { v: above(k, born.timed ? 0 : 1, v), plain: v, planet: planet, taste: 0.5 * a + 0.5 * c, body: best && best.b, x: best ? best.x : 0, lead: born.sign[two[0]] !== null && born.sign[two[0]] !== undefined && a >= c ? two[0] : 'venus', first: a, second: c };
+  }
+  /* Today's sky over this chart. duty: the closest contact between a body in today's sky and one of theirs, the same that puts a guardian on duty on the page. On a kind
+     angle (sextile, trine, or a kindly body right on theirs) one goes where the moving body rules; on a hard one, where the body of theirs that is hit is looked after,
+     and not where the moving one rules. house: the house today's Moon is in counts in full, a house that stands well for a half, one that stands badly against. */
+  var ORB = { moon: 6, sun: 3, mercury: 3, venus: 3, mars: 3, jupiter: 2, saturn: 2, uranus: 1.5, neptune: 1.5, pluto: 1.5 }, HEAVY_ON = { mars: 1, saturn: 1, uranus: 1, neptune: 1, pluto: 1 }; // the engine's TR_ORB and TR_ON
+  function skyNow(E, card, natal) {
+    var p = card.person, ctx = card.ctx, T, h, best = null, near = Infinity, out = { duty: null, follow: {}, house: [0], tone: [null], moon: 0 }; if (!p) return null;
+    try { T = E.transitsOf(p, ctx, natal || E.planets(p.jd)); } catch (err) { return null; } if (!T || T.length < 13) return null;
+    out.moon = mod12(ctx.moonSign - (p.houseSign === undefined ? p.sunSign : p.houseSign)) + 1;
+    for (h = 1; h <= 12; h++) {
+      (T[h].hits || []).forEach(function (x) { if (x.kind !== 'angle') return; var d = x.orb / (ORB[x.t] || 2); if (d < near) { near = d; best = x; } });
+      var lean = T[h].tone === 'g' ? Math.min(1, T[h].score / 2.5) : T[h].tone === 't' ? -Math.min(1, -T[h].score / 2.5) : 0; out.tone.push(T[h].tone); out.house.push(Math.max(-1, Math.min(1, (h === out.moon ? 0.9 : 0) + 0.55 * lean)));
+    }
+    if (best) {
+      var kind = best.angle === 60 || best.angle === 120 || (best.angle === 0 && !HEAVY_ON[best.t]); out.duty = { t: best.t, n: best.n, angle: best.angle, orb: best.orb, kind: kind };
+      if (kind) { out.follow[best.n] = 0.4; out.follow[best.t] = 1; } else { out.follow[best.t] = -0.7; out.follow[best.n] = 1; }
+    } else out.follow.moon = 0.6; // a quiet sky: the Moon is on duty, as on the page
+    return out;
+  }
+  function skySay(k, sky) { // what today's sky says of a kind: { duty: 0 to 1, house: 0 to 1, body, at }
+    var t = TIES[k.id] || tie({}, {}), d = 0, best = null, b, h, s = 0, w = 0, top = null; if (!sky) return { v: 0.4, plain: 0.33, duty: 0.41, house: 0.5, body: null, at: 0 };
+    for (b in t.p) if (sky.follow[b]) { var x = t.p[b] * sky.follow[b]; d += x; if (x > 0 && (!best || x > best.x)) best = { b: b, x: x }; }
+    for (h in t.h) { s += t.h[h] * sky.house[h]; w += t.h[h]; if (sky.house[h] > 0.2 && (!top || t.h[h] * sky.house[h] > top.x)) top = { h: +h, x: t.h[h] * sky.house[h] }; }
+    var duty = clamp01((d + 0.7) / 1.7), house = w ? (s / w + 1) / 2 : 0.5, plain = TODAY_MIX.duty * duty + TODAY_MIX.house * house; return { v: above(k, 2, plain), plain: plain, duty: duty, house: house, body: best && best.b, at: top ? top.h : 0 };
+  }
 
   /* ---------- a card turned before its shop was known ----------
      The dish, the drink or the outing on a turned card stays what it is; what it still wants is a place of that same kind. Here is which kinds
@@ -838,7 +962,8 @@
     if (!places || !places.length || !E) return out;
     var R = input.restrictions || {}, noAlc = card.noAlcohol || (E.alcoholRule ? E.alcoholRule([card.age], R, mood, part) : 'time'), at0 = card.attrs, west = at0.system === 'west';
     var moodStyles = (E.MOODS && E.MOODS[mood] ? E.MOODS[mood].styles : []), es = energyShare(e), target = e === null ? null : 1 + 4 * e, share = mood === 'celebrating' ? 0.5 : -1.5;
-    var lean = leanOfDay(E, card, input.natal), lucky = luckyDir(E, card), person = card.person ? card.person.key : '', seed = [person, card.ctx.key, halfOf(part), mood].join('|');
+    var old = ctx.weigh === 'old', born = old ? null : bornWith(E, card, input.natal), sky = old ? null : skyNow(E, card, input.natal), seen = input.seen || {};
+    var lean = old ? leanOfDay(E, card, input.natal) : null, lucky = luckyDir(E, card), person = card.person ? card.person.key : '', seed = [person, card.ctx.key, halfOf(part), mood].join('|');
     var hash = E.hash || function (s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0; } return h >>> 0; };
     out.lucky = lucky;
     var low = e !== null && e <= 0.4, full = e !== null && e > FULL; // with little left, nothing that takes more than two (the engine's ENERGY.easy); with a full tank, the better place leads
@@ -873,22 +998,33 @@
       else if (target !== null) efit = 1 - (Math.max(0, ke + te - target) + (slot === 'go' && !low ? Math.max(0, target - ke) : 0)) / 4 - NEARER * (1 - near); // more than they have in them counts against it, the way there included; an outing that asks much less than they have, too; and of two alike the nearer is the better
       efit = clamp01(efit);
       var user = target === null ? fit : (1 - es) * fit + es * efit;
-      // the chart they were born with: fifteen
+      var lv = levelOf(k, slot, at0, west), ds = dirScore(lucky, pl, radius), hourW = k.alcohol && (part === 'dinner' || part === 'late') ? pw * (COCKTAIL[mood] === undefined ? 3 : COCKTAIL[mood]) / 3 : pw;
+      var priors = PRIOR * hourW - (open === null ? dark ? UNKNOWN_AT_NIGHT : k.inside ? UNKNOWN_HOURS : UNKNOWN_OUTDOORS : 0) - (slot === 'go' ? k.id === 'park' && PAVED.test(pl.name) ? BIG_COST : 0 : pl.big ? BIG_COST : pl.chain ? CHAIN_COST : 0) + (full ? 0 : QUALITY.prior * qual);
+      var luck = hash(seed + '|' + pl.id) / 4294967296; // the day's own choice among near equals: a number of the place's own, so a place that does not win never moves the one that does
+      if (!old) {
+        var nt = natalSay(k, slot, born), sk = skySay(k, sky), tod = sk.v + TODAY_MIX.lever * lv + TODAY_MIX.dir * ds;
+        var gn = gain(slot, 'natal'), gt = gain(slot, 'today'), pts = { natal: gn * nt.v, planet: gn * 0.6 * nt.planet, taste: gn * 0.4 * nt.taste, today: gt * tod, duty: gt * TODAY_MIX.duty * sk.duty, house: gt * TODAY_MIX.house * sk.house, lever: gt * TODAY_MIX.lever * lv, dir: gt * TODAY_MIX.dir * ds };
+        pts.mood = gain(slot, 'mood') * fit * (target === null ? Math.SQRT2 : (1 - es) / 0.5); pts.quality = full ? gain(slot, 'full') * es / 0.5 * QUALITY.full * qual : QUALITY.prior * qual;
+        pts.energy = target === null ? 0 : full ? gain(slot, 'full') * es / 0.5 * (1 - QUALITY.full) * near : gain(slot, 'energy') * es / 0.5 * efit;
+        if (seen[pl.id] > 0) priors -= REST * Math.max(0, 1 - (seen[pl.id] - 1) / REST_DAYS);
+        var sum4 = pts.natal + pts.today + pts.mood + pts.energy + (full ? pts.quality : 0), dice = DICE * luck;
+        scored[slot].push({ pl: pl, k: k, open: open, fest: fest, dark: dark, tv: tv, total: sum4 + priors + dice, parts: pts, natal: nt, sky: sk, fit: fit, lv: lv, ds: ds,
+          raw: { natal: nt.v, today: tod, mood: fit, energy: efit }, score: { taste: sum4, priors: priors, tie: dice } });
+        return;
+      }
+      // as it was until 2026-12-22. The chart they were born with: fifteen
       var natal = 0.65 * carried(k.styles, at0.styles) / 2 + 0.35 * carried(k.styles, at0.chapterStyles) / 2;
       // today: twenty-five
-      var lv = levelOf(k, slot, at0, west), ds = dirScore(lucky, pl, radius), ln = 0.5;
+      var ln = 0.5;
       if (lean) { var sum = 0; k.styles.forEach(function (x) { sum += lean[x] || 0; }); ln = clamp01(0.5 + sum / 3); }
       var today = TODAY_SPLIT.lever * lv + TODAY_SPLIT.dir * ds + TODAY_SPLIT.lean * ln;
-      var taste = WEIGHT.user * user + WEIGHT.natal * natal + WEIGHT.today * today;
-      var hourW = k.alcohol && (part === 'dinner' || part === 'late') ? pw * (COCKTAIL[mood] === undefined ? 3 : COCKTAIL[mood]) / 3 : pw;
-      var priors = PRIOR * hourW - (open === null ? dark ? UNKNOWN_AT_NIGHT : k.inside ? UNKNOWN_HOURS : UNKNOWN_OUTDOORS : 0) - (slot === 'go' ? k.id === 'park' && PAVED.test(pl.name) ? BIG_COST : 0 : pl.big ? BIG_COST : pl.chain ? CHAIN_COST : 0) + (full ? 0 : QUALITY.prior * qual);
-      var tie = MARGIN[slot] * (hash(seed + '|' + pl.id) / 4294967296); // the day's own choice among near equals: a number of the place's own, so a place that does not win never moves the one that does
-      scored[slot].push({ pl: pl, k: k, open: open, fest: fest, dark: dark, tv: tv, total: taste + priors + tie,
+      var taste = WEIGHT.user * user + WEIGHT.natal * natal + WEIGHT.today * today, tie_ = MARGIN[slot] * luck;
+      scored[slot].push({ pl: pl, k: k, open: open, fest: fest, dark: dark, tv: tv, total: taste + priors + tie_,
         parts: { mood: WEIGHT.user * (target === null ? fit : (1 - es) * fit), energy: target === null ? 0 : WEIGHT.user * es * (full ? (1 - QUALITY.full) * near : efit),
           quality: full ? WEIGHT.user * es * QUALITY.full * qual : QUALITY.prior * qual, natal: WEIGHT.natal * natal, lever: WEIGHT.today * TODAY_SPLIT.lever * lv, dir: WEIGHT.today * TODAY_SPLIT.dir * ds, lean: WEIGHT.today * TODAY_SPLIT.lean * ln },
-        score: { user: user, natal: natal, today: today, taste: taste, priors: priors, tie: tie } });
+        score: { user: user, natal: natal, today: today, taste: taste, priors: priors, tie: tie_ } });
     }
-    if (left) { out.left = left; out.ranked = {}; SLOTS.forEach(function (s) { out.ranked[s] = scored[s].slice().sort(function (a, b) { return b.total - a.total; }).map(function (c) { return { id: c.pl.id, name: c.pl.name, kind: c.k.id, dist: c.pl.dist, bearing: c.pl.bearing, open: c.open, quality: c.pl.quality, notable: !!c.pl.notable, total: Math.round(c.total * 10) / 10, parts: c.parts, score: c.score }; }); }); }
+    if (left) { out.left = left; out.ranked = {}; SLOTS.forEach(function (s) { out.ranked[s] = scored[s].slice().sort(function (a, b) { return b.total - a.total; }).map(function (c) { return { id: c.pl.id, name: c.pl.name, kind: c.k.id, dist: c.pl.dist, bearing: c.pl.bearing, open: c.open, quality: c.pl.quality, notable: !!c.pl.notable, total: Math.round(c.total * 10) / 10, parts: c.parts, score: c.score, raw: c.raw }; }); }); }
     SLOTS.forEach(function (slot) {
       var list = scored[slot]; out.counts[slot] = list.length; if (!list.length) return;
       var best = list[0];
@@ -1148,6 +1284,7 @@
     SOURCES: SOURCES, CREDIT: CREDIT, CREDIT_FULL: CREDIT_FULL, tileAt: tileAt, latAt: latAt, lonAt: lonAt, ownSquares: ownSquares, ringSquares: ringSquares, towards: towards, luckySquares: luckySquares, readTile: readTile, Store: Store, search: search,
     kindOf: kindOf, parse: parse, osmQuality: osmQuality, langCount: langCount, namesOf: namesOf, shortName: shortName, openAt: openAt,
     blocked: blocked, sunHeight: sunHeight, dirScore: dirScore, luckyDir: luckyDir, pick: pick, ITEM_KINDS: ITEM_KINDS, fits: fits, lacking: lacking, noneWords: noneWords, title: title, titles: titles, keep: keep, overlay: overlay, iconOf: iconOf,
+    bornWith: bornWith, skyNow: skyNow, natalSay: natalSay, skySay: skySay, TIES: TIES, SHARE: SHARE, SPREAD: SPREAD, BASE: BASE, REST_DAYS: REST_DAYS,
     providers: providers, googleTypes: googleTypes, googleKindOf: googleKindOf, halfOf: halfOf, ask: ask, GEO: GEO
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TSNearby = api;
