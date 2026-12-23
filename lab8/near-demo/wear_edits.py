@@ -127,7 +127,7 @@ rep("    else if (D.person) goTo((here() + 1) % 4);", "    else if (D.person) go
 rep("    SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) s.push(", "    ROW().forEach(function (k) { var r = D.rows[k]; if (r) s.push(")
 rep("V.back && V.back.b && SLOTS[V.back.i - 1] === k ?", "V.back && V.back.b && ROW()[V.back.i - 1] === k ?")
 rep("    SLOTS.forEach(function (k) { var r = D.rows[k]; if (r) bits.push(", "    ROW().forEach(function (k) { var r = D.rows[k]; if (r) bits.push(")
-rep("['今日签 TODAY’S SIGN 去吃喝歇 GO EAT DRINK STAY IN", "['今日签 TODAY’S SIGN 穿去吃喝歇 WEAR GO EAT DRINK STAY IN 出门在家的衣服穿换好了吗还没帮我配 Dressed to go out? Changed for a day at home? NOT YET, HELP ME DRESSED")
+rep("['今日签 TODAY’S SIGN 去吃喝歇 GO EAT DRINK STAY IN", "['今日签 TODAY’S SIGN 穿去吃喝歇 WEAR GO EAT DRINK STAY IN 出门在家的衣服穿换好了吗还没帮我配 Dressed to go out? Changed for a day at home? NOT YET, HELP ME DRESSED 在看外面的天气 LOOKING AT THE WEATHER")
 rep("V.why = {}; V.ign = [null, null, null, null]; V.bake = [];", "V.why = {}; V.ign = [null, null, null, null, null]; V.bake = [];")
 rep("    V.ign[1] = V.ign[2] = V.ign[3] = null;\n    save(); compute(); sync(); closeSheet(); dealKinds();", "    V.ign[1] = V.ign[2] = V.ign[3] = V.ign[4] = null;\n    save(); compute(); sync(); closeSheet(); dealKinds();")
 rep("st.pos = here(); st.ign = [null, null, null, null];", "st.pos = here(); st.selFive = -1; st.ign = [null, null, null, null, null];")
@@ -142,27 +142,39 @@ rep("st.hint = both('拖动那颗星', 'DRAG THE STAR');", """st.hint = both('�
       if (WR()) { var inside = NB ? NB.radiusFor(m.e) <= 0 : m.e < 0.15; st.third = { z: Z() ? (inside ? '在家的衣服换好了吗' : '出门的衣服穿好了吗') : '', e: N() ? (inside ? 'Changed for a day at home?' : 'Dressed to go out?') : '', a: [Z() ? '还没，帮我配' : '', N() ? 'NOT YET, HELP ME' : ''], b: [Z() ? (inside ? '换好了' : '穿好了') : '', N() ? (inside ? 'CHANGED' : 'DRESSED') : ''] }; st.goW = m.goW; } /* the third question: what to wear */""")
 rep("  function confirmMood(mood, energy) {\n    var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock;", "  function confirmMood(mood, energy, wear) { // wear: true where she asks what to put on\n    var m = V.mood; if (!m || m.go) return; m.go = mood; m.goT = clock; m.goW = wear === true;")
 rep("if (V.mood === m && m.aTo === 1) openToday(mood, energy); }, 0); });", "if (V.mood === m && m.aTo === 1) openToday(mood, energy, undefined, wear === true); }, 0); });")
-rep("""  function openToday(mood, energy, near) { //""", """  /* The weather, for the clothes: the hours to come, asked for once at a deal, for the position rounded to about a kilometre (nearby.js holds it: spot()), four seconds at most. Where it
-     cannot be had (outside the United States, no position, no answer) the month and the latitude stand in for it, and the card says so. It is kept only as part of the outfit, never logged. */
-  var SKY = { end: null };
+rep("""  function openToday(mood, energy, near) { //""", """  /* The weather: the hours to come, asked for once at a deal, for the position rounded to about a kilometre (nearby.js holds it: spot()), four seconds at most. It is asked for as the
+     question of the energy comes up, so that it is mostly there when that is answered. It decides whether anything out of doors is offered (nearby.js: roughSky) and how warm the clothes
+     are. Where it cannot be had (outside the United States, no position, no answer) the month and the latitude stand in for it, and the cards say so. It is kept only as part of an
+     outfit, and never logged. */
+  var SKY = { going: null, t: 0, due: null, wait: null, end: null };
   function askSky() {
-    var f = NEAR.find, t0 = performance.now(), here1 = null, stop, ended = new Promise(function (r) { stop = r; }); SKY.end = function () { stop(null); };
-    var spot = new Promise(function (ok) { (function look() { here1 = f && f.spot ? f.spot() : null; if (here1 || !f || f.state === 'no-position' || performance.now() - t0 > NEAR_WAIT - WR().WAIT) ok(here1); else setTimeout(look, 120); })(); });
-    return Promise.race([spot.then(function (s) { return WR().weather({ at: now(), spot: s }); }), ended]).then(function (w) { SKY.end = null; return w || WR().byMonth(now(), here1 ? here1.lat : null); });
+    var f = NEAR.find, spot = null, stop, ended = new Promise(function (r) { stop = r; }); SKY.t = performance.now(); SKY.end = function () { stop(null); };
+    var where = new Promise(function (ok) { (function look() { spot = f && f.spot ? f.spot() : null; if (spot || !f || f.state === 'no-position' || (SKY.due ? performance.now() - SKY.due > NEAR_WAIT - WR().WAIT : !(V.mood && (V.mood.step === 'energy' || V.mood.go)))) ok(spot); else setTimeout(look, 120); })(); });
+    return (SKY.going = Promise.race([where.then(function (at) { return WR().weather({ at: now(), spot: at }); }), ended]).then(function (w) { SKY.end = null; return w || WR().byMonth(now(), spot ? spot.lat : null); }));
   }
+  function skyNow() { var g = SKY.going && performance.now() - SKY.t < 900000 ? SKY.going : askSky(); SKY.due = performance.now(); SKY.wait = clock; return g.then(function (w) { SKY.going = SKY.wait = null; return w; }); }
+  var HAVE_IN = null; // the entries with a picture, without the outings that are out of doors: what the engine may offer on a rough day (S.opened.inside)
+  function haveOf(op) { if (!op.inside || !NB) return HAVE; if (!HAVE_IN) { HAVE_IN = {}; Object.keys(HAVE).forEach(function (k) { if (NB.OUT_ITEMS.indexOf(k) < 0) HAVE_IN[k] = HAVE[k]; }); } return HAVE_IN; }
   function atHome(op, card) { return !!(NB && op.energy !== undefined && NB.radiusFor(op.energy) <= 0) || !!(card.picks.go && card.picks.go.kind === 'stay'); }
-  function openToday(mood, energy, near, wear) { // wear: true where the clothes are wanted; the second time round { sky }, the weather for them. //""")
-rep("    if (near === undefined && NEAR.find && c0) return nearDeal(c0, request).then(function (got) { return got === false ? undefined : openToday(mood, energy, got); });", """    var home = !!c0 && atHome(op, c0), sky = wear === true && WR() && c0 ? home ? Promise.resolve(null) : askSky() : null, m0 = V.mood, go0 = m0 && m0.go;
-    if (sky) sky = sky.then(function (w) { return { sky: w }; });
-    function same() { return request === drawVersion && !(go0 && (V.mood !== m0 || m0.go !== go0)); } // nobody has gone back meanwhile
-    if (near === undefined && NEAR.find && c0) return nearDeal(c0, request).then(function (got) { return got === false ? undefined : sky ? sky.then(function (w) { return same() ? openToday(mood, energy, got, w) : undefined; }) : openToday(mood, energy, got); });
-    if (sky) return sky.then(function (w) { return same() ? openToday(mood, energy, near === undefined ? null : near, w) : undefined; });""")
-rep("    if (near && near.near && c0) { op.near = near.near; NB.overlay(c0, op.near, E, HAVE); }", "    if (wear && wear !== true && WR() && c0) op.wear = WR().pick({ E: E, person: D.person, ctx: D.ctx, planets: D.planets, gender: S.gender, half: D.half, stay: home, energy: op.energy === undefined ? null : op.energy, mood: mood, weather: wear.sky });\n    if (near && near.near && c0) { op.near = near.near; NB.overlay(c0, op.near, E, HAVE); }")
-rep("if (current.key !== op.key || current.part !== op.part) { done(openToday(mood, energy)); return; }", "if (current.key !== op.key || current.part !== op.part) { done(openToday(mood, energy, undefined, !!wear)); return; }")
+  function openToday(mood, energy, near, wear, sky) { // wear: true where the clothes are wanted; sky: the weather, waited for before anything is picked. //""")
+rep("    var op = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }, done,", """    var m0 = V.mood, go0 = m0 && m0.go; function same() { return request === drawVersion && !(go0 && (V.mood !== m0 || m0.go !== go0)); } // nobody has gone back meanwhile
+    if (sky === undefined && WR()) return skyNow().then(function (w) { return same() ? openToday(mood, energy, near, wear, w) : undefined; });
+    var op = { key: D.ctx.key, half: D.half, mood: mood, part: D.ctx.part }, done,""")
+rep("    var c0 = D.b ? E.drawCard(cardInput(op), now()) : null;", "    if (NB && sky && NB.roughSky(sky)) op.inside = 1; // nothing out of doors today\n    var c0 = D.b ? E.drawCard(cardInput(op), now()) : null;")
+rep("    if (near === undefined && NEAR.find && c0) return nearDeal(c0, request).then(function (got) { return got === false ? undefined : openToday(mood, energy, got); });", "    if (near === undefined && NEAR.find && c0) return nearDeal(c0, request, sky).then(function (got) { return got === false ? undefined : openToday(mood, energy, got, wear, sky); });")
+rep("    if (near && near.near && c0) { op.near = near.near; NB.overlay(c0, op.near, E, HAVE); }", "    if (wear && WR() && c0) op.wear = WR().pick({ E: E, person: D.person, ctx: D.ctx, planets: D.planets, gender: S.gender, half: D.half, stay: atHome(op, c0), energy: op.energy === undefined ? null : op.energy, mood: mood, weather: sky });\n    if (near && near.near && c0) { op.near = near.near; NB.overlay(c0, op.near, E, HAVE); }")
+rep("function cardInput(op) { return {", "function cardInput(op) { return { have: haveOf(op),")
+rep(" part: op.part, restrictions: S.R, have: HAVE }; }", " part: op.part, restrictions: S.R }; }")
+rep("  function nearCtx(only) { var c = { at: now(), engine: E, have: HAVE, deal: NEAR.tries };", "  function nearCtx(only, sky) { var c = { at: now(), engine: E, have: HAVE, deal: NEAR.tries, sky: sky || null };")
+rep("  function nearDeal(card, request) {", "  function nearDeal(card, request, sky) {")
+rep("timer = setTimeout(end, NEAR_WAIT, null), input = nearInput(card), ctx = nearCtx();", "timer = setTimeout(end, Math.max(3000, NEAR_WAIT - (SKY.due ? performance.now() - SKY.due : 0)), null), input = nearInput(card), ctx = nearCtx(null, sky); SKY.due = null;")
+rep("    var m = V.mood; if (!m || m.go) return; m.go = mood; m.titleOut = clock;\n", "    var m = V.mood; if (!m || m.go) return; m.go = mood; m.titleOut = clock; if (WR() && !(SKY.going && performance.now() - SKY.t < 900000)) askSky();\n")
+rep("      if (NEAR.wait && clock - NEAR.wait.t > 0.35) {", "      if (SKY.wait !== null && clock - SKY.wait > 0.35) { st.hint = both('在看外面的天气…', 'LOOKING AT THE WEATHER…'); st.touched = false; }\n      if (NEAR.wait && clock - NEAR.wait.t > 0.35) {")
+rep("if (current.key !== op.key || current.part !== op.part) { done(openToday(mood, energy)); return; }", "if (current.key !== op.key || current.part !== op.part) { done(openToday(mood, energy, undefined, wear)); return; }")
 rep("      if (m.go) { if (NEAR.wait) NEAR.wait.end(null); return; }", "      if (m.go) { if (NEAR.wait) NEAR.wait.end(null); if (SKY.end) SKY.end(); return; }")
 rep("if (z.zone === 'ok') confirmMood(m.moodKey, m.e); else if (z.zone === 'bar')", "if (z.zone === 'ok') confirmMood(m.moodKey, m.e, z.wear); else if (z.zone === 'bar')")
 rep("else if (e.key === 'Enter') { confirmMood(m.moodKey, m.e); e.preventDefault(); }", "else if (e.key === 'Enter') { confirmMood(m.moodKey, m.e); e.preventDefault(); } else if (WR() && (e.key === 'w' || e.key === 'W')) { confirmMood(m.moodKey, m.e, true); e.preventDefault(); }")
-rep("  function nearCtx(only) {", "  if (window.TSWear) { T.how[0] += ' If you are not dressed yet there is a fourth card: the colour from the five elements, the cut from Venus in your birth chart, how warm from the weather of the next hours (US National Weather Service, asked for a place rounded to about a kilometre; not kept).'; T.how[1] += '还没穿好的话多一张「穿」：颜色看五行，剪裁看你本命盘的金星，冷热看接下来几小时的天气（美国国家气象局，位置只取到约一公里，不保存）。'; }\n  function nearCtx(only) {")
+rep("  function nearCtx(only, sky) {", "  if (window.TSWear) { T.how[0] += ' If you are not dressed yet there is a fourth card: the colour from the five elements, the cut from Venus in your birth chart, how warm from the weather. The weather of the next hours comes from the US National Weather Service, asked for a place rounded to about a kilometre and not kept; in rain, snow, wind, frost or great heat nothing out of doors is offered.'; T.how[1] += '还没穿好的话多一张「穿」：颜色看五行，剪裁看你本命盘的金星，冷热看天气。接下来几小时的天气来自美国国家气象局，位置只取到约一公里，不保存；下雨、下雪、风大、太冷或太热的日子，不推荐户外的地方。'; }\n  function nearCtx(only, sky) {")
 
 open(out, 'w', encoding='utf-8').write(page)
 print('laid: %s (%d characters), nearby.js %s, wear.js %s (%d bytes)' % (out, len(page), mark(module), mark(bundle), pathlib.Path(bundle).stat().st_size))
