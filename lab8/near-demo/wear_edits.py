@@ -115,7 +115,7 @@ rep("(nl = nearLine(SLOTS[here() - 1])) && nl.tap);", "(nl = nearLine(ROW()[here
 rep("    var f = NEAR.find, none, z, e, live = false, again = true;\n", "    var f = NEAR.find, none, z, e, live = false, again = true; if (k === 'wear') return null; // no shop is owed on the card of the clothes\n")
 rep("var b = V.bead, key = SLOTS[i - 1], row = D.rows[key]; if (!D.bead || !row) return;", "var b = V.bead, key = ROW()[i - 1], row = D.rows[key]; if (!D.bead || !row) return;")
 rep("var lines = D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null;", "var lines = key === 'wear' ? [D.bead.wear || D.bead.card.go[0]] : D.bead.card[row.item.kind === 'stay' ? 'stay' : key]; b.react = null;")
-rep("beadUp: beadShown() && D.open ? [false, 1, 2, 3].map(", "five: ROW() === WEAR_ROW ? 1 : 0, beadUp: beadShown() && D.open ? [false, 1, 2, 3, 4].map(")
+rep("beadUp: beadShown() && D.open ? [false, 1, 2, 3].map(", "count: LAST() + 1, five: ROW() === WEAR_ROW ? 1 : 0, beadUp: beadShown() && D.open ? [false, 1, 2, 3, 4].map(")
 rep("V.pos = clamp(drag.pos0 - drag.dx / L.step, -0.3, 3.3);", "V.selFive = -1; V.pos = clamp(drag.pos0 - drag.dx / L.step, -0.3, LAST() + 0.3);")
 rep("  function backPages(i) { var r = D.open && i > 0 ? D.rows[SLOTS[i - 1]] : null;", "  function backPages(i) { var r = D.open && i > 0 ? D.rows[ROW()[i - 1]] : null;")
 rep("s = NB.splitWords(r.split),", "s = NB && r.split ? NB.splitWords(r.split) : null,")

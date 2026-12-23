@@ -1,14 +1,15 @@
-"""webkit.py <page folder> <out prefix> [--spot flushing] [--lang both] [--mood calm] [--energy 0.55] [--now 2026-12-22T18:40:00] [--city chengdu]
+"""webkit.py <page folder> <out prefix> [--spot flushing] [--lang both] [--mood calm] [--energy 0.55] [--now 2026-12-22T18:40:00] [--city chengdu] [--wear no|yes] [--sky wind]
+--wear: how the third question is answered, by a tap on its button (not dressed yet: the card of the clothes comes first; the weather is made up, sky.py). Without it the energy is confirmed as a page without that question would.
 The same first visit as e2e.py, in WebKit, the engine of Safari and of every browser on an iPhone (apt-get install webkit2gtk-driver xvfb). It is the
 engine only: no iOS, no system dialog, no touch. The page is served with a small script put before everything else, which sets the clock, answers for the
 location with a public spot, and sends what goes outside through net.py (kept real map tiles). Made-up birthday."""
 import argparse, base64, html, http.server, json, mimetypes, os, pathlib, re, subprocess, sys, threading, time, urllib.parse, urllib.request
-sys.dont_write_bytecode = True; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'nearby'))
-import net
+sys.dont_write_bytecode = True; sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parents[1] / 'nearby')]
+import net, sky
 from PIL import Image
 
 A = argparse.ArgumentParser(); A.add_argument('folder'); A.add_argument('out')
-for k, v in dict(spot='flushing', lang='both', mood='calm', energy='0.55', now='2026-12-22T18:40:00-05:00', city='chengdu', w='390', h='844').items(): A.add_argument('--' + k, default=v)
+for k, v in dict(spot='flushing', lang='both', mood='calm', energy='0.55', now='2026-12-22T18:40:00-05:00', city='chengdu', w='390', h='844', wear='', sky='wind').items(): A.add_argument('--' + k, default=v)
 O = A.parse_args(); ROOT = pathlib.Path(O.folder).resolve(); SPOTS = {'union': (40.7359, -73.9911), 'flushing': (40.7596, -73.8300), 'nassau': (40.3487, -74.6593)}; LAT, LON = SPOTS[O.spot]
 FIRST = """<script>(function () {
   window.__TS_NOW = new Date('%s').getTime(); window.__errs = [];
@@ -31,7 +32,9 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         p = urllib.parse.urlsplit(self.path)
         if p.path == '/__out':
-            u = urllib.parse.parse_qs(p.query)['u'][0]; body, info = net.get(u)
+            u = urllib.parse.parse_qs(p.query)['u'][0]
+            if 'api.weather.gov' in u: body = sky.reply(u, O.sky, O.now); return self.send(200, 'application/geo+json', body) if body else self.send(502, 'text/plain', b'')
+            body, info = net.get(u)
             if not info.get('status'): return self.send(502, 'text/plain', b'')
             typ = info.get('type') or 'application/octet-stream'
             if 'css' in typ or 'fonts.googleapis' in u: body = body.replace(b'https://fonts.gstatic.com', b'/__out?u=https://fonts.gstatic.com'); typ = 'text/css'
@@ -83,10 +86,12 @@ try:
     wheels([95, 5, 13]); snap('date'); seal(); time.sleep(3); print('step 2:', step()); wheels([9, 30, js('return window.TSBirthplace.index(arguments[0])', O.city)]); snap('hour'); seal(); time.sleep(3); print('step 3:', step()); snap('diet')
     seal(); time.sleep(7); print('kept:', js("var S = window.__TS2.S, P = window.__TS2.D.person; return JSON.stringify({ btime: S.btime, btz: S.btz, houseSign: P.houseSign, sunSign: P.sunSign, asc: P.ascLon });")); snap('today')
     js('window.__TS2.askMood()'); time.sleep(2.5); snap('mood'); js("window.__TS2.toEnergy(arguments[0])", O.mood); time.sleep(2.5); snap('energy')
-    js("var T = window.__TS2; T.setEnergy(T.V.mood, arguments[1]); T.confirmMood(arguments[0], arguments[1]);", O.mood, float(O.energy)); print('cards after', until('window.__TS2.S.opened', 60), 's'); time.sleep(5)
-    for i in (1, 2, 3):
+    js("var T = window.__TS2; T.setEnergy(T.V.mood, arguments[1]); if (!arguments[2]) T.confirmMood(arguments[0], arguments[1]);", O.mood, float(O.energy), O.wear)
+    if O.wear: time.sleep(1); snap('third'); click(*js('var M = window.__TS2.layout().mood, q = arguments[0] ? M.ok : M.done; return [q.x + q.w / 2, q.y + q.h / 2];', O.wear == 'no'))
+    print('cards after', until('window.__TS2.S.opened', 60), 's'); time.sleep(5)
+    for i in range(1, js('return window.__TS2.D.picks.length') + 1):
         js('window.__TS2.goTo(arguments[0])', i); time.sleep(3.5); snap('card%d' % i)
-        if js('var r = window.__TS2.D.rows[["go", "eat", "drink"][arguments[0] - 1]]; return !!(r && r.full);', i): # the picture tapped: the whole reason on the back
+        if js('var D = window.__TS2.D, r = D.rows[D.picks[arguments[0] - 1].slot || ["go", "eat", "drink"][arguments[0] - 1]]; return !!(r && r.full);', i): # the picture tapped: the whole reason on the back
             click(*js('var L = window.__TS2.layout(); return [L.cx, L.cardY + L.cardH * 0.42];')); time.sleep(1.2); snap('card%d-back' % i); print('   card', i, 'lies on its face:', js('return !!(window.__TS2.V.back && window.__TS2.V.back.b)'))
     for x in json.loads(js("var D = window.__TS2.D; return JSON.stringify(Object.keys(D.rows).map(function (k) { var r = D.rows[k]; return [k, r.tz, r.te, r.nz, r.ne, r.item.near ? (r.item.near.fit || r.item.near.why).zh : '(no shop)'].join(' | '); }));")): print('  ', x)
     print('state:', js("var f = window.__TS2.near().find; return JSON.stringify({ state: f.state, why: f.why, answered: f.answered, failed: f.failed, hours: f.hours, places: f.places().length });"))

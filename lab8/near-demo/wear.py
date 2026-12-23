@@ -4,32 +4,14 @@ The third question and the card of the clothes, for a made-up person, by taps: t
 one real reply kept by net.py. Prints the outfit, its words, what was asked of the weather service, and whether words ran out of the card or the screen."""
 import argparse, functools, http.server, json, pathlib, sys, threading, time
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'nearby'))
-import net
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parents[1] / 'nearby')]
+import net, sky
 from PIL import Image
 from playwright.sync_api import sync_playwright
 A = argparse.ArgumentParser(); A.add_argument('folder'); A.add_argument('out')
 for k, v in dict(sky='wind', answer='no', lang='zh', mood='calm', energy='0.55', now='2026-12-23T12:40:00', w='390', h='844', spot='union', gender='f', birth='1995-06-14', hour='09:30', city='chengdu', cards='1,2', again='0', scale='2').items(): A.add_argument('--' + k, default=v)
 A.add_argument('--reduced', action='store_true'); A.add_argument('--backs', action='store_true'); O = A.parse_args(); errs, shots, asked = [], [], []
 SPOT = {'union': (40.7359, -73.9911), 'flushing': (40.7596, -73.8300), 'abroad': (35.6595, 139.7005), 'refused': None}[O.spot]
-F = {'wind': (38, 45, 19, 5, 'Partly Sunny'), 'cold': (26, 36, 8, 0, 'Mostly Sunny'), 'snow': (24, 31, 10, 80, 'Snow Likely'), 'rain': (46, 51, 12, 85, 'Rain'), 'cool': (47, 53, 7, 5, 'Mostly Cloudy'), 'mild': (60, 69, 6, 0, 'Sunny'), 'hot': (77, 88, 5, 0, 'Sunny')}
-
-
-def weather(url):
-    """the two replies of api.weather.gov, made up: the grid of a place, then its hours"""
-    asked.append(url)
-    if O.sky == 'none': return None
-    if O.sky == 'real': return net.get('https://api.weather.gov/points/40.74,-73.99' if '/points/' in url else url)[0]
-    if '/points/' in url: return json.dumps({'properties': {'forecastHourly': 'https://api.weather.gov/gridpoints/OKX/34,43/forecast/hourly'}}).encode()
-    lo, hi, wind, pop, says = F['cool' if O.sky == 'slow' else O.sky]; t0 = time.mktime(time.strptime(O.now[:13], '%Y-%m-%dT%H')); out = []
-    for i in range(30):
-        s, e = t0 + 3600 * i, t0 + 3600 * (i + 1); iso = lambda t: time.strftime('%Y-%m-%dT%H:00:00', time.localtime(t)) + time.strftime('%z', time.localtime(t))[:3] + ':00'
-        out.append({'startTime': iso(s), 'endTime': iso(e), 'temperature': round(lo + (hi - lo) * (0.5 + 0.5 * __import__('math').sin(i / 2.2))), 'temperatureUnit': 'F', 'probabilityOfPrecipitation': {'value': pop}, 'windSpeed': '%d mph' % wind, 'shortForecast': says, 'isDaytime': True})
-    return json.dumps({'properties': {'periods': out}}).encode()
-
-
-import os
-os.environ['TZ'] = 'America/New_York'; time.tzset()
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(pathlib.Path(O.folder).resolve()))); threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -37,8 +19,7 @@ def outside(route):
     u = route.request.url
     if u.startswith('http://127.0.0.1') or u.startswith('data:') or u.startswith('blob:'): return route.continue_()
     if 'api.weather.gov' in u:
-        if O.sky == 'slow': time.sleep(6)
-        body = weather(u); return route.abort() if body is None else route.fulfill(status=200, headers={'content-type': 'application/geo+json', 'access-control-allow-origin': '*'}, body=body)
+        asked.append(u); body = sky.reply(u, O.sky, O.now); return route.abort() if body is None else route.fulfill(status=200, headers={'content-type': 'application/geo+json', 'access-control-allow-origin': '*'}, body=body)
     body, info = net.get(u)
     if not info.get('status'): return route.abort()
     route.fulfill(status=info['status'], headers={'content-type': info.get('type') or 'application/octet-stream', 'access-control-allow-origin': '*'}, body=body)
@@ -64,6 +45,7 @@ with sync_playwright() as p:
         page.evaluate(T + '.goTo(%d)' % i); page.wait_for_timeout(2600); snap('card%d' % i)
         if i == 1 or O.backs:
             tap(); page.wait_for_timeout(1100); snap('card%d-back' % i)
+            print('card', i, 'lies on its face:', page.evaluate('!!(' + T + '.V.back && ' + T + '.V.back.b)'))
             if O.lang == 'both': tap(); page.wait_for_timeout(1100); snap('card%d-back2' % i)
             tap(); page.wait_for_timeout(1000)
     print(page.evaluate("""() => { const T = window.__TS2, w = T.S.opened.wear; if (!w) return 'no clothes'; const t = window.TSWear.words(w, window.TSEngine), L = T.layout(); T.V.pos = T.V.to = 1; return [['outer', 'top', 'dress', 'bottom', 'shoes', 'accent', 'extra', 'main', 'el', 'who'].map(k => k + ' ' + (w[k] || '-')).join(', '), JSON.stringify(w.wx), JSON.stringify(w.buy), t.name.join(' / '), t.note.join(' / '), t.fit.zh, t.fit.en].concat(t.full.map(b => b.t.zh + ': ' + b.zh)).concat(t.full.map(b => b.t.en + ': ' + b.en)).join('\\n'); }"""))
